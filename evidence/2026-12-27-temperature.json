@@ -1,0 +1,260 @@
+{
+ "service": "temperature",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-27T21:46:34.738Z",
+ "compared_with": "Open-Meteo",
+ "rule": "within 3 °C at coordinates written by hand",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 961,
+ "slowest_ms": 5798,
+ "answers": [
+  {
+   "question": {
+    "location": "London"
+   },
+   "status": 200,
+   "got": 11.3,
+   "expected": 11.5,
+   "pass": true,
+   "ms": 961,
+   "answer": "It is 11.3 °C in London, England, United Kingdom right now; EGLC airport, 13 km away, last reported 12 °C."
+  },
+  {
+   "question": {
+    "location": "Karachi"
+   },
+   "status": 200,
+   "got": 11.2,
+   "expected": 12.6,
+   "pass": true,
+   "ms": 822,
+   "answer": "It is 11.2 °C in Karachi, Pakistan right now; OPKC airport, 14 km away, last reported 11 °C."
+  },
+  {
+   "question": {
+    "location": "Tokyo"
+   },
+   "status": 200,
+   "got": -1.4,
+   "expected": -0.9,
+   "pass": true,
+   "ms": 802,
+   "answer": "It is -1.4 °C in Tokyo, Japan right now; RJTT airport, 17 km away, last reported 2 °C."
+  },
+  {
+   "question": {
+    "location": "Lagos"
+   },
+   "status": 200,
+   "got": 28.4,
+   "expected": 28.6,
+   "pass": true,
+   "ms": 882,
+   "answer": "It is 28.4 °C in Lagos, Nigeria right now; DNMM airport, 16 km away, last reported 27 °C."
+  },
+  {
+   "question": {
+    "location": "New York"
+   },
+   "status": 200,
+   "got": 5,
+   "expected": 6,
+   "pass": true,
+   "ms": 801,
+   "answer": "It is 5 °C in New York City, United States right now; KJRB airport, 2 km away, last reported 8.9 °C."
+  },
+  {
+   "question": {
+    "location": "Paris"
+   },
+   "status": 200,
+   "got": 9.8,
+   "expected": 9.9,
+   "pass": true,
+   "ms": 2735,
+   "answer": "It is 9.8 °C in Paris, Ile-de-France, France right now; LFPB airport, 14 km away, last reported 10 °C."
+  },
+  {
+   "question": {
+    "location": "London, Ontario"
+   },
+   "status": 200,
+   "got": 2.8,
+   "expected": 3.4,
+   "pass": true,
+   "ms": 4540,
+   "answer": "It is 2.8 °C in London, Ontario, Canada right now."
+  },
+  {
+   "question": {
+    "location": "Paris, Texas"
+   },
+   "status": 200,
+   "got": 12.5,
+   "expected": 13.9,
+   "pass": true,
+   "ms": 2014,
+   "answer": "It is 12.5 °C in Paris, Texas, United States right now; KPRX airport, 10 km away, last reported 13.3 °C."
+  },
+  {
+   "question": {
+    "location": "São Paulo"
+   },
+   "status": 200,
+   "got": 22.3,
+   "expected": 22.6,
+   "pass": true,
+   "ms": 2652,
+   "answer": "It is 22.3 °C in São Paulo, Brazil right now; SBMT airport, 4 km away, last reported 25 °C."
+  },
+  {
+   "question": {
+    "location": "Sydney, Australia"
+   },
+   "status": 200,
+   "got": 23.6,
+   "expected": 23.4,
+   "pass": true,
+   "ms": 1013,
+   "answer": "It is 23.6 °C in Sydney, New South Wales, Australia right now; YSSY airport, 9 km away, last reported 23 °C."
+  },
+  {
+   "question": {
+    "location": "Cairo"
+   },
+   "status": 200,
+   "got": 14.7,
+   "expected": 13.8,
+   "pass": true,
+   "ms": 5798,
+   "answer": "It is 14.7 °C in Cairo, Egypt right now."
+  },
+  {
+   "question": {
+    "location": "Nairobi"
+   },
+   "status": 200,
+   "got": 17,
+   "expected": 17.2,
+   "pass": true,
+   "ms": 1189,
+   "answer": "It is 17 °C in Nairobi, Kenya right now; HKNW airport, 4 km away, last reported 19 °C."
+  },
+  {
+   "question": {
+    "location": "Mumbai"
+   },
+   "status": 200,
+   "got": 20.9,
+   "expected": 21.3,
+   "pass": true,
+   "ms": 822,
+   "answer": "It is 20.9 °C in Mumbai, India right now; VABB airport, 4 km away, last reported 23 °C."
+  },
+  {
+   "question": {
+    "location": "Reykjavik"
+   },
+   "status": 200,
+   "got": 2.1,
+   "expected": 4.3,
+   "pass": true,
+   "ms": 820,
+   "answer": "It is 2.1 °C in Reykjavík, Iceland right now; BIRK airport, 2 km away, last reported 3 °C."
+  },
+  {
+   "question": {
+    "location": "Singapore"
+   },
+   "status": 200,
+   "got": 23.9,
+   "expected": 24.1,
+   "pass": true,
+   "ms": 1489,
+   "answer": "It is 23.9 °C in Singapore, Singapore right now; WSAP airport, 10 km away, last reported 25 °C."
+  },
+  {
+   "question": {
+    "location": "Moscow"
+   },
+   "status": 200,
+   "got": -2.5,
+   "expected": -2.9,
+   "pass": true,
+   "ms": 655,
+   "answer": "It is -2.5 °C in Moscow, Russia right now; UUEE airport, 28 km away, last reported -3 °C."
+  },
+  {
+   "question": {
+    "location": "Abuja, Nigeria"
+   },
+   "status": 200,
+   "got": 27.8,
+   "expected": 28.9,
+   "pass": true,
+   "ms": 654,
+   "answer": "It is 27.8 °C in Abuja, Nigeria right now."
+  },
+  {
+   "question": {
+    "location": "48.2082,16.3738"
+   },
+   "status": 200,
+   "got": 4.1,
+   "expected": 5.2,
+   "pass": true,
+   "ms": 2037,
+   "answer": "It is 4.1 °C in 48.2082, 16.3738 right now; LOWW airport, 18 km away, last reported 6 °C."
+  },
+  {
+   "question": {
+    "location": "Buenos Aires"
+   },
+   "status": 200,
+   "got": 23.6,
+   "expected": 23.4,
+   "pass": true,
+   "ms": 863,
+   "answer": "It is 23.6 °C in Buenos Aires, Argentina right now; SABE airport, 7 km away, last reported 24 °C."
+  },
+  {
+   "question": {
+    "location": "EGLL"
+   },
+   "status": 200,
+   "got": 12,
+   "expected": 11.4,
+   "pass": true,
+   "ms": 546,
+   "answer": "It is 12 °C at London/Heathrow Intl, EN, GB (EGLL)."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "location": "Zzyzxville Nowhere"
+   },
+   "status": 200,
+   "said": "No place called \"Zzyzxville Nowhere\" was found, so no temperature is given. Try adding the country, or use latitude,longitude.",
+   "pass": true
+  },
+  {
+   "question": {},
+   "status": 400,
+   "said": "Missing 'location': City or place name (add the country or state if the name is common), a four-letter airport code, or latitude,longitude.",
+   "pass": true
+  },
+  {
+   "question": {
+    "location": "95.0,200.0"
+   },
+   "status": 400,
+   "said": "Latitude must be from -90 to 90 and longitude from -180 to 180.",
+   "pass": true
+  }
+ ]
+}

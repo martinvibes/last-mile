@@ -1,0 +1,260 @@
+{
+ "service": "crypto-price",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-27T21:46:34.061Z",
+ "compared_with": "CoinGecko",
+ "rule": "within 1%",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 1322,
+ "slowest_ms": 2245,
+ "answers": [
+  {
+   "question": {
+    "symbol": "BTC"
+   },
+   "status": 200,
+   "got": 49517.228,
+   "expected": 49553,
+   "pass": true,
+   "ms": 1356,
+   "answer": "BTC is $49,517.228 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "ETH"
+   },
+   "status": 200,
+   "got": 1582.4025,
+   "expected": 1583.08,
+   "pass": true,
+   "ms": 952,
+   "answer": "ETH is $1,582.4025 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "SOL"
+   },
+   "status": 200,
+   "got": 60.1725,
+   "expected": 60.24,
+   "pass": true,
+   "ms": 1720,
+   "answer": "SOL is $60.1725 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "BNB"
+   },
+   "status": 200,
+   "got": 466.4625,
+   "expected": 466.63,
+   "pass": true,
+   "ms": 1979,
+   "answer": "BNB is $466.4625 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "XRP"
+   },
+   "status": 200,
+   "got": 0.796985,
+   "expected": 0.797782,
+   "pass": true,
+   "ms": 1718,
+   "answer": "XRP is $0.796985 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "Bitcoin"
+   },
+   "status": 200,
+   "got": 49517.228,
+   "expected": 49553,
+   "pass": true,
+   "ms": 732,
+   "answer": "BTC is $49,517.228 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "eth/usd"
+   },
+   "status": 200,
+   "got": 1582.4025,
+   "expected": 1583.08,
+   "pass": true,
+   "ms": 1875,
+   "answer": "ETH is $1,582.4025 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "$SOL"
+   },
+   "status": 200,
+   "got": 60.1725,
+   "expected": 60.24,
+   "pass": true,
+   "ms": 2245,
+   "answer": "SOL is $60.1725 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "ADA"
+   },
+   "status": 200,
+   "got": 0.124845,
+   "expected": 0.124949,
+   "pass": true,
+   "ms": 882,
+   "answer": "ADA is $0.124845 right now, the middle price across Kraken, Coinbase, Bitstamp."
+  },
+  {
+   "question": {
+    "symbol": "DOGE"
+   },
+   "status": 200,
+   "got": 0.0483324,
+   "expected": 0.04840071,
+   "pass": true,
+   "ms": 882,
+   "answer": "DOGE is $0.0483324 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "LINK"
+   },
+   "status": 200,
+   "got": 7.7835025,
+   "expected": 7.79,
+   "pass": true,
+   "ms": 623,
+   "answer": "LINK is $7.783503 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "LTC"
+   },
+   "status": 200,
+   "got": 42.00925,
+   "expected": 42.06,
+   "pass": true,
+   "ms": 1324,
+   "answer": "LTC is $42.00925 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "DOT"
+   },
+   "status": 200,
+   "got": 0.5347875,
+   "expected": 0.534641,
+   "pass": true,
+   "ms": 1325,
+   "answer": "DOT is $0.534788 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "AVAX"
+   },
+   "status": 200,
+   "got": 5.745925,
+   "expected": 5.75,
+   "pass": true,
+   "ms": 1322,
+   "answer": "AVAX is $5.745925 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "SHIB"
+   },
+   "status": 200,
+   "got": 0.00000316125,
+   "expected": 0.00000317,
+   "pass": true,
+   "ms": 1188,
+   "answer": "SHIB is $0.00000316125 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "UNI"
+   },
+   "status": 200,
+   "got": 4.56565,
+   "expected": 4.57,
+   "pass": true,
+   "ms": 820,
+   "answer": "UNI is $4.56565 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "USDC"
+   },
+   "status": 200,
+   "got": 0.9997625,
+   "expected": 0.999685,
+   "pass": true,
+   "ms": 505,
+   "answer": "USDC is $0.999763 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "XLM"
+   },
+   "status": 200,
+   "got": 0.113965,
+   "expected": 0.114061,
+   "pass": true,
+   "ms": 822,
+   "answer": "XLM is $0.113965 right now, the middle price across Kraken, Coinbase, Bitstamp."
+  },
+  {
+   "question": {
+    "symbol": "AAVE"
+   },
+   "status": 200,
+   "got": 94.98275,
+   "expected": 95.13,
+   "pass": true,
+   "ms": 820,
+   "answer": "AAVE is $94.98275 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "BTCUSDT"
+   },
+   "status": 200,
+   "got": 49520.645,
+   "expected": 49553,
+   "pass": true,
+   "ms": 1862,
+   "answer": "BTC is $49,520.645 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "symbol": "NOTACOIN9"
+   },
+   "status": 200,
+   "said": "No US dollar price was found for NOTACOIN9 on Kraken, Coinbase, Bitstamp, Gemini, CoinGecko.",
+   "pass": true
+  },
+  {
+   "question": {},
+   "status": 400,
+   "said": "Missing 'symbol': Coin symbol, for example BTC, ETH, SOL, BNB or XRP. Send the symbol only, without a currency pair.",
+   "pass": true
+  },
+  {
+   "question": {
+    "symbol": "!!!"
+   },
+   "status": 400,
+   "said": "Give a coin symbol such as BTC, ETH or SOL.",
+   "pass": true
+  }
+ ]
+}

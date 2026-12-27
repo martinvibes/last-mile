@@ -23,11 +23,11 @@ hash_of() { shasum -a 256 | awk '{print "0x"$1}'; }
 HASH=$(hash_of < "$FILE")
 bad=0; ok() { echo "ok    $1"; }; no() { echo "FAIL  $1"; bad=1; }
 
-[[ $(curl -sf -m 20 "$URL" | hash_of) == "$HASH" ]] && ok "public file is the same as ours, byte for byte" || no "public file differs from ours: $URL"
-[[ $(curl -s -m 20 -o /dev/null -w '%{http_code}' "$SITE$(field "'/v1/$id'")") == 400 ]] && ok "service is up and asks for its inputs" || no "service did not answer as expected"
-slug_state=$(curl -s -m 20 "$NODE/engine/validator/v1/miners/$SLUG")
+[[ $(curl -sf -m 20 --retry 2 "$URL" | hash_of) == "$HASH" ]] && ok "public file is the same as ours, byte for byte" || no "public file differs from ours: $URL"
+[[ $(curl -s -m 20 --retry 2 -o /dev/null -w '%{http_code}' "$SITE$(field "'/v1/$id'")") == 400 ]] && ok "service is up and asks for its inputs" || no "service did not answer as expected"
+slug_state=$(curl -s -m 20 --retry 2 "$NODE/engine/validator/v1/miners/$SLUG")
 [[ $slug_state == *"miner not found"* ]] && ok "name $SLUG is free" || no "name $SLUG is taken: ${slug_state:0:150}"
-state=$(curl -s -m 20 "$NODE/engine/v1/intents/$INTENT" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).lifecycle.state)}catch{console.log("unreadable")}})')
+state=$(curl -s -m 20 --retry 2 "$NODE/engine/v1/intents/$INTENT" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).lifecycle.state)}catch{console.log("unreadable")}})')
 [[ $state == active || $state == registered ]] && ok "task type $INTENT is $state" || no "task type $INTENT is $state"
 
 KEY=""

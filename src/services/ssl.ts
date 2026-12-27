@@ -2,7 +2,7 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { connect } from 'node:tls';
 import { setTimeout as wait } from 'node:timers/promises';
-import { cached } from '../kit/fetch.ts';
+import { cached, getJson } from '../kit/fetch.ts';
 import { isPublicAddress, parseHost } from '../kit/net-guard.ts';
 import { nowIso } from '../kit/num.ts';
 import { BadInput, SourcesDown, type Service } from '../kit/types.ts';
@@ -75,7 +75,22 @@ export const explain = (code: string): string => reasons[code] ?? `the check fai
 
 const LIMIT = 'Checks the chain against the Mozilla list of authorities, the name and the dates.';
 const NOT_CHECKED = 'Whether the issuer has revoked it could not be checked.';
-const resolve = async (host: string) => (await lookup(host, { all: true, order: 'ipv4first' })).map((a) => a.address);
+const system = async (host: string) => (await lookup(host, { all: true, order: 'ipv4first' })).map((a) => a.address);
+
+/** Looks a name up on this computer. Some hosts report a missing name as a general failure, so public DNS then decides. */
+export async function addressesOf(host: string, find = system): Promise<string[]> {
+  try {
+    return await find(host);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOTFOUND') throw e;
+    const url = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=A`;
+    const a = await getJson<{ Status: number; Answer?: { type: number; data: string }[] }>(url, { headers: { accept: 'application/dns-json' }, timeoutMs: 4000 }).catch(() => null);
+    const found = a?.Answer?.filter((x) => x.type === 1).map((x) => x.data) ?? [];
+    if (found.length) return found;
+    if (a?.Status === 0 || a?.Status === 3) throw Object.assign(new Error(`${host} has no address`), { code: 'ENOTFOUND' });
+    throw e;
+  }
+}
 
 export const makeSsl = (find: (host: string) => Promise<string[]>, read: typeof readCertificate, revocation: typeof lookUpRevocation, pauseMs = 300): Service => ({
   id: 'ssl',
@@ -134,4 +149,4 @@ export const makeSsl = (find: (host: string) => Promise<string[]>, read: typeof 
   },
 });
 
-export const ssl = makeSsl(resolve, readCertificate, lookUpRevocation);
+export const ssl = makeSsl(addressesOf, readCertificate, lookUpRevocation);

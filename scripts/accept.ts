@@ -49,7 +49,9 @@ const checks: Record<string, Check> = {
     judge: async (d, c) => {
       if (c.expect !== undefined) return { expected: c.expect, ok: d.certificate_valid === c.expect };
       const url = c.q.host.startsWith('http') ? c.q.host : `https://${c.q.host}`;
-      const code = await run('curl', ['-s', '-o', '/dev/null', '-m', '10', '--', url]).then(() => 0, (e) => e.code as number);
+      const curl = () => run('curl', ['-s', '-o', '/dev/null', '-m', '10', '--', url]).then(() => 0, (e) => e.code as number);
+      let code = await curl();
+      if (![0, 51, 60].includes(code)) code = await curl(); // the comparison itself failed, so ask once more
       const want = code === 0 ? true : code === 60 || code === 51 ? false : `curl error ${code}`;
       return { expected: want, ok: d.certificate_valid === want };
     },

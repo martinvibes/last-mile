@@ -7,8 +7,10 @@ import type { AddressInfo } from 'node:net';
 import { createServer as tlsServer } from 'node:tls';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { explain, makeSsl, readCertificate, revokedOn, type Certificate } from '../src/services/ssl.ts';
+import { addressesOf, explain, makeSsl, readCertificate, revokedOn, type Certificate } from '../src/services/ssl.ts';
 import { BadInput } from '../src/kit/types.ts';
+import { forgetAll } from '../src/kit/fetch.ts';
+import { stubFetch } from './stub.ts';
 
 let dir = '';
 let server: Server;
@@ -125,4 +127,13 @@ test('the list address inside an untrusted certificate is never fetched', async 
   let asked = false;
   await makeSsl(publicIp, async () => ({ ...good, trusted: false, error: 'DEPTH_ZERO_SELF_SIGNED_CERT', lists: ['http://169.254.169.254/x.crl'] }), async () => { asked = true; return null; }).run({ host: 'x.example.com' });
   assert.equal(asked, false);
+});
+
+test('when the host computer cannot look a name up, public DNS decides whether it exists', async (t) => {
+  const busy = async () => { throw Object.assign(new Error('x'), { code: 'EBUSY' }); };
+  forgetAll();
+  stubFetch(t, { 'nope.example': { Status: 3 }, 'real.example': { Status: 0, Answer: [{ type: 5, data: 'x.' }, { type: 1, data: '140.82.121.3' }] }, 'broken.example': 'down' });
+  await assert.rejects(addressesOf('nope.example', busy), { code: 'ENOTFOUND' });
+  assert.deepEqual(await addressesOf('real.example', busy), ['140.82.121.3']);
+  await assert.rejects(addressesOf('broken.example', busy), { code: 'EBUSY' });
 });
