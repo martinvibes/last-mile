@@ -1,7 +1,7 @@
 // Packs the services and the public files into Vercel's ready-made output format. Usage: node scripts/build-vercel.ts [folder]
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { build } from 'esbuild';
+import { basename, join } from 'node:path';
+import { build, type PluginBuild } from 'esbuild';
 import { page, type Result } from '../src/page.ts';
 import { services } from '../src/services/index.ts';
 
@@ -12,7 +12,10 @@ const web = join(out, 'static');
 mkdirSync(fn, { recursive: true });
 mkdirSync(web, { recursive: true });
 
-await build({ entryPoints: ['src/vercel.ts'], outfile: join(fn, 'index.mjs'), bundle: true, platform: 'node', target: 'node22', format: 'esm', minifySyntax: true, logLevel: 'warning' });
+// Data files travel beside the code, so a code change does not upload them again.
+const dataApart = { name: 'data-apart', setup(b: PluginBuild) { b.onResolve({ filter: /\/data\/[\w-]+\.json$/ }, (a) => ({ path: `./data/${basename(a.path)}`, external: true })); } };
+cpSync('data', join(fn, 'data'), { recursive: true });
+await build({ plugins: [dataApart], supported: { 'import-attributes': true }, entryPoints: ['src/vercel.ts'], outfile: join(fn, 'index.mjs'), bundle: true, platform: 'node', target: 'node22', format: 'esm', minifySyntax: true, logLevel: 'warning' });
 writeFileSync(join(fn, '.vc-config.json'), JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 60 }));
 
 cpSync('public/yaml', join(web, 'yaml'), { recursive: true });
