@@ -1,0 +1,23 @@
+{
+  "name": "last-mile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node src/server.ts",
+    "test": "node --test 'test/*.test.ts'",
+    "typecheck": "tsc --noEmit",
+    "yaml": "node scripts/build-yaml.ts",
+    "build": "node scripts/build-vercel.ts"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "js-yaml": "^5.6.1",
+    "typescript": "^5.9.3"
+  }
+}
