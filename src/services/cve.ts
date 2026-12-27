@@ -1,0 +1,86 @@
+import { cached, firstOf, getJson, HttpError } from '../kit/fetch.ts';
+import { nowIso } from '../kit/num.ts';
+import { BadInput, SourcesDown, type Service, type Source } from '../kit/types.ts';
+
+export function parseCveId(s: string): string {
+  const m = /(?:^|[^\d])(\d{4})[\s_-]+(\d{4,})(?!\d)/.exec(s);
+  if (!m) throw new BadInput(`"${s}" does not contain a CVE id. Send something like CVE-2021-44228.`);
+  return `CVE-${m[1]}-${m[2]}`;
+}
+
+type Metric = { source: string; cvssData: { version: string; baseScore: number; baseSeverity?: string; vectorString?: string } };
+type Score = { score: number; version: string; severity: string; vector?: string; source: string };
+const asScore = (m: Metric): Score => ({ score: m.cvssData.baseScore, version: m.cvssData.version, severity: m.cvssData.baseSeverity ?? '', vector: m.cvssData.vectorString, source: m.source === 'nvd@nist.gov' ? 'NVD' : m.source });
+
+/** NVD's own v3.1 score, then its v3.0 score, then a v3 score from anyone else. */
+export function pickScore(metrics: Record<string, any>): Score | null {
+  const v3: Metric[] = [...(metrics.cvssMetricV31 ?? []), ...(metrics.cvssMetricV30 ?? [])];
+  const best = v3.find((m) => m.source === 'nvd@nist.gov') ?? v3[0];
+  return best ? asScore(best) : null;
+}
+
+type Record_ = { status: string; score: Score | null; v2: number | null; description: string; published: string; references: string[] };
+const english = (d: { lang: string; value: string }[] = []) => (d.find((x) => x.lang.startsWith('en')) ?? d[0])?.value.replace(/\s+/g, ' ').trim() ?? '';
+
+function fromNvd(c: any): Record_ {
+  const metrics = c.metrics ?? {};
+  return { status: c.vulnStatus ?? '', score: pickScore(metrics), v2: metrics.cvssMetricV2?.[0]?.cvssData.baseScore ?? null, description: english(c.descriptions), published: (c.published ?? '').slice(0, 10), references: (c.references ?? []).map((r: any) => r.url) };
+}
+
+function fromCveOrg(c: any): Record_ {
+  const parts = [c.containers?.cna, ...(c.containers?.adp ?? [])].filter(Boolean);
+  const all = parts.flatMap((p: any) => (p.metrics ?? []).map((m: any) => ({ by: p.providerMetadata?.shortName ?? 'the CVE record', d: m.cvssV3_1 ?? m.cvssV3_0 }))).filter((m: any) => m.d);
+  const s = all[0];
+  return { status: c.cveMetadata.state, score: s ? { score: s.d.baseScore, version: s.d.version, severity: s.d.baseSeverity ?? '', vector: s.d.vectorString, source: s.by } : null, v2: null, description: english(c.containers?.cna?.descriptions), published: (c.cveMetadata.datePublished ?? '').slice(0, 10), references: (c.containers?.cna?.references ?? []).map((r: any) => r.url) };
+}
+
+const DAY = 24 * 3600_000;
+/** A 404 means the source answered and has no such record. */
+const orMissing = (e: unknown): null => { if (e instanceof HttpError && e.status === 404) return null; throw e; };
+
+export const cve: Service = {
+  id: 'cve',
+  intent: 'CVE_LOOKUP_CVSS',
+  title: 'Last Mile CVE Lookup',
+  description: 'CVSS v3 base score, severity, description and references for a CVE id, from the US National Vulnerability Database and checked against CVE.org.',
+  params: [{ name: 'cve_id', type: 'string', required: true, description: 'CVE id, such as CVE-2021-44228.', aliases: ['cve', 'id', 'key', 'query', 'q'] }],
+  example: { cve_id: 'CVE-2021-44228' },
+  async run(q) {
+    const id = parseCveId(q.cve_id);
+    const live = `https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${id}`;
+    const copy = `https://raw.githubusercontent.com/fkie-cad/nvd-json-data-feeds/main/${id.slice(0, 8)}/${id.slice(0, -2)}xx/${id}.json`;
+    const org = `https://cveawg.mitre.org/api/cve/${id}`;
+    const [nvd, other] = await Promise.all([
+      cached(`cve ${id}`, DAY, () => firstOf([
+        { name: 'National Vulnerability Database (NVD)', run: async () => { const b = await getJson<any>(live, { timeoutMs: 6000 }); return b.vulnerabilities?.[0] ? fromNvd(b.vulnerabilities[0].cve) : null; } },
+        { name: 'Daily copy of the NVD (fkie-cad)', run: async () => { const r = await getJson<any>(copy); return fromNvd(r); } },
+      ])).catch(() => null),
+      cached(org, DAY, () => getJson<any>(org).then(fromCveOrg).catch(orMissing)).then((value) => ({ value }), (e: Error) => { console.warn(`source failed: CVE.org: ${e.message}`); return null; }),
+    ]);
+    if (!nvd && !other) throw new SourcesDown('Neither the National Vulnerability Database nor CVE.org could be reached just now. Try again shortly.');
+
+    const as_of = nowIso();
+    const sources: Source[] = [];
+    if (nvd) sources.push({ name: nvd.name, url: nvd.failed.length ? copy : live, read_at: as_of });
+    if (other) sources.push({ name: 'CVE.org', url: org, read_at: as_of });
+    const main = nvd?.value ?? other?.value ?? null;
+    const out = nvd ? '' : ' NVD could not be reached just now, so this comes from CVE.org alone.';
+
+    if (!main) return { fields: { cve_id: id, found: false }, answer: `${id} was not found ${nvd && other ? 'in the NVD or at CVE.org' : nvd ? 'in the NVD (CVE.org could not be reached just now)' : 'at CVE.org'}, so it has no score.${out}`, as_of, sources };
+    if (/^rejected$/i.test(main.status) || /^rejected$/i.test(other?.value?.status ?? '')) {
+      return { fields: { cve_id: id, found: true, status: 'REJECTED', description: main.description }, answer: `${id} was rejected, which means it is not a valid vulnerability record, so it has no score. ${main.description}`.trim(), as_of, sources };
+    }
+
+    const score = main.score ?? other?.value?.score ?? null;
+    const short = main.description.length > 400 ? `${main.description.slice(0, 400).replace(/\s+\S*$/, '')}…` : main.description;
+    const check = other?.value?.score;
+    return {
+      fields: { cve_id: id, found: true, ...(score ? { cvss_score: score.score, cvss_version: score.version, severity: score.severity, vector: score.vector, scored_by: score.source } : {}), ...(main.v2 !== null ? { cvss_v2_score: main.v2 } : {}), status: main.status, description: main.description, published: main.published, references: main.references.slice(0, 10) },
+      answer: `${score
+        ? `The CVSS v${score.version} base score of ${id} is ${score.score}${score.severity ? ` (${score.severity.toLowerCase()})` : ''}, scored by ${score.source}.`
+        : `${id} has no CVSS v3 score${nvd ? '' : ' at CVE.org'}${main.v2 !== null ? `; its older v2 score is ${main.v2}, which is on a different scale` : ''}.`} ${short}${out}`,
+      as_of, sources,
+      checks: score && check && nvd ? { cve_org_score: check.score, agrees: check.score === score.score } : undefined,
+    };
+  },
+};
