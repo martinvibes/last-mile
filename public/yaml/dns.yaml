@@ -1,0 +1,45 @@
+version: '1'
+kind: miner
+slug: last-mile-dns
+protocol: generic
+name: Last Mile DNS Lookup
+description: Looks up A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, SRV and PTR records for a name and says whether any exist, with their values.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /dns
+    external_path: /v1/dns
+    method: GET
+    description: Looks up A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, SRV and PTR records for a name and says whether any exist, with their values.
+    intents:
+      - DNS_RECORD_LOOKUP_GENERAL
+    params:
+      query:
+        required:
+          - name: name
+            type: string
+            intents:
+              - '*'
+            description: Domain name, such as example.com. For PTR, an IP address also works.
+          - name: record_type
+            type: string
+            intents:
+              - '*'
+            description: A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, SRV or PTR.
+intent_mapping:
+  DNS_RECORD_LOOKUP_GENERAL:
+    endpoint: /dns
+    input:
+      name:
+        from: name
+      record_type:
+        from: record_type
+    output:
+      has_record:
+        path: has_record
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - DNS_RECORD_LOOKUP_GENERAL

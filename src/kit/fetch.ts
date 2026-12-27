@@ -9,7 +9,19 @@ export class HttpError extends Error {
   constructor(host: string, status: number) { super(`${host} answered ${status}`); this.status = status; }
 }
 
+/** Reads an address. A dropped connection or a 502, 503 or 504 gets one more try. A slow source does not: the wait is already used up. */
 export async function getText(url: string, o: Options = {}): Promise<string> {
+  try {
+    return await readOnce(url, o);
+  } catch (e) {
+    const passing = e instanceof TypeError || (e instanceof HttpError && [502, 503, 504].includes(e.status));
+    if (!passing) throw e;
+    await new Promise((ok) => setTimeout(ok, 250));
+    return readOnce(url, o);
+  }
+}
+
+async function readOnce(url: string, o: Options): Promise<string> {
   const res = await fetch(url, {
     headers: { 'user-agent': USER_AGENT, accept: 'application/json', ...o.headers },
     signal: AbortSignal.timeout(o.timeoutMs ?? 8000),

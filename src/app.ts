@@ -52,7 +52,7 @@ function stopAfter<T>(ms: number, work: Promise<T>): Promise<T> {
 }
 
 export function createApp(list: Service[], settings: Settings = {}) {
-  const { perMinute = 120, now = Date.now, stopAfterMs = 20_000 } = settings;
+  const { perMinute = 600, now = Date.now, stopAfterMs = 20_000 } = settings;
   const byId = new Map(list.map((s) => [s.id, s]));
   const seen = new Map<string, { since: number; count: number }>();
 

@@ -1,0 +1,29 @@
+version: '1'
+kind: miner
+slug: last-mile-cve
+protocol: generic
+name: Last Mile CVE Lookup
+description: CVSS v3 base score, severity, description and references for a CVE id, from the US National Vulnerability Database and checked against CVE.org.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /cve
+    external_path: /v1/cve
+    method: GET
+    description: CVSS v3 base score, severity, description and references for a CVE id, from the US National Vulnerability Database and checked against CVE.org.
+    intents:
+      - CVE_LOOKUP_CVSS
+    params:
+      query:
+        required:
+          - name: cve_id
+            type: string
+            intents:
+              - '*'
+            description: CVE id, such as CVE-2021-44228.
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - CVE_LOOKUP_CVSS

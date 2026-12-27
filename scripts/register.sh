@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Usage: scripts/register.sh check <service>             free checks and a dry run; sends nothing
+#        scripts/register.sh send  <service> --approved  signs with the wallet in .env; needs the owner's approval first
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mode=${1:-}; id=${2:-}; approved=${3:-}
+[[ $mode == check || $mode == send ]] && [[ -n $id ]] || { sed -n '2,3p' "$0"; exit 2; }
+if [[ $mode == send && $approved != --approved ]]; then
+  echo "Refused: 'send' signs with the wallet. Ask the owner about this batch, then add --approved." >&2; exit 3
+fi
+
+NODE=https://devnode.telegraphprotocol.com
+DIAMOND=0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b
+USDC=0xcc194e1a843B658526D0D5C431f670028582Ae17
+RPC=https://ethereum-sepolia-rpc.publicnode.com
+FEE=10000 # price per answer: 0.01 test USDC
+FILE=public/yaml/$id.yaml
+[[ -f $FILE ]] || { echo "No such file: $FILE" >&2; exit 2; }
+field() { node -e "const y=require('js-yaml').load(require('fs').readFileSync('$FILE','utf8'));console.log($1)"; }
+SITE=$(field y.base_url); SLUG=$(field y.slug); INTENT=$(field 'y.semantics.supported_intents[0]')
+URL=$SITE/yaml/$id.yaml
+hash_of() { shasum -a 256 | awk '{print "0x"$1}'; }
+HASH=$(hash_of < "$FILE")
+bad=0; ok() { echo "ok    $1"; }; no() { echo "FAIL  $1"; bad=1; }
+
+[[ $(curl -sf -m 20 "$URL" | hash_of) == "$HASH" ]] && ok "public file is the same as ours, byte for byte" || no "public file differs from ours: $URL"
+[[ $(curl -s -m 20 -o /dev/null -w '%{http_code}' "$SITE$(field "'/v1/$id'")") == 400 ]] && ok "service is up and asks for its inputs" || no "service did not answer as expected"
+slug_state=$(curl -s -m 20 "$NODE/engine/validator/v1/miners/$SLUG")
+[[ $slug_state == *"miner not found"* ]] && ok "name $SLUG is free" || no "name $SLUG is taken: ${slug_state:0:150}"
+state=$(curl -s -m 20 "$NODE/engine/v1/intents/$INTENT" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).lifecycle.state)}catch{console.log("unreadable")}})')
+[[ $state == active || $state == registered ]] && ok "task type $INTENT is $state" || no "task type $INTENT is $state"
+
+KEY=""
+if [[ -f .env ]]; then KEY=$(sed -n 's/^KEY=//p' .env | tr -d "\"' \r" | head -1); fi
+if [[ -n $KEY ]]; then ADDR=$(cast wallet address --private-key "$KEY"); echo "      wallet $ADDR"
+else ADDR=0x000000000000000000000000000000000000dEaD; echo "      no wallet in .env yet, so the dry run uses a placeholder address"; fi
+if dry=$(cast call $DIAMOND "registerMiner(string,bytes32,address,uint256,string[])(uint256)" "$URL" "$HASH" "$ADDR" $FEE "[\"$INTENT\"]" --from "$ADDR" --rpc-url $RPC 2>&1); then ok "dry run gives registration id $dry"
+elif [[ $dry == *allowance* ]]; then ok "dry run stops only at the deposit, which has not been set up for this address yet"
+else no "dry run: ${dry:0:300}"; fi
+[[ $bad == 0 ]] || { echo "Not ready." >&2; exit 1; }
+[[ $mode == send ]] || { echo "Ready. Nothing was sent."; exit 0; }
+
+[[ -n $KEY ]] || { echo "No KEY in .env" >&2; exit 1; }
+send() { cast send "$@" --rpc-url $RPC --private-key "$KEY" --json; }
+number() { cast call "$@" --rpc-url $RPC | awk '{print $1}'; }
+if (( $(number $USDC "balanceOf(address)(uint256)" "$ADDR") < 1000000 )); then send $USDC "mint(address,uint256)" "$ADDR" 10000000 > /dev/null; echo "minted 10 test USDC"; fi
+if (( $(number $USDC "allowance(address,address)(uint256)" "$ADDR" $DIAMOND) < 1000000 )); then send $USDC "approve(address,uint256)" $DIAMOND 5000000 > /dev/null; echo "allowed a deposit of up to 5 test USDC"; fi
+REG=$(cast call $DIAMOND "registerMiner(string,bytes32,address,uint256,string[])(uint256)" "$URL" "$HASH" "$ADDR" $FEE "[\"$INTENT\"]" --from "$ADDR" --rpc-url $RPC | awk '{print $1}')
+TX=$(send $DIAMOND "registerMiner(string,bytes32,address,uint256,string[])" "$URL" "$HASH" "$ADDR" $FEE "[\"$INTENT\"]" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);if(r.status!=="0x1")process.exit(1);console.log(r.transactionHash)})')
+node -e "const fs=require('fs');const f='registry.json';const r=fs.existsSync(f)?JSON.parse(fs.readFileSync(f)):{};r['$id']={expected_registration_id:'$REG',slug:'$SLUG',intent:'$INTENT',hash:'$HASH',url:'$URL',tx:'$TX',sent_at:new Date().toISOString()};fs.writeFileSync(f,JSON.stringify(r,null,1)+'\n')"
+echo "Sent. Registration id should be $REG (confirm it from the transaction). Transaction $TX"

@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q": {"from_currency": "USD", "to_currency": "EUR", "amount": "100"}},
+  {"q": {"from_currency": "USD", "to_currency": "GBP", "amount": "100"}},
+  {"q": {"from_currency": "USD", "to_currency": "JPY", "amount": "100"}},
+  {"q": {"from_currency": "EUR", "to_currency": "USD", "amount": "250"}},
+  {"q": {"from_currency": "GBP", "to_currency": "EUR", "amount": "1"}},
+  {"q": {"from_currency": "USD", "to_currency": "NGN", "amount": "50"}},
+  {"q": {"from_currency": "NGN", "to_currency": "USD", "amount": "100000"}},
+  {"q": {"from_currency": "USD", "to_currency": "INR", "amount": "75.5"}},
+  {"q": {"from_currency": "CHF", "to_currency": "USD", "amount": "1000"}},
+  {"q": {"from_currency": "AUD", "to_currency": "JPY", "amount": "20"}},
+  {"q": {"from_currency": "USD", "to_currency": "CAD", "amount": "0.5"}},
+  {"q": {"from_currency": "USD", "to_currency": "PKR", "amount": "10"}},
+  {"q": {"from_currency": "CNY", "to_currency": "USD", "amount": "888"}},
+  {"q": {"from_currency": "USD", "to_currency": "BRL", "amount": "3"}},
+  {"q": {"from_currency": "ZAR", "to_currency": "GBP", "amount": "5000"}},
+  {"q": {"from_currency": "USD", "to_currency": "KES", "amount": "12"}},
+  {"q": {"from_currency": "SGD", "to_currency": "MYR", "amount": "40"}},
+  {"q": {"from_currency": "usd", "to_currency": "eur", "amount": "1000000"}},
+  {"q": {"from_currency": "SEK", "to_currency": "NOK", "amount": "99"}},
+  {"q": {"from_currency": "USD", "to_currency": "AED", "amount": "100"}}
+ ],
+ "failures": [
+  {"q": {"from_currency": "USD", "to_currency": "ZZZ", "amount": "5"}, "status": [200, 400], "absent": "converted_amount", "says": "ZZZ"},
+  {"q": {"from_currency": "USD", "to_currency": "EUR", "amount": "-5"}, "status": [400], "absent": "converted_amount", "says": "amount"},
+  {"q": {"from_currency": "USD"}, "status": [400], "absent": "converted_amount", "says": "to_currency"}
+ ]
+}

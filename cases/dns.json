@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q": {"name": "google.com", "record_type": "MX"}},
+  {"q": {"name": "github.com", "record_type": "A"}},
+  {"q": {"name": "github.com", "record_type": "AAAA"}},
+  {"q": {"name": "google.com", "record_type": "AAAA"}},
+  {"q": {"name": "www.github.com", "record_type": "CNAME"}},
+  {"q": {"name": "cloudflare.com", "record_type": "NS"}},
+  {"q": {"name": "google.com", "record_type": "TXT"}},
+  {"q": {"name": "google.com", "record_type": "CAA"}},
+  {"q": {"name": "ethereum.org", "record_type": "A"}},
+  {"q": {"name": "wikipedia.org", "record_type": "SOA"}},
+  {"q": {"name": "8.8.8.8", "record_type": "PTR"}},
+  {"q": {"name": "example.com", "record_type": "MX"}},
+  {"q": {"name": "example.com", "record_type": "CNAME"}},
+  {"q": {"name": "_dmarc.google.com", "record_type": "TXT"}},
+  {"q": {"name": "telegraphprotocol.com", "record_type": "A"}},
+  {"q": {"name": "gtbank.com", "record_type": "MX"}},
+  {"q": {"name": "bbc.co.uk", "record_type": "NS"}},
+  {"q": {"name": "https://nytimes.com/", "record_type": "A"}},
+  {"q": {"name": "no-such-name-7731.com", "record_type": "A"}},
+  {"q": {"name": "_xmpp-server._tcp.jabber.org", "record_type": "SRV"}}
+ ],
+ "failures": [
+  {"q": {"name": "google.com", "record_type": "BANANA"}, "status": [400], "absent": "has_record", "says": "record type"},
+  {"q": {"name": "two words", "record_type": "A"}, "status": [400], "absent": "has_record", "says": "domain name"},
+  {"q": {"name": "dnssec-failed.org", "record_type": "A"}, "status": [200], "absent": "has_record", "says": "could not be confirmed"}
+ ]
+}

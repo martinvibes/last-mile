@@ -1,0 +1,39 @@
+version: '1'
+kind: miner
+slug: last-mile-crypto-price
+protocol: generic
+name: Last Mile Crypto Price
+description: 'Current price of a crypto asset in US dollars: the middle price across Kraken, Coinbase, Bitstamp and Gemini, with each exchange named and outliers dropped.'
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /crypto-price
+    external_path: /v1/crypto-price
+    method: GET
+    description: 'Current price of a crypto asset in US dollars: the middle price across Kraken, Coinbase, Bitstamp and Gemini, with each exchange named and outliers dropped.'
+    intents:
+      - CRYPTO_PRICE_USD
+    params:
+      query:
+        required:
+          - name: symbol
+            type: string
+            intents:
+              - '*'
+            description: Coin symbol, for example BTC, ETH, SOL, BNB or XRP. Send the symbol only, without a currency pair.
+intent_mapping:
+  CRYPTO_PRICE_USD:
+    endpoint: /crypto-price
+    input:
+      symbol:
+        from: symbol
+        how: Coin symbol in upper case, for example Bitcoin -> BTC.
+    output:
+      price_usd:
+        path: price_usd
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - CRYPTO_PRICE_USD

@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q": {"location": "London"}, "at": [51.51, -0.13]},
+  {"q": {"location": "Karachi"}, "at": [24.86, 67.01]},
+  {"q": {"location": "Tokyo"}, "at": [35.68, 139.69]},
+  {"q": {"location": "Lagos"}, "at": [6.45, 3.39]},
+  {"q": {"location": "New York"}, "at": [40.71, -74.01]},
+  {"q": {"location": "Paris"}, "at": [48.86, 2.35]},
+  {"q": {"location": "London, Ontario"}, "at": [42.98, -81.25]},
+  {"q": {"location": "Paris, Texas"}, "at": [33.66, -95.56]},
+  {"q": {"location": "São Paulo"}, "at": [-23.55, -46.63]},
+  {"q": {"location": "Sydney, Australia"}, "at": [-33.87, 151.21]},
+  {"q": {"location": "Cairo"}, "at": [30.04, 31.24]},
+  {"q": {"location": "Nairobi"}, "at": [-1.29, 36.82]},
+  {"q": {"location": "Mumbai"}, "at": [19.08, 72.88]},
+  {"q": {"location": "Reykjavik"}, "at": [64.15, -21.94]},
+  {"q": {"location": "Singapore"}, "at": [1.29, 103.85]},
+  {"q": {"location": "Moscow"}, "at": [55.75, 37.62]},
+  {"q": {"location": "Abuja, Nigeria"}, "at": [9.06, 7.49]},
+  {"q": {"location": "48.2082,16.3738"}, "at": [48.21, 16.37]},
+  {"q": {"location": "Buenos Aires"}, "at": [-34.61, -58.38]},
+  {"q": {"location": "EGLL"}, "at": [51.47, -0.45]}
+ ],
+ "failures": [
+  {"q": {"location": "Zzyzxville Nowhere"}, "status": [200], "absent": "temperature_c", "says": "No place"},
+  {"q": {}, "status": [400], "absent": "temperature_c", "says": "location"},
+  {"q": {"location": "95.0,200.0"}, "status": [200, 400], "absent": "temperature_c", "says": "."}
+ ]
+}

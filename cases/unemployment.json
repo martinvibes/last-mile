@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q": {"indicator": "unemployment rate", "country": "Nigeria", "year": "2023"}, "ref": "NGA"},
+  {"q": {"indicator": "unemployment rate", "country": "United States", "year": "2020"}, "ref": "USA"},
+  {"q": {"indicator": "unemployment rate", "country": "Germany"}, "ref": "DEU"},
+  {"q": {"indicator": "unemployment rate", "country": "UK", "year": "2010"}, "ref": "GBR"},
+  {"q": {"indicator": "unemployment rate", "country": "South Africa", "year": "2024"}, "ref": "ZAF"},
+  {"q": {"indicator": "unemployment rate", "country": "JP", "year": "1995"}, "ref": "JPN"},
+  {"q": {"indicator": "unemployment rate", "country": "Brazil", "year": "2015"}, "ref": "BRA"},
+  {"q": {"indicator": "unemployment rate", "country": "India", "year": "2019"}, "ref": "IND"},
+  {"q": {"indicator": "unemployment rate", "country": "South Korea", "year": "2008"}, "ref": "KOR"},
+  {"q": {"indicator": "unemployment rate", "country": "Turkey", "year": "2021"}, "ref": "TUR"},
+  {"q": {"indicator": "unemployment rate", "country": "Egypt", "year": "2013"}, "ref": "EGY"},
+  {"q": {"indicator": "unemployment rate", "country": "Vietnam", "year": "2022"}, "ref": "VNM"},
+  {"q": {"indicator": "unemployment rate", "country": "Russia", "year": "1998"}, "ref": "RUS"},
+  {"q": {"indicator": "unemployment rate", "country": "Ivory Coast", "year": "2018"}, "ref": "CIV"},
+  {"q": {"indicator": "unemployment rate", "country": "Spain", "year": "2012"}, "ref": "ESP"},
+  {"q": {"indicator": "unemployment rate", "country": "Greece", "year": "2013"}, "ref": "GRC"},
+  {"q": {"indicator": "unemployment rate", "country": "Kenya"}, "ref": "KEN"},
+  {"q": {"indicator": "unemployment rate", "country": "World", "year": "2020"}, "ref": "WLD"},
+  {"q": {"indicator": "unemployment rate", "country": "European Union", "year": "2016"}, "ref": "EUU"},
+  {"q": {"indicator": "unemployment rate", "country": "DR Congo", "year": "2017"}, "ref": "COD"}
+ ],
+ "failures": [
+  {"q": {"indicator": "inflation", "country": "Nigeria"}, "status": [200], "absent": "rate_pct", "says": "not covered"},
+  {"q": {"indicator": "unemployment rate", "country": "Nigeria", "year": "1965"}, "status": [200], "absent": "rate_pct", "says": "1991"},
+  {"q": {"indicator": "unemployment rate", "country": "Narnia"}, "status": [200], "absent": "rate_pct", "says": "No country"}
+ ]
+}

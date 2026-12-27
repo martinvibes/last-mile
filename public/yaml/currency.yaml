@@ -1,0 +1,55 @@
+version: '1'
+kind: miner
+slug: last-mile-currency
+protocol: generic
+name: Last Mile Currency
+description: Converts an amount between about 160 currencies. Major currencies use the live market rate checked against the European Central Bank rate; others use the latest published daily rate.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /currency
+    external_path: /v1/currency
+    method: GET
+    description: Converts an amount between about 160 currencies. Major currencies use the live market rate checked against the European Central Bank rate; others use the latest published daily rate.
+    intents:
+      - CURRENCY_EXCHANGE_CONVERT
+    params:
+      query:
+        required:
+          - name: from_currency
+            type: string
+            intents:
+              - '*'
+            description: Currency to convert from, as a three-letter code such as USD.
+          - name: to_currency
+            type: string
+            intents:
+              - '*'
+            description: Currency to convert into, as a three-letter code such as EUR.
+        optional:
+          - name: amount
+            type: number
+            intents:
+              - '*'
+            description: Amount to convert, in the source currency. 0 or more. Defaults to 1.
+intent_mapping:
+  CURRENCY_EXCHANGE_CONVERT:
+    endpoint: /currency
+    input:
+      from_currency:
+        from: from_currency
+        how: Three-letter code in upper case.
+      to_currency:
+        from: to_currency
+        how: Three-letter code in upper case.
+      amount:
+        from: amount
+    output:
+      converted_amount:
+        path: converted_amount
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - CURRENCY_EXCHANGE_CONVERT

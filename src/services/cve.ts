@@ -77,7 +77,7 @@ export const cve: Service = {
     return {
       fields: { cve_id: id, found: true, ...(score ? { cvss_score: score.score, cvss_version: score.version, severity: score.severity, vector: score.vector, scored_by: score.source } : {}), ...(main.v2 !== null ? { cvss_v2_score: main.v2 } : {}), status: main.status, description: main.description, published: main.published, references: main.references.slice(0, 10) },
       answer: `${score
-        ? `The CVSS v${score.version} base score of ${id} is ${score.score}${score.severity ? ` (${score.severity.toLowerCase()})` : ''}, scored by ${score.source}.`
+        ? `The CVSS v${score.version} base score of ${id} is ${score.score}${score.severity ? ` (${score.severity.toLowerCase()})` : ''}, scored by ${score.source}.${nvd && check && check.score !== score.score ? ` ${check.source} scored it ${check.score}.` : ''}`
         : `${id} has no CVSS v3 score${nvd ? '' : ' at CVE.org'}${main.v2 !== null ? `; its older v2 score is ${main.v2}, which is on a different scale` : ''}.`} ${short}${out}`,
       as_of, sources,
       checks: score && check && nvd ? { cve_org_score: check.score, agrees: check.score === score.score } : undefined,

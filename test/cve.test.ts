@@ -77,3 +77,11 @@ test('every source down is an outage', async (t) => {
   stubFetch(t, { 'nvd.nist': 'down', githubusercontent: 'down', cveawg: 'down' });
   await assert.rejects(cve.run({ cve_id: 'CVE-2021-44228' }), SourcesDown);
 });
+
+test('when the CVE record gives a different score, the answer says so', async (t) => {
+  const vendor = { cveMetadata: { state: 'PUBLISHED' }, containers: { cna: { providerMetadata: { shortName: 'microsoft' }, descriptions: [], metrics: [{ cvssV3_1: { version: '3.1', baseScore: 5.5, baseSeverity: 'MEDIUM' } }] } } };
+  stubFetch(t, { 'nvd.nist': nvd({ cvssMetricV31: [m('secure@microsoft.com', 5.5, '3.1'), m('nvd@nist.gov', 10, '3.1')] }), cveawg: vendor });
+  const r = await cve.run({ cve_id: 'CVE-2020-1472' });
+  assert.equal(r.fields.cvss_score, 10);
+  assert.match(r.answer, /microsoft scored it 5\.5/i);
+});

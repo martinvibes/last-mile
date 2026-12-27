@@ -37,7 +37,7 @@ async function forecastNow(p: Place): Promise<{ value: number; url: string }> {
 async function airportReports(query: string): Promise<Report[]> {
   const url = `${AIRPORTS}?${query}&format=json`;
   return cached(url, 5 * 60_000, async () => {
-    const text = (await getText(url)).trim(); // empty when there is no report
+    const text = (await getText(url, { timeoutMs: 4000 })).trim(); // empty when there is no report
     const list: any[] = text ? JSON.parse(text) : [];
     return list
       .filter((m) => typeof m.temp === 'number' && Date.now() / 1000 - m.obsTime < 2 * 3600)

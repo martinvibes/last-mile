@@ -1,0 +1,53 @@
+version: '1'
+kind: miner
+slug: last-mile-unemployment
+protocol: generic
+name: Last Mile Unemployment Rate
+description: Unemployment rate by country and year, as a percentage of the labour force, from the World Bank (indicator SL.UEM.TOTL.ZS, ILO modelled estimate).
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /unemployment
+    external_path: /v1/unemployment
+    method: GET
+    description: Unemployment rate by country and year, as a percentage of the labour force, from the World Bank (indicator SL.UEM.TOTL.ZS, ILO modelled estimate).
+    intents:
+      - MACRO_ECONOMIC_INDICATOR_GENERAL
+    params:
+      query:
+        required:
+          - name: country
+            type: string
+            intents:
+              - '*'
+            description: Country name or two- or three-letter code. World and regional totals also work.
+        optional:
+          - name: indicator
+            type: string
+            intents:
+              - '*'
+            description: Only "unemployment rate" is covered.
+          - name: year
+            type: integer
+            intents:
+              - '*'
+            description: Year, such as 2020. Leave out for the latest.
+intent_mapping:
+  MACRO_ECONOMIC_INDICATOR_GENERAL:
+    endpoint: /unemployment
+    input:
+      indicator:
+        from: indicator
+      country:
+        from: country
+      year:
+        from: year
+    output:
+      rate_pct:
+        path: rate_pct
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - MACRO_ECONOMIC_INDICATOR_GENERAL

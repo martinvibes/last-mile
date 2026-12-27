@@ -49,3 +49,22 @@ test('firstOf tries sources in order and throws SourcesDown when all fail', asyn
   assert.deepEqual(await firstOf([bad, good]), { value: 7, name: 'B', failed: ['A'] });
   await assert.rejects(firstOf([bad, { ...bad, name: 'C' }]), (e: Error) => e instanceof SourcesDown && /A.*C/.test(e.message));
 });
+
+test('a dropped connection or a busy source is tried once more; a plain refusal is not', async () => {
+  const seen: Record<string, number> = {};
+  const s = createServer((req, res) => {
+    const n = (seen[req.url!] = (seen[req.url!] ?? 0) + 1);
+    if (req.url === '/drop' && n === 1) return void req.socket.destroy();
+    res.writeHead(req.url === '/busy' && n === 1 ? 503 : req.url === '/no' ? 404 : req.url === '/limit' ? 429 : 200);
+    res.end('{"n":1}');
+  });
+  await new Promise<void>((ok) => s.listen(0, '127.0.0.1', ok));
+  const url = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
+  try {
+    assert.deepEqual(await getJson(`${url}/drop`), { n: 1 });
+    assert.deepEqual(await getJson(`${url}/busy`), { n: 1 });
+    await assert.rejects(getJson(`${url}/no`), /404/);
+    await assert.rejects(getJson(`${url}/limit`), /429/);
+    assert.deepEqual([seen['/no'], seen['/limit']], [1, 1]);
+  } finally { s.closeAllConnections(); s.close(); }
+});

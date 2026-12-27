@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q": {"host": "google.com"}},
+  {"q": {"host": "github.com"}},
+  {"q": {"host": "expired.badssl.com"}},
+  {"q": {"host": "self-signed.badssl.com"}},
+  {"q": {"host": "wrong.host.badssl.com"}},
+  {"q": {"host": "untrusted-root.badssl.com"}},
+  {"q": {"host": "revoked.badssl.com"}, "expect": false},
+  {"q": {"host": "https://www.wikipedia.org/wiki/Lagos"}},
+  {"q": {"host": "cloudflare.com"}},
+  {"q": {"host": "amazon.com"}},
+  {"q": {"host": "bbc.co.uk"}},
+  {"q": {"host": "sha256.badssl.com"}},
+  {"q": {"host": "telegraphprotocol.com"}},
+  {"q": {"host": "nytimes.com"}},
+  {"q": {"host": "ethereum.org"}},
+  {"q": {"host": "microsoft.com"}},
+  {"q": {"host": "gtbank.com"}},
+  {"q": {"host": "mozilla.org:443"}},
+  {"q": {"host": "letsencrypt.org"}},
+  {"q": {"host": "1.1.1.1"}}
+ ],
+ "failures": [
+  {"q": {"host": "127.0.0.1"}, "status": [400], "absent": "certificate_valid", "says": "public"},
+  {"q": {"host": "no-such-host-7731.example.com"}, "status": [200], "absent": "certificate_valid", "says": "does not exist"},
+  {"q": {"host": "localtest.me"}, "status": [400], "absent": "certificate_valid", "says": "public"}
+ ]
+}

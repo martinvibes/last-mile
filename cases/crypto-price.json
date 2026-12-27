@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q": {"symbol": "BTC"}, "ref": "bitcoin"},
+  {"q": {"symbol": "ETH"}, "ref": "ethereum"},
+  {"q": {"symbol": "SOL"}, "ref": "solana"},
+  {"q": {"symbol": "BNB"}, "ref": "binancecoin"},
+  {"q": {"symbol": "XRP"}, "ref": "ripple"},
+  {"q": {"symbol": "Bitcoin"}, "ref": "bitcoin"},
+  {"q": {"symbol": "eth/usd"}, "ref": "ethereum"},
+  {"q": {"symbol": "$SOL"}, "ref": "solana"},
+  {"q": {"symbol": "ADA"}, "ref": "cardano"},
+  {"q": {"symbol": "DOGE"}, "ref": "dogecoin"},
+  {"q": {"symbol": "LINK"}, "ref": "chainlink"},
+  {"q": {"symbol": "LTC"}, "ref": "litecoin"},
+  {"q": {"symbol": "DOT"}, "ref": "polkadot"},
+  {"q": {"symbol": "AVAX"}, "ref": "avalanche-2"},
+  {"q": {"symbol": "SHIB"}, "ref": "shiba-inu"},
+  {"q": {"symbol": "UNI"}, "ref": "uniswap"},
+  {"q": {"symbol": "USDC"}, "ref": "usd-coin"},
+  {"q": {"symbol": "XLM"}, "ref": "stellar"},
+  {"q": {"symbol": "AAVE"}, "ref": "aave"},
+  {"q": {"symbol": "BTCUSDT"}, "ref": "bitcoin"}
+ ],
+ "failures": [
+  {"q": {"symbol": "NOTACOIN9"}, "status": [200], "absent": "price_usd", "says": "no|not"},
+  {"q": {}, "status": [400], "absent": "price_usd", "says": "symbol"},
+  {"q": {"symbol": "!!!"}, "status": [400], "absent": "price_usd", "says": "symbol"}
+ ]
+}

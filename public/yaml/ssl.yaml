@@ -1,0 +1,38 @@
+version: '1'
+kind: miner
+slug: last-mile-ssl
+protocol: generic
+name: Last Mile Certificate Check
+description: 'Connects to a host, reads its TLS certificate and says whether it is valid now: trusted chain, matching name, dates, and whether the issuer has revoked it.'
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /ssl
+    external_path: /v1/ssl
+    method: GET
+    description: 'Connects to a host, reads its TLS certificate and says whether it is valid now: trusted chain, matching name, dates, and whether the issuer has revoked it.'
+    intents:
+      - SSL_VERIFICATION_CERT
+    params:
+      query:
+        required:
+          - name: host
+            type: string
+            intents:
+              - '*'
+            description: Host name or https address, such as example.com or example.com:8443.
+intent_mapping:
+  SSL_VERIFICATION_CERT:
+    endpoint: /ssl
+    input:
+      host:
+        from: host
+    output:
+      certificate_valid:
+        path: certificate_valid
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - SSL_VERIFICATION_CERT
