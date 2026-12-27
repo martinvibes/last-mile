@@ -29,7 +29,7 @@ test('median takes the middle, or the average of the middle two', () => {
 });
 
 test('one wildly wrong price is dropped and does not move the answer', () => {
-  const r = combine([{ name: 'A', price: 100 }, { name: 'B', price: 101 }, { name: 'C', price: 5000 }]);
+  const r = combine([{ name: 'A', price: 100 }, { name: 'B', price: 101 }, { name: 'C', price: 5000 }])!;
   assert.equal(r.price, 100.5);
   assert.deepEqual(r.used, ['A', 'B']);
   assert.deepEqual(r.dropped, ['C']);
@@ -71,8 +71,36 @@ test('Bitstamp answering with its whole price list is treated as "not listed"', 
   assert.deepEqual(r.sources.map((s) => s.name), ['Kraken', 'Coinbase']);
 });
 
-test('two sources that disagree badly are reported, not hidden', async (t) => {
-  stubFetch(t, { kraken: kraken(100), coinbase: coinbase(120), bitstamp: [], gemini: 404, coingecko: {} });
-  const r = await cryptoPrice.run({ symbol: 'ABC' });
-  assert.match((r.limits ?? []).join(' '), /disagree/);
+test('names of several words are looked up whole, never cut to their first word', () => {
+  const want = { 'Bitcoin SV': 'BSV', 'Tether Gold': 'XAUT', 'Ethereum Name Service': 'ENS', 'The Graph': 'GRT', 'price of bitcoin': 'BTC', 'the current price of Ethereum in USD': 'ETH', 'Ripple USD': 'RLUSD', syrupUSDC: 'SYRUPUSDC', 'BTC USD': 'BTC', 'eth usdt': 'ETH', 'Solana price': 'SOL', Hyperliquid: 'HYPE', 'SOL/USD': 'SOL', 'bitcoin (BTC)': 'BTC', 'ETH in US dollars': 'ETH' };
+  for (const [k, v] of Object.entries(want)) assert.equal(parseSymbol(k), v, k);
+  for (const s of ['Bitcoin Gold', 'Solana Name Service', 'moon rocks today']) assert.throws(() => parseSymbol(s), BadInput, s);
+});
+
+test('with two quotes far apart, a third source decides which one is right', async (t) => {
+  stubFetch(t, { kraken: kraken(5_000_000), coinbase: coinbase(50_000), bitstamp: [], gemini: 'down', coingecko: { bitcoin: { usd: 50_100 } } });
+  const r = await cryptoPrice.run({ symbol: 'BTC' });
+  assert.equal(r.fields.price_usd, 50_050);
+  assert.deepEqual((r.checks as any).dropped_as_outliers, ['Kraken']);
+});
+
+test('no price is given when no two sources agree', async (t) => {
+  stubFetch(t, { kraken: kraken(100), coinbase: coinbase(150), bitstamp: book(1000), gemini: 404, coingecko: {} });
+  const r = await cryptoPrice.run({ symbol: 'BTC' });
+  assert.equal('price_usd' in r.fields, false);
+  assert.match(r.answer, /disagree/);
+  assert.match(r.answer, /100.*150.*1,000/s);
+});
+
+test('a dollar is not a crypto asset', async (t) => {
+  const calls = stubFetch(t, {});
+  const r = await cryptoPrice.run({ symbol: 'USD' });
+  assert.equal('price_usd' in r.fields, false);
+  assert.equal(calls.length, 0);
+});
+
+test('CoinGecko is asked for the exact coin, not for whatever shares its symbol', async (t) => {
+  const calls = stubFetch(t, { kraken: 'down', coinbase: 404, bitstamp: 404, gemini: 404, coingecko: { pepe: { usd: 7 } } });
+  await cryptoPrice.run({ symbol: 'PEPE' });
+  assert.ok(calls.some((c) => c.includes('ids=pepe')));
 });

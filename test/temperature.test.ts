@@ -59,3 +59,8 @@ test('an unknown place is a clear answer with no temperature; both sources down 
   assert.match(r.answer, /Qwertyville/);
   await assert.rejects(temperature.run({ location: 'London' }), SourcesDown);
 });
+
+test('a city whose name is also an airport code is read as the city', async (t) => {
+  stubFetch(t, { 'ids=KOBE': [metar('KOBE', 27.26, -80.85, 21)], 'ids=LIMA': [metar('LIMA', 45.08, 7.6, 3)], 'met.no': met(2.5, 2.5), bbox: [] });
+  for (const location of ['Kobe', 'Lima']) assert.equal((await temperature.run({ location })).fields.temperature_c, 2.5, location);
+});

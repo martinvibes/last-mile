@@ -1,0 +1,71 @@
+version: '1'
+kind: miner
+slug: last-mile-wallet
+protocol: generic
+name: Last Mile Wallet Balance
+description: Balance of a wallet in the native coin or one token, read from the blockchain at a stated block. Covers Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Sepolia, Solana, Solana devnet and Bitcoin.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /wallet
+    external_path: /v1/wallet
+    method: GET
+    description: Balance of a wallet in the native coin or one token, read from the blockchain at a stated block. Covers Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Sepolia, Solana, Solana devnet and Bitcoin.
+    intents:
+      - WALLET_BALANCE_CHECK_GENERAL
+    params:
+      query:
+        required:
+          - name: address
+            type: string
+            intents:
+              - '*'
+            description: Wallet address, or an ENS name such as vitalik.eth.
+          - name: chain
+            type: string
+            intents:
+              - '*'
+            description: Chain name, such as ethereum, base, arbitrum, polygon, bsc, solana or bitcoin.
+        optional:
+          - name: token
+            type: string
+            intents:
+              - '*'
+            description: Token symbol or contract address. Leave out for the chain's own coin.
+          - name: block
+            type: string
+            intents:
+              - '*'
+            description: A recent block number to read at. Leave out for the latest.
+          - name: transfers
+            type: string
+            intents:
+              - '*'
+            description: Send yes to also list recent transfers of the token.
+intent_mapping:
+  WALLET_BALANCE_CHECK_GENERAL:
+    endpoint: /wallet
+    input:
+      address:
+        from: address
+      chain:
+        from: chain
+      token:
+        from: token
+    output:
+      address:
+        path: address
+      chain:
+        path: chain
+      balance:
+        path: balance
+      token_symbol:
+        path: token_symbol
+      as_of:
+        path: as_of
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - WALLET_BALANCE_CHECK_GENERAL

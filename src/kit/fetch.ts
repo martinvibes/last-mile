@@ -1,7 +1,8 @@
 import { USER_AGENT } from './site.ts';
+import { nowIso } from './num.ts';
 import { SourcesDown } from './types.ts';
 
-type Options = { timeoutMs?: number; headers?: Record<string, string> };
+type Options = { timeoutMs?: number; headers?: Record<string, string>; body?: string };
 
 /** A source answered, but with an error status. */
 export class HttpError extends Error {
@@ -23,6 +24,7 @@ export async function getText(url: string, o: Options = {}): Promise<string> {
 
 async function readOnce(url: string, o: Options): Promise<string> {
   const res = await fetch(url, {
+    ...(o.body === undefined ? {} : { method: 'POST', body: o.body }),
     headers: { 'user-agent': USER_AGENT, accept: 'application/json', ...o.headers },
     signal: AbortSignal.timeout(o.timeoutMs ?? 8000),
   });
@@ -40,19 +42,26 @@ export async function getJson<T>(url: string, o: Options = {}): Promise<T> {
   }
 }
 
+export const postJson = <T>(url: string, body: unknown, o: Options = {}): Promise<T> =>
+  getJson<T>(url, { ...o, body: JSON.stringify(body), headers: { 'content-type': 'application/json', ...o.headers } });
+
 const store = new Map<string, { until: number; value: Promise<unknown> }>();
 
 /** Remembers a result for a while. Calls at the same moment share one request. Failures are forgotten. */
-export function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+export function cached<T>(key: string, ttlMs: number | ((value: T) => number), fn: () => Promise<T>): Promise<T> {
   const hit = store.get(key);
   if (hit && hit.until > Date.now()) return hit.value as Promise<T>;
   if (store.size > 2000) store.clear();
   const value = fn();
   const entry = { until: Infinity, value };
   store.set(key, entry);
-  value.then(() => { entry.until = Date.now() + ttlMs; }, () => { store.delete(key); });
+  value.then((v) => { entry.until = Date.now() + (typeof ttlMs === 'number' ? ttlMs : ttlMs(v)); }, () => { store.delete(key); });
   return value;
 }
+
+/** Like cached, and keeps the time the source was really read. */
+export const stamped = <T>(key: string, ttlMs: number | ((value: T) => number), fn: () => Promise<T>): Promise<{ value: T; read_at: string }> =>
+  cached(`stamped ${key}`, (r) => (typeof ttlMs === 'number' ? ttlMs : ttlMs(r.value)), async () => ({ value: await fn(), read_at: nowIso() }));
 
 export const forgetAll = (): void => store.clear();
 

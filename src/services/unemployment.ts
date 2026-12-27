@@ -6,7 +6,7 @@ import { BadInput, type Service } from '../kit/types.ts';
 type Area = { name: string; rates: Record<string, number> };
 const areas: Record<string, Area> = data.areas;
 const CODE = 'SL.UEM.TOTL.ZS';
-const regions = new Map<string, string>([['global', 'WLD'], ['worldwide', 'WLD'], ['eu', 'EUU'], ['euro zone', 'EMU'], ['eurozone', 'EMU']]);
+const regions = new Map<string, string>([['global', 'WLD'], ['worldwide', 'WLD'], ['eu', 'EUU'], ['euro zone', 'EMU'], ['eurozone', 'EMU'], ['oecd', 'OED']]);
 for (const [code, a] of Object.entries(areas)) { regions.set(norm(a.name), code); regions.set(norm(code), code); }
 
 function findArea(q: string): { code: string; name: string } | null {
@@ -47,7 +47,7 @@ export const unemployment: Service = {
     const known = { country: area.name, country_code: area.code, indicator: CODE };
     if (!years.length) return none(`The World Bank publishes no unemployment rate for ${area.name}, so none is given.`, known);
 
-    const asked = (q.year ?? '').trim();
+    const asked = (q.year ?? '').trim().replace(/^(\d{4})[-/](?:0?[1-9]|1[0-2]|Q[1-4])(?:[-/]\d{1,2})?$/i, '$1');
     if (asked && !/^(latest|current|now|\d{4})$/i.test(asked)) throw new BadInput(`"${asked}" is not a year. Send something like 2020, or leave it out for the latest.`);
     const year = /^\d{4}$/.test(asked) ? Number(asked) : years.at(-1)!;
     if (!(year in rates)) {

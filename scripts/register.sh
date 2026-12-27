@@ -9,6 +9,12 @@ if [[ $mode == send && $approved != --approved ]]; then
   echo "Refused: 'send' signs with the wallet. Ask the owner about this batch, then add --approved." >&2; exit 3
 fi
 
+REGISTRY=${REGISTRY:-registry.json}
+if [[ -f $REGISTRY ]] && node -e "process.exit(JSON.parse(require('fs').readFileSync(process.argv[1]))[process.argv[2]] ? 0 : 1)" "$REGISTRY" "$id"; then
+  echo "Refused: $id is already in $REGISTRY. If that entry says 'sending', look for its transaction before removing it, or the deposit is paid twice." >&2; exit 4
+fi
+note() { node -e "const fs=require('fs');const [f,id,...kv]=process.argv.slice(1);const r=fs.existsSync(f)?JSON.parse(fs.readFileSync(f)):{};r[id]={...r[id],...Object.fromEntries(kv.map(x=>[x.slice(0,x.indexOf('=')),x.slice(x.indexOf('=')+1)]))};fs.writeFileSync(f,JSON.stringify(r,null,1)+'\\n')" "$REGISTRY" "$id" "$@"; }
+
 NODE=https://devnode.telegraphprotocol.com
 DIAMOND=0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b
 USDC=0xcc194e1a843B658526D0D5C431f670028582Ae17
@@ -46,6 +52,7 @@ number() { cast call "$@" --rpc-url $RPC | awk '{print $1}'; }
 if (( $(number $USDC "balanceOf(address)(uint256)" "$ADDR") < 1000000 )); then send $USDC "mint(address,uint256)" "$ADDR" 10000000 > /dev/null; echo "minted 10 test USDC"; fi
 if (( $(number $USDC "allowance(address,address)(uint256)" "$ADDR" $DIAMOND) < 1000000 )); then send $USDC "approve(address,uint256)" $DIAMOND 5000000 > /dev/null; echo "allowed a deposit of up to 5 test USDC"; fi
 REG=$(cast call $DIAMOND "registerMiner(string,bytes32,address,uint256,string[])(uint256)" "$URL" "$HASH" "$ADDR" $FEE "[\"$INTENT\"]" --from "$ADDR" --rpc-url $RPC | awk '{print $1}')
+note state=sending "expected_registration_id=$REG" "slug=$SLUG" "intent=$INTENT" "hash=$HASH" "url=$URL" "sent_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 TX=$(send $DIAMOND "registerMiner(string,bytes32,address,uint256,string[])" "$URL" "$HASH" "$ADDR" $FEE "[\"$INTENT\"]" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);if(r.status!=="0x1")process.exit(1);console.log(r.transactionHash)})')
-node -e "const fs=require('fs');const f='registry.json';const r=fs.existsSync(f)?JSON.parse(fs.readFileSync(f)):{};r['$id']={expected_registration_id:'$REG',slug:'$SLUG',intent:'$INTENT',hash:'$HASH',url:'$URL',tx:'$TX',sent_at:new Date().toISOString()};fs.writeFileSync(f,JSON.stringify(r,null,1)+'\n')"
+note state=sent "tx=$TX"
 echo "Sent. Registration id should be $REG (confirm it from the transaction). Transaction $TX"

@@ -1,4 +1,4 @@
-import { cached, getJson, getText } from '../kit/fetch.ts';
+import { cached, getJson, getText, stamped } from '../kit/fetch.ts';
 import { findPlace, kmBetween, type Place } from '../kit/places.ts';
 import { SourcesDown, type Service, type Source } from '../kit/types.ts';
 import { nowIso } from '../kit/num.ts';
@@ -22,16 +22,16 @@ const MET = 'https://api.met.no/weatherapi/locationforecast/2.0/compact';
 const AIRPORTS = 'https://aviationweather.gov/api/data/metar';
 const one = (x: number) => Math.round(x * 10) / 10;
 
-async function forecastNow(p: Place): Promise<{ value: number; url: string }> {
+async function forecastNow(p: Place): Promise<{ value: number; url: string; read_at: string }> {
   // MET Norway asks for at most four decimals.
   const url = `${MET}?lat=${Number(p.lat.toFixed(4))}&lon=${Number(p.lon.toFixed(4))}`;
-  const series = await cached(url, 10 * 60_000, async () => {
+  const { value: series, read_at } = await stamped(url, 10 * 60_000, async () => {
     const b = await getJson<any>(url);
     return b.properties.timeseries.slice(0, 6).map((s: any): Point => ({ time: s.time, value: s.data.instant.details.air_temperature }));
   });
   const value = interpolate(series, new Date());
   if (value === null || !Number.isFinite(value)) throw new Error('MET Norway has no value for the current hour');
-  return { value: one(value), url };
+  return { value: one(value), url, read_at };
 }
 
 async function airportReports(query: string): Promise<Report[]> {
@@ -63,11 +63,11 @@ export const temperature: Service = {
   mapping: { input: { location: { from: 'location' } }, output: { temperature_c: { path: 'temperature_c' } } },
   async run(q) {
     const text = q.location;
-    if (/^[A-Za-z]{4}$/.test(text)) {
+    const p = findPlace(text);
+    if (!p && /^[A-Za-z]{4}$/.test(text)) { // city names come first: Kobe and Lima are also airport codes elsewhere
       const own = await airportReports(`ids=${text.toUpperCase()}`).catch(() => []);
       if (own.length) return reply(own[0], own[0].name);
     }
-    const p = findPlace(text);
     if (!p) return { fields: { location: text }, answer: `No place called "${text}" was found, so no temperature is given. Try adding the country, or use latitude,longitude.`, sources: [{ name: 'GeoNames city list', url: 'https://www.geonames.org', read_at: nowIso() }] };
 
     const [dLat, dLon] = [0.4, Math.min(5, 0.4 / Math.max(0.05, Math.cos((p.lat * Math.PI) / 180)))];
@@ -87,7 +87,7 @@ export const temperature: Service = {
       fields: { temperature_c: now.value, location: p.name, latitude: p.lat, longitude: p.lon },
       answer: `It is ${now.value} °C in ${p.name} right now${nearest ? `; ${nearest.r.station} airport, ${Math.round(nearest.km)} km away, last reported ${nearest.r.temperature_c} °C` : ''}.`,
       as_of,
-      sources: [{ name: 'MET Norway', url: now.url, read_at: as_of, note: 'CC BY 4.0' }, ...(nearest ? [asSource(nearest.r)] : [])],
+      sources: [{ name: 'MET Norway', url: now.url, read_at: now.read_at, note: 'CC BY 4.0' }, ...(nearest ? [asSource(nearest.r)] : [])],
       checks: nearest ? { nearest_airport: { station: nearest.r.station, temperature_c: nearest.r.temperature_c, observed_at: nearest.r.observed_at, distance_km: Math.round(nearest.km) } } : undefined,
       limits: ['This is the weather service\'s value for the current minute, not a thermometer reading at the exact spot.', ...(gap > 4 ? [`The nearest airport differs by ${one(gap)} °C.`] : [])],
     };

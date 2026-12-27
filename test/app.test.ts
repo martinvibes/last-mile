@@ -108,3 +108,20 @@ test('/health lists every service', async () => {
   assert.equal(body.ok, true);
   assert.deepEqual(body.services, [{ id: 'echo', intent: 'ECHO', example: '/v1/echo?word=hi' }]);
 });
+
+test('long fields come after the answer, so the answer is near the top', async () => {
+  const long: Service = { ...echo, async run() { return { fields: { score: 9.8, description: 'x'.repeat(900), references: ['a', 'b'] }, answer: 'The score is 9.8.', sources: [] }; } };
+  const keys = Object.keys(await (await get(createApp([long]), '/v1/echo?word=hi')).json());
+  assert.deepEqual(keys, ['score', 'answer', 'sources', 'description', 'references']);
+});
+
+test('a service can have its own lower limit', async () => {
+  const app = createApp([{ ...echo, perMinute: 1 }], { now: () => 0 });
+  assert.equal((await get(app, '/v1/echo?word=hi')).status, 200);
+  assert.equal((await get(app, '/v1/echo?word=hi')).status, 429);
+});
+
+test('empty limits and checks are left out', async () => {
+  const bare: Service = { ...echo, async run() { return { fields: { a: 1 }, answer: 'x', sources: [], limits: [], checks: {} }; } };
+  assert.deepEqual(Object.keys(await (await get(createApp([bare]), '/v1/echo?word=hi')).json()), ['a', 'answer', 'sources']);
+});

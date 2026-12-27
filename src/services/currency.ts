@@ -26,9 +26,21 @@ export function parseCurrency(input: string): string {
   return hit;
 }
 
+/** Turns 1,000.50 and 1.000,50 and 1,00,000 into plain numbers. Leaves anything unclear as it is, to be refused. */
+function separators(s: string): string {
+  const m = /^([\d.,]+)(.*)$/.exec(s);
+  if (!m) return s;
+  let n = m[1];
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(n) || /^\d{1,2}(,\d{2})*,\d{3}(\.\d+)?$/.test(n)) n = n.replace(/,/g, '');
+  else if (/^\d{1,3}(\.\d{3})+,\d+$/.test(n) || /^\d{1,3}(\.\d{3}){2,}$/.test(n)) n = n.replace(/\./g, '').replace(',', '.');
+  else if (/^\d+,\d{1,2}$/.test(n)) n = n.replace(',', '.');
+  return n + m[2];
+}
+
 const TIMES: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, million: 1e6, bn: 1e9, b: 1e9, billion: 1e9 };
 export function parseAmount(input: string): number {
-  const s = input.trim().toLowerCase().replace(/[$€£¥₦₹,\s_]/g, '').replace(/(?<=\d|k|m|b|n)(usd|eur|gbp|jpy|ngn)$/, '');
+  const bare = input.trim().replace(/^[a-z]{3}(?=[\s\d])|(?<=[\d\s.])[a-z]{3}$/gi, (c) => (CODES.has(c.toUpperCase()) ? '' : c));
+  const s = separators(bare.toLowerCase().replace(/[$€£¥₦₹₩\s_]/g, ''));
   const m = s.match(/^(\d+(?:\.\d+)?|\.\d+)(?:e(\d{1,2}))?(k|thousand|million|m|bn|billion|b)?$/);
   const n = m ? Number(m[1]) * 10 ** Number(m[2] ?? 0) * (m[3] ? TIMES[m[3]] : 1) : NaN;
   if (!(n >= 0 && n <= 1e15)) throw new BadInput(`'${input}' is not an amount we can convert. Use a number from 0 to 1,000,000,000,000,000.`);
@@ -92,7 +104,7 @@ export const currency: Service = {
     output: { converted_amount: { path: 'converted_amount' } },
   },
   async run(q) {
-    const written = q.from_currency.match(/^\s*([\d.,]+(?:\s*(?:k|m|million|thousand))?)\s*([^\d\s].*)$/i);
+    const written = q.from_currency.match(/^\s*([\d.,]+(?:\s*(?:k|m|million|thousand)(?![a-z]))?)\s*([^\d\s].*)$/i);
     const from = parseCurrency(written ? written[2] : q.from_currency);
     const to = parseCurrency(q.to_currency);
     const amount = q.amount !== undefined ? parseAmount(q.amount) : written ? parseAmount(written[1]) : 1;
@@ -100,7 +112,8 @@ export const currency: Service = {
     if (from === to) return { fields: { converted_amount: amount, ...base, rate: 1 }, answer: `${plain(amount)} ${from} is ${plain(amount)} ${to}: it is the same currency.`, sources: [] };
 
     const [live, ecb, er] = await Promise.all([orNull('Kraken', market()), orNull('Frankfurter', official()), orNull('open.er-api.com', wide())]);
-    const daily = cross(ecb, from, to) !== null ? ecb! : cross(er, from, to) !== null ? er! : null;
+    // The newer of the two; the official one when they are equally new.
+    const daily = [ecb, er].filter((t) => cross(t, from, to) !== null).sort((a, b) => b!.date.localeCompare(a!.date))[0] ?? null;
     const dailyRate = cross(daily, from, to);
     const liveRate = cross(live, from, to);
     const limits: string[] = [];

@@ -1,0 +1,55 @@
+version: '1'
+kind: miner
+slug: last-mile-transaction
+protocol: generic
+name: Last Mile Transaction Lookup
+description: Status, block, sender, recipient, amount and token transfers of a blockchain transaction. Covers Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Sepolia, Solana and Solana devnet.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /transaction
+    external_path: /v1/transaction
+    method: GET
+    description: Status, block, sender, recipient, amount and token transfers of a blockchain transaction. Covers Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche, Sepolia, Solana and Solana devnet.
+    intents:
+      - ONCHAIN_TX_LOOKUP_GENERAL
+    params:
+      query:
+        required:
+          - name: tx_hash
+            type: string
+            intents:
+              - '*'
+            description: Transaction hash (0x and 64 characters) or Solana signature. On Solana, an address also works and gives its latest transaction.
+          - name: chain
+            type: string
+            intents:
+              - '*'
+            description: Chain name, such as ethereum, base, arbitrum, polygon, bsc or solana.
+intent_mapping:
+  ONCHAIN_TX_LOOKUP_GENERAL:
+    endpoint: /transaction
+    input:
+      tx_hash:
+        from: tx_hash
+      chain:
+        from: chain
+    output:
+      tx_hash:
+        path: tx_hash
+      status:
+        path: status
+      from:
+        path: from
+      to:
+        path: to
+      block_number:
+        path: block_number
+      value_eth:
+        path: value_eth
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - ONCHAIN_TX_LOOKUP_GENERAL

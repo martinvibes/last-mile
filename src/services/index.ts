@@ -5,6 +5,9 @@ import { cve } from './cve.ts';
 import { dns } from './dns.ts';
 import { ssl } from './ssl.ts';
 import { temperature } from './temperature.ts';
+import { supply } from './supply.ts';
+import { transaction } from './transaction.ts';
 import { unemployment } from './unemployment.ts';
+import { wallet } from './wallet.ts';
 
-export const services: Service[] = [cryptoPrice, currency, temperature, cve, ssl, dns, unemployment];
+export const services: Service[] = [cryptoPrice, currency, temperature, cve, ssl, dns, unemployment, wallet, transaction, supply];

@@ -5,7 +5,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { cached, getJson } from '../kit/fetch.ts';
 import { isPublicAddress, parseHost } from '../kit/net-guard.ts';
 import { nowIso } from '../kit/num.ts';
-import { BadInput, SourcesDown, type Service } from '../kit/types.ts';
+import { BadInput, SourcesDown, type Reply, type Service } from '../kit/types.ts';
 
 export type Certificate = {
   trusted: boolean; error: string | null;
@@ -18,11 +18,12 @@ export type Certificate = {
 export function readCertificate(address: string, port: number, name: string): Promise<Certificate> {
   return new Promise((ok, fail) => {
     // An untrusted certificate must be read too, so the check result is reported instead of closing the connection.
-    const s = connect({ host: address, port, servername: isIP(name) ? '' : name, rejectUnauthorized: false, timeout: 5000 });
+    const s = connect({ host: address, port, servername: isIP(name) ? '' : name, rejectUnauthorized: false, timeout: 4000 });
     s.once('error', fail);
     s.once('timeout', () => s.destroy(Object.assign(new Error('timed out'), { code: 'ETIMEDOUT' })));
     s.once('close', () => fail(Object.assign(new Error('connection closed'), { code: 'ECONNRESET' })));
-    s.once('secureConnect', () => {
+    s.once('secureConnect', () => { try { report(); } catch (e) { s.destroy(); fail(e); } }); // a stranger's certificate can hold anything
+    const report = () => {
       const c = s.getPeerCertificate();
       if (!c?.valid_to) { s.destroy(); return fail(new Error('no certificate was shown')); }
       const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -36,7 +37,7 @@ export function readCertificate(address: string, port: number, name: string): Pr
         lists: [...new Set(c.raw.toString('latin1').match(/http:\/\/[\x21-\x7e]+?\.crl/g) ?? [])],
       });
       s.destroy();
-    });
+    };
   });
 }
 
@@ -73,6 +74,7 @@ const reasons: Record<string, string> = {
 };
 export const explain = (code: string): string => reasons[code] ?? `the check failed with ${code}`;
 
+let made = 0;
 const LIMIT = 'Checks the chain against the Mozilla list of authorities, the name and the dates.';
 const NOT_CHECKED = 'Whether the issuer has revoked it could not be checked.';
 const system = async (host: string) => (await lookup(host, { all: true, order: 'ipv4first' })).map((a) => a.address);
@@ -92,8 +94,11 @@ export async function addressesOf(host: string, find = system): Promise<string[]
   }
 }
 
-export const makeSsl = (find: (host: string) => Promise<string[]>, read: typeof readCertificate, revocation: typeof lookUpRevocation, pauseMs = 300): Service => ({
+export const makeSsl = (find: (host: string) => Promise<string[]>, read: typeof readCertificate, revocation: typeof lookUpRevocation, pauseMs = 300, giveUpMs = 4000): Service => {
+ const recent = `certificate check ${++made}`;
+ return {
   id: 'ssl',
+  perMinute: 120,
   intent: 'SSL_VERIFICATION_CERT',
   title: 'Last Mile Certificate Check',
   description: 'Connects to a host, reads its TLS certificate and says whether it is valid now: trusted chain, matching name, dates, and whether the issuer has revoked it.',
@@ -102,6 +107,12 @@ export const makeSsl = (find: (host: string) => Promise<string[]>, read: typeof 
   mapping: { input: { host: { from: 'host' } }, output: { certificate_valid: { path: 'certificate_valid' } } },
   async run(q) {
     const { host, port } = parseHost(q.host);
+    // Remembered for a minute when there is a verdict, so repeated questions do not mean repeated connections.
+    return cached(`${recent} ${host} ${port}`, (r) => ('certificate_valid' in r.fields ? 60_000 : 0), () => check(host, port));
+  },
+ };
+
+ async function check(host: string, port: number): Promise<Reply> {
     const as_of = nowIso();
     const sources = [{ name: `TLS connection to ${host}`, url: `https://${host.includes(':') ? `[${host}]` : host}${port === 443 ? '' : `:${port}`}`, read_at: as_of }];
 
@@ -116,8 +127,11 @@ export const makeSsl = (find: (host: string) => Promise<string[]>, read: typeof 
     if (!addresses.length || !addresses.every(isPublicAddress)) throw new BadInput(`${host} does not point to a public address, so it was not contacted.`);
 
     let failure = '';
-    for (let i = 0; i < 3; i++) {
+    let tries = 0;
+    const start = Date.now();
+    for (let i = 0; i < 3 && (!i || Date.now() - start < giveUpMs); i++) {
       if (i) await wait(pauseMs);
+      tries++;
       try {
         const c = await read(addresses[i % addresses.length], port, host);
         let status = 'not checked';
@@ -145,8 +159,8 @@ export const makeSsl = (find: (host: string) => Promise<string[]>, read: typeof 
         console.warn(`certificate attempt ${i + 1} failed: ${failure}`);
       }
     }
-    return { fields: { host, port }, answer: `The certificate for ${host} could not be confirmed: three connections to port ${port} failed (${failure}), so this is not a verdict either way.`, as_of, sources, limits: [LIMIT] };
-  },
-});
+    return { fields: { host, port }, answer: `The certificate for ${host} could not be confirmed: ${tries} connection${tries > 1 ? 's' : ''} to port ${port} failed (${failure}), so this is not a verdict either way.`, as_of, sources, limits: [LIMIT] };
+ }
+};
 
 export const ssl = makeSsl(addressesOf, readCertificate, lookUpRevocation);

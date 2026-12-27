@@ -22,10 +22,31 @@ export function kmBetween(a: { lat: number; lon: number }, b: { lat: number; lon
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
+/** Short forms that the city list does not use. */
+const PROVINCES: Record<string, Record<string, string>> = {
+  CA: { ab: 'alberta', bc: 'british columbia', mb: 'manitoba', nb: 'new brunswick', nl: 'newfoundland and labrador', ns: 'nova scotia', nt: 'northwest territories', nu: 'nunavut', on: 'ontario', pe: 'prince edward island', pei: 'prince edward island', qc: 'quebec', pq: 'quebec', sk: 'saskatchewan', yt: 'yukon' },
+  AU: { nsw: 'new south wales', vic: 'victoria', qld: 'queensland', wa: 'western australia', sa: 'south australia', tas: 'tasmania', act: 'australian capital territory', nt: 'northern territory' },
+};
 function inArea(r: Row, area: string): boolean {
   if (findCountry(area)?.iso2 === r[3]) return true;
-  const k = norm(area);
-  return k === r[4].toLowerCase() || k === norm(regions[`${r[3]}.${r[4]}`] ?? '');
+  const k = norm(area).replace(/ (state|province|region|county|prefecture)$/, '');
+  return k === r[4].toLowerCase() || k === norm(regions[`${r[3]}.${r[4]}`] ?? '') || PROVINCES[r[3]]?.[k] === norm(regions[`${r[3]}.${r[4]}`] ?? '') || r[1].split('|').includes(k);
+}
+
+/** Names where the largest city with that exact spelling is not the one people mean. */
+const MEANT: Record<string, string> = {
+  'st petersburg': 'Saint Petersburg, Russia', medina: 'Madinah, Saudi Arabia', hanover: 'Hannover, Germany', calcutta: 'Kolkata, India', bali: 'Denpasar, Indonesia', valencia: 'Valencia, Spain', odessa: 'Odesa, Ukraine',
+  victoria: 'Victoria, British Columbia, Canada', bethlehem: 'Bethlehem, Palestine', la: 'Los Angeles, United States', hawaii: 'Honolulu, United States', pekin: 'Beijing, China', leon: 'León de los Aldama, Mexico', singapur: 'Singapore, Singapore',
+  newcastle: 'Newcastle upon Tyne, United Kingdom', goa: 'Panaji, India', nara: 'Nara-shi, Japan', halle: 'Halle (Saale), Germany', padova: 'Padua, Italy', dalat: 'Ðà Lạt, Vietnam', marsella: 'Marseille, France', 'puerto rico': 'San Juan, Puerto Rico',
+};
+const HOME_NATIONS: Record<string, string> = { scotland: 'Edinburgh', wales: 'Cardiff', 'northern ireland': 'Belfast' };
+
+/** A bare country name stands for its capital, unless a city there has the same name. Codes are left alone: LA and CA are not countries to most people. */
+function capitalOf(name: string): Row | null {
+  const k = norm(name);
+  const c = k.length > 3 || /^(uk|usa|uae|drc)$/.test(k) ? findCountry(k) : null;
+  if (!c || byMain.get(k)?.some((r) => r[3] === c.iso2)) return null;
+  return pick(HOME_NATIONS[k] ?? c.capital, [c.name]);
 }
 
 function pick(name: string, areas: string[]): Row | null {
@@ -49,12 +70,15 @@ export function findPlace(q: string): Place | null {
   const cleaned = text.replace(/^(the\s+)?(city|town) of\s+/i, '').replace(/^(weather|temperature)\s+(in|at|for)\s+/i, '').replace(/\s+city$/i, (m, i) => (i > 0 ? m : ''));
   const [name, ...areas] = cleaned.split(',').map((s) => s.trim()).filter(Boolean);
   if (!name) throw new BadInput('Give a place name, an airport code, or latitude,longitude.');
-  let r = pick(name, areas);
+  const meant = areas.length ? undefined : MEANT[norm(name)];
+  if (meant) return findPlace(meant);
+  const capital = areas.length ? null : capitalOf(name);
+  let r = capital ?? pick(name, areas);
   const words = name.split(/\s+/);
   for (let n = 1; !r && n < words.length; n++) r = pick(words.slice(0, -n).join(' '), [words.slice(-n).join(' '), ...areas]);
   if (!r) return null;
   const region = regions[`${r[3]}.${r[4]}`];
   const country = countryByCode(r[3])?.name ?? r[3];
   const sameName = byMain.get(norm(r[0]))!.length > 1;
-  return { name: [r[0], sameName && region && norm(region) !== norm(r[0]) ? region : '', country].filter(Boolean).join(', '), country: r[3], lat: r[5], lon: r[6] };
+  return { name: [r[0], sameName && region && norm(region) !== norm(r[0]) ? region : '', country].filter(Boolean).join(', ') + (capital ? ' (the capital)' : ''), country: r[3], lat: r[5], lon: r[6] };
 }

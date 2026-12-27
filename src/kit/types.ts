@@ -37,6 +37,8 @@ export type Service = {
   params: Param[];
   example: Record<string, string>;
   mapping?: IntentMapping;
+  /** Requests a minute for each caller, when the usual limit is too generous. */
+  perMinute?: number;
   run(q: Record<string, string>): Promise<Reply>;
 };
 

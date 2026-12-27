@@ -1,9 +1,8 @@
-import { cached, firstOf, getJson, HttpError } from '../kit/fetch.ts';
-import { nowIso } from '../kit/num.ts';
+import { firstOf, getJson, HttpError, stamped } from '../kit/fetch.ts';
 import { BadInput, SourcesDown, type Service, type Source } from '../kit/types.ts';
 
 export function parseCveId(s: string): string {
-  const m = /(?:^|[^\d])(\d{4})[\s_-]+(\d{4,})(?!\d)/.exec(s);
+  const m = /(?:^|[^\d])(\d{4})[\s_-]+(\d{4,})(?!\d)/.exec(s.replace(/[\p{Pd}\u2212]/gu, '-'));
   if (!m) throw new BadInput(`"${s}" does not contain a CVE id. Send something like CVE-2021-44228.`);
   return `CVE-${m[1]}-${m[2]}`;
 }
@@ -34,7 +33,8 @@ function fromCveOrg(c: any): Record_ {
   return { status: c.cveMetadata.state, score: s ? { score: s.d.baseScore, version: s.d.version, severity: s.d.baseSeverity ?? '', vector: s.d.vectorString, source: s.by } : null, v2: null, description: english(c.containers?.cna?.descriptions), published: (c.cveMetadata.datePublished ?? '').slice(0, 10), references: (c.containers?.cna?.references ?? []).map((r: any) => r.url) };
 }
 
-const DAY = 24 * 3600_000;
+/** A scored record rarely changes. A missing record or score may be filled in at any time. */
+const keep = (r: Record_ | null): number => (r?.score ? 24 * 3600_000 : 10 * 60_000);
 /** A 404 means the source answered and has no such record. */
 const orMissing = (e: unknown): null => { if (e instanceof HttpError && e.status === 404) return null; throw e; };
 
@@ -51,19 +51,19 @@ export const cve: Service = {
     const copy = `https://raw.githubusercontent.com/fkie-cad/nvd-json-data-feeds/main/${id.slice(0, 8)}/${id.slice(0, -2)}xx/${id}.json`;
     const org = `https://cveawg.mitre.org/api/cve/${id}`;
     const [nvd, other] = await Promise.all([
-      cached(`cve ${id}`, DAY, () => firstOf([
+      stamped(`cve ${id}`, (r) => keep(r.value), () => firstOf([
         { name: 'National Vulnerability Database (NVD)', run: async () => { const b = await getJson<any>(live, { timeoutMs: 6000 }); return b.vulnerabilities?.[0] ? fromNvd(b.vulnerabilities[0].cve) : null; } },
         { name: 'Daily copy of the NVD (fkie-cad)', run: async () => { const r = await getJson<any>(copy); return fromNvd(r); } },
       ])).catch(() => null),
-      cached(org, DAY, () => getJson<any>(org).then(fromCveOrg).catch(orMissing)).then((value) => ({ value }), (e: Error) => { console.warn(`source failed: CVE.org: ${e.message}`); return null; }),
+      stamped(org, keep, () => getJson<any>(org).then(fromCveOrg).catch(orMissing)).catch((e: Error) => { console.warn(`source failed: CVE.org: ${e.message}`); return null; }),
     ]);
     if (!nvd && !other) throw new SourcesDown('Neither the National Vulnerability Database nor CVE.org could be reached just now. Try again shortly.');
 
-    const as_of = nowIso();
+    const as_of = (nvd ?? other)!.read_at;
     const sources: Source[] = [];
-    if (nvd) sources.push({ name: nvd.name, url: nvd.failed.length ? copy : live, read_at: as_of });
-    if (other) sources.push({ name: 'CVE.org', url: org, read_at: as_of });
-    const main = nvd?.value ?? other?.value ?? null;
+    if (nvd) sources.push({ name: nvd.value.name, url: nvd.value.failed.length ? copy : live, read_at: nvd.read_at });
+    if (other) sources.push({ name: 'CVE.org', url: org, read_at: other.read_at });
+    const main = nvd?.value.value ?? other?.value ?? null;
     const out = nvd ? '' : ' NVD could not be reached just now, so this comes from CVE.org alone.';
 
     if (!main) return { fields: { cve_id: id, found: false }, answer: `${id} was not found ${nvd && other ? 'in the NVD or at CVE.org' : nvd ? 'in the NVD (CVE.org could not be reached just now)' : 'at CVE.org'}, so it has no score.${out}`, as_of, sources };

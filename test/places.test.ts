@@ -49,3 +49,21 @@ test('an unknown place, or a real city in the wrong country, is not guessed', ()
   assert.equal(findPlace('Qwertyville'), null);
   assert.equal(findPlace('Tokyo, Nigeria'), null);
 });
+
+test('a country name means its capital, and the answer says so', () => {
+  const want = { Lebanon: 'Beirut', Jamaica: 'Kingston', Mexico: 'Mexico City', Jordan: 'Amman', Georgia: 'Tbilisi', Kuwait: 'Kuwait City', UK: 'London', Scotland: 'Edinburgh' };
+  for (const [k, v] of Object.entries(want)) { const p = findPlace(k); assert.match(p?.name ?? 'nothing', new RegExp(`^${v}.*capital`), k); }
+  assert.doesNotMatch(findPlace('Singapore')!.name, /capital/);
+});
+
+test('a name people use for a big city is not given to a small town', () => {
+  const want = { 'St Petersburg': 'RU', Medina: 'SA', Hanover: 'DE', Calcutta: 'IN', Bali: 'ID', Valencia: 'ES', Odessa: 'UA', Victoria: 'CA', Bethlehem: 'PS', LA: 'US', Hawaii: 'US', Pekin: 'CN', Leon: 'MX' };
+  for (const [k, v] of Object.entries(want)) assert.equal(findPlace(k)?.country, v, k);
+  assert.equal(findPlace('St Petersburg, Florida')?.country, 'US');
+  assert.match(findPlace('Medina, Ohio')!.name, /Ohio/);
+});
+
+test('provinces, states and repeated names after the comma are understood', () => {
+  const want = { 'Vancouver, BC': 'CA', 'Toronto, ON': 'CA', 'London, ON': 'CA', 'Sydney, NSW': 'AU', 'Melbourne, VIC': 'AU', 'Lagos, Lagos State, Nigeria': 'NG', 'Berlin, Berlin, Germany': 'DE', 'Montreal, QC, Canada': 'CA', 'Perth, WA': 'AU', 'Seattle, WA': 'US' };
+  for (const [k, v] of Object.entries(want)) assert.equal(findPlace(k)?.country, v, k);
+});

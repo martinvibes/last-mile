@@ -85,3 +85,25 @@ test('when the CVE record gives a different score, the answer says so', async (t
   assert.equal(r.fields.cvss_score, 10);
   assert.match(r.answer, /microsoft scored it 5\.5/i);
 });
+
+test('every kind of hyphen is understood in an id', () => {
+  for (const s of ['CVE‑2021‑44228', 'CVE–2021–44228', 'CVE−2021−44228']) assert.equal(parseCveId(s), 'CVE-2021-44228', s);
+});
+
+test('a remembered answer keeps the time it was really read, and a missing score is asked for again soon', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-27T10:00:00Z') });
+  let metrics: object = { cvssMetricV31: [m('nvd@nist.gov', 10, '3.1', 'CRITICAL')] };
+  const calls = stubFetch(t, { 'nvd.nist': () => nvd(metrics), cveawg: () => org() });
+  await cve.run({ cve_id: 'CVE-2021-44228' });
+  t.mock.timers.setTime(Date.parse('2026-12-27T20:00:00Z'));
+  const later = await cve.run({ cve_id: 'CVE-2021-44228' });
+  assert.equal(calls.filter((c) => c.includes('nvd.nist')).length, 1);
+  assert.equal(later.sources[0].read_at, '2026-12-27T10:00:00Z');
+  assert.equal(later.as_of, '2026-12-27T10:00:00Z');
+
+  metrics = {};
+  await cve.run({ cve_id: 'CVE-2026-1111' });
+  metrics = { cvssMetricV31: [m('nvd@nist.gov', 7, '3.1')] };
+  t.mock.timers.setTime(Date.parse('2026-12-27T20:15:00Z'));
+  assert.equal((await cve.run({ cve_id: 'CVE-2026-1111' })).fields.cvss_score, 7);
+});

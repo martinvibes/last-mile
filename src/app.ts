@@ -11,8 +11,11 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 
 const example = (s: Service) => `/v1/${s.id}?${new URLSearchParams(s.example)}`;
 
+/** Short values, then the answer, then long ones: a reader who stops early still sees what matters. */
+const isLong = (v: unknown): boolean => (typeof v === 'object' ? v !== null : typeof v === 'string' && v.length > 200);
 function shape(r: Reply): Record<string, unknown> {
-  const all = { ...r.fields, answer: r.answer, as_of: r.as_of, sources: r.sources, checks: r.checks, limits: r.limits };
+  const pick = (long: boolean) => Object.fromEntries(Object.entries(r.fields).filter(([, v]) => isLong(v) === long));
+  const all = { ...pick(false), answer: r.answer, as_of: r.as_of, sources: r.sources, checks: r.checks && Object.keys(r.checks).length ? r.checks : undefined, limits: r.limits?.length ? r.limits : undefined, ...pick(true) };
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined && v !== null));
 }
 
@@ -56,8 +59,8 @@ export function createApp(list: Service[], settings: Settings = {}) {
   const byId = new Map(list.map((s) => [s.id, s]));
   const seen = new Map<string, { since: number; count: number }>();
 
-  const allowed = (req: Request): boolean => {
-    const who = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+  const allowed = (req: Request, s: Service): boolean => {
+    const who = `${req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'}${s.perMinute ? ` ${s.id}` : ''}`;
     const t = now();
     const w = seen.get(who);
     if (!w || t - w.since >= 60_000) {
@@ -65,7 +68,7 @@ export function createApp(list: Service[], settings: Settings = {}) {
       seen.set(who, { since: t, count: 1 });
       return true;
     }
-    return ++w.count <= perMinute;
+    return ++w.count <= (s.perMinute ?? perMinute);
   };
 
   return async function handle(req: Request): Promise<Response> {
@@ -75,7 +78,7 @@ export function createApp(list: Service[], settings: Settings = {}) {
     }
     const s = path.startsWith('/v1/') ? byId.get(path.slice(4)) : undefined;
     if (!s) return json(404, { error: 'No such service.', see: '/health' });
-    if (!allowed(req)) return json(429, { error: 'Too many requests. Wait a minute and try again.' });
+    if (!allowed(req, s)) return json(429, { error: 'Too many requests. Wait a minute and try again.' });
     try {
       return json(200, shape(await stopAfter(stopAfterMs, s.run(await readInputs(req, s)))));
     } catch (e) {

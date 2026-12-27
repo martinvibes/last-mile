@@ -67,3 +67,17 @@ test('a domain whose own servers fail gives no verdict; both resolvers down is a
   stubFetch(t, { cloudflare: 'down', google: 'down' });
   await assert.rejects(dns.run({ name: 'example.com', record_type: 'A' }), SourcesDown);
 });
+
+test('"a TXT record" is TXT and "quad A" is AAAA', () => {
+  assert.equal(parseType('a TXT record'), 'TXT');
+  assert.equal(parseType('quad A'), 'AAAA');
+  assert.equal(parseType('an A record'), 'A');
+});
+
+test('an alias that leads nowhere exists itself', async (t) => {
+  stubFetch(t, { cloudflare: { ...ans([5, 'gone.example.net.']), Status: 3 } });
+  const r = await dns.run({ name: 'www.example.com', record_type: 'A' });
+  assert.equal(r.fields.has_record, false);
+  assert.equal(r.fields.name_exists, true);
+  assert.match(r.answer, /alias for gone\.example\.net/);
+});

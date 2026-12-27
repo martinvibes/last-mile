@@ -137,3 +137,32 @@ test('when the host computer cannot look a name up, public DNS decides whether i
   assert.deepEqual(await addressesOf('real.example', busy), ['140.82.121.3']);
   await assert.rejects(addressesOf('broken.example', busy), { code: 'EBUSY' });
 });
+
+test('a certificate with an unreadable date is an error, not a crash', async () => {
+  const der = readFileSync(join(dir, 'c'), 'utf8');
+  const raw = Buffer.from(der.replace(/-----[^-]+-----|\s/g, ''), 'base64');
+  const at = raw.indexOf(Buffer.from([0x17, 0x0d]));
+  raw.write('99999999999', at + 2, 'latin1'); // the start date becomes nonsense; the signature no longer matters here
+  const pem = `-----BEGIN CERTIFICATE-----\n${raw.toString('base64').replace(/.{64}/g, '$&\n')}\n-----END CERTIFICATE-----\n`;
+  let s: Server;
+  try { s = tlsServer({ key: readFileSync(join(dir, 'k')), cert: pem }); } catch { return; }
+  await new Promise<void>((ok) => s.listen(0, '127.0.0.1', ok));
+  try { await assert.rejects(readCertificate('127.0.0.1', (s.address() as AddressInfo).port, 'self.test')); } finally { s.close(); }
+});
+
+test('the same host is checked once a minute, and a slow server is given up on within about eight seconds', async () => {
+  let reads = 0;
+  const one = makeSsl(publicIp, async () => { reads++; return good; }, clean, 0);
+  const [a, b] = await Promise.all([one.run({ host: 'github.com' }), one.run({ host: 'https://github.com/x' })]);
+  assert.equal(reads, 1);
+  assert.equal(a.as_of, b.as_of);
+  assert.ok((one.perMinute ?? 600) <= 120);
+
+  let tries = 0;
+  const slow = makeSsl(publicIp, async () => { tries++; await new Promise((ok) => setTimeout(ok, 60)); throw Object.assign(new Error('x'), { code: 'ETIMEDOUT' }); }, clean, 0, 50);
+  const r = await slow.run({ host: 'slow.example' });
+  assert.equal(tries, 1);
+  assert.equal('certificate_valid' in r.fields, false);
+  await slow.run({ host: 'slow.example' });
+  assert.equal(tries, 2, 'a failed check is not remembered');
+});

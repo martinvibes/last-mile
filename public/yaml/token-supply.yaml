@@ -1,0 +1,50 @@
+version: '1'
+kind: miner
+slug: last-mile-token-supply
+protocol: generic
+name: Last Mile Token Supply
+description: Current total supply of a token in whole units, read from its contract at a stated block. Accepts a symbol or contract address, with its chain. Coins without a contract come from CoinGecko.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /token-supply
+    external_path: /v1/token-supply
+    method: GET
+    description: Current total supply of a token in whole units, read from its contract at a stated block. Accepts a symbol or contract address, with its chain. Coins without a contract come from CoinGecko.
+    intents:
+      - TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
+    params:
+      query:
+        required:
+          - name: token
+            type: string
+            intents:
+              - '*'
+            description: 'Token symbol or contract address, with its chain if known: "USDC on Ethereum", or "0x… on Base".'
+        optional:
+          - name: chain
+            type: string
+            intents:
+              - '*'
+            description: Chain name, if it is not already part of token.
+          - name: block
+            type: string
+            intents:
+              - '*'
+            description: A recent block number to read at. Leave out for the latest.
+intent_mapping:
+  TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL:
+    endpoint: /token-supply
+    input:
+      token:
+        from: token
+        how: The symbol or contract address, followed by "on" and the chain when the question names one.
+    output:
+      total_supply:
+        path: total_supply
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL

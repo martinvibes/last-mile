@@ -77,7 +77,27 @@ test('a real currency nobody publishes is "not covered"; everything down is an o
 });
 
 test('a live quote with a wide gap between buy and sell is not used', async (t) => {
-  stubFetch(t, { ...ok, kraken: { error: [], result: { ZEURZUSD: { b: ['1.060'], a: ['1.080'] } } } });
+  stubFetch(t, { ...ok, 'er-api': 'down', kraken: { error: [], result: { ZEURZUSD: { b: ['1.060'], a: ['1.080'] } } } });
   const r = await currency.run({ from_currency: 'EUR', to_currency: 'USD', amount: '100' });
   assert.equal(r.fields.converted_amount, 107);
+});
+
+test('decimal commas are read as decimals, and unclear amounts are refused', () => {
+  const want = { '0,5': 0.5, '12,50': 12.5, '1.000,50': 1000.5, '1,00,000': 100000, '1,234,567.89': 1234567.89, '1.234.567': 1234567, '1,000': 1000 };
+  for (const [k, v] of Object.entries(want)) assert.equal(parseAmount(k), v, k);
+  for (const s of ['1,0000', '1,2,3', '1,000,5']) assert.throws(() => parseAmount(s), BadInput, s);
+});
+
+test('an amount may carry any currency code, and K in KRW is not a thousand', async (t) => {
+  for (const s of ['100 CAD', '100 CHF', '100KRW', 'NGN 100', '₹100']) assert.equal(parseAmount(s), 100, s);
+  stubFetch(t, ok);
+  const r = await currency.run({ from_currency: '100 KES', to_currency: 'USD' });
+  assert.equal(r.fields.amount, 100);
+  assert.equal(r.fields.from_currency, 'KES');
+});
+
+test('when the official rate is days old and a newer daily rate is known, the newer one is used', async (t) => {
+  stubFetch(t, { frankfurter: { ...ecb, date: '2026-12-20' }, 'er-api': { ...er, rates: { ...er.rates, JPY: 163 } }, kraken: 'down' });
+  const r = await currency.run({ from_currency: 'USD', to_currency: 'JPY', amount: '1' });
+  assert.equal(r.fields.converted_amount, 163);
 });

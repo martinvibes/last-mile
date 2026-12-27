@@ -63,3 +63,8 @@ test('part of a country is answered for the whole country, and says so', async (
 test('a year that is not a year is refused', async () => {
   await assert.rejects(ask('Nigeria', 'soon'), BadInput);
 });
+
+test('a month is read as its year, and more country names are known', async () => {
+  assert.equal((await unemployment.run({ country: 'Nigeria', year: '2023-12' })).fields.year, 2023);
+  for (const country of ['Palestine', 'Macau', 'Congo', 'OECD', 'Hong Kong SAR']) assert.equal(typeof (await unemployment.run({ country })).fields.rate_pct, 'number', country);
+});

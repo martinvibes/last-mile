@@ -1,27 +1,25 @@
-import { cached, getJson, HttpError } from '../kit/fetch.ts';
+import { getJson, HttpError, stamped } from '../kit/fetch.ts';
 import { nowIso, plain, sig } from '../kit/num.ts';
+import { findCoin } from '../kit/tokens.ts';
 import { BadInput, SourcesDown, type Service } from '../kit/types.ts';
 
-const NAMES: Record<string, string> = {
-  bitcoin: 'BTC', xbt: 'BTC', ethereum: 'ETH', ether: 'ETH', solana: 'SOL', 'binance coin': 'BNB', binancecoin: 'BNB', ripple: 'XRP',
-  cardano: 'ADA', dogecoin: 'DOGE', tron: 'TRX', toncoin: 'TON', avalanche: 'AVAX', chainlink: 'LINK', polkadot: 'DOT', polygon: 'POL',
-  matic: 'POL', litecoin: 'LTC', 'bitcoin cash': 'BCH', 'shiba inu': 'SHIB', stellar: 'XLM', uniswap: 'UNI', monero: 'XMR', tether: 'USDT',
-  'usd coin': 'USDC', aptos: 'APT', cosmos: 'ATOM', arbitrum: 'ARB', optimism: 'OP', hedera: 'HBAR', 'internet computer': 'ICP',
-  filecoin: 'FIL', 'ethereum classic': 'ETC', near: 'NEAR', 'near protocol': 'NEAR', maker: 'MKR', zcash: 'ZEC', tezos: 'XTZ',
-};
-const ENDS_IN_USD = new Set(['FDUSD', 'TUSD', 'BUSD', 'PYUSD', 'GUSD', 'LUSD', 'SUSD', 'RLUSD', 'CRVUSD', 'FRXUSD', 'USDUSD', 'AUSD', 'USD']);
+const ENDS_IN_USD = new Set(['FDUSD', 'TUSD', 'BUSD', 'PYUSD', 'GUSD', 'LUSD', 'SUSD', 'RLUSD', 'CRVUSD', 'FRXUSD', 'USDUSD', 'AUSD', 'USD', 'SYRUPUSDC', 'SYRUPUSDT']);
 
+const withoutQuestion = (s: string) => s.replace(/^(?:what(?: is|'s) )?(?:the )?(?:current |latest |live )?(?:price|value) of (?:the )?/i, '').replace(/(?: coin| token)?(?: price)?$/i, '').trim();
+const withoutDollars = (s: string) => s.replace(/\s*(?:[\/\-_:]|\bin\b|\bto\b|\s)\s*(?:us dollars?|dollars?|usdt|usdc|usd)$/i, '').trim();
+
+/** The symbol a coin trades under. The whole text is looked up first, so Bitcoin SV is never read as Bitcoin. */
 export function parseSymbol(input: string): string {
-  let s = input.trim().replace(/^\$/, '').replace(/\b(price|coin price|token)\b/gi, '').trim();
-  const inBrackets = s.match(/\(([A-Za-z0-9]{1,12})\)/);
-  if (inBrackets) s = inBrackets[1];
-  const name = NAMES[s.toLowerCase().replace(/\s+/g, ' ')];
-  if (name) return name;
-  s = s.split(/[\/\-_:\s]/)[0].toUpperCase();
+  const text = (input.match(/\(([A-Za-z0-9]{1,12})\)/)?.[1] ?? input).trim().replace(/^\$|[?!]+$/g, '').replace(/\s+/g, ' ');
+  for (const t of [text, withoutQuestion(text), withoutDollars(text), withoutQuestion(withoutDollars(text)), text.split(/[\/\-_:]/)[0].trim()]) {
+    const coin = t && findCoin(t);
+    if (coin) return coin.symbol;
+  }
+  const s = withoutQuestion(withoutDollars(text)).split(/[\/\-_:]/)[0].trim().toUpperCase();
+  if (/ /.test(s)) throw new BadInput(`"${input}" is not a coin we recognise. Send its symbol, such as BTC, ETH or SOL.`);
   if (!/^[A-Z0-9]{1,12}$/.test(s)) throw new BadInput('Give a coin symbol such as BTC, ETH or SOL.');
   const cut = s.match(/^([A-Z0-9]{2,})(USDT|USDC|USD)$/);
-  if (cut && !ENDS_IN_USD.has(s)) s = cut[1];
-  return NAMES[s.toLowerCase()] ?? s;
+  return cut && !ENDS_IN_USD.has(s) ? findCoin(cut[1])?.symbol ?? cut[1] : s;
 }
 
 export function median(xs: number[]): number {
@@ -30,14 +28,19 @@ export function median(xs: number[]): number {
   return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 }
 
+const FIAT = new Set(Intl.supportedValuesOf('currency'));
 type Quote = { name: string; price: number };
 
-/** The middle price. With three or more quotes, any that is over 2% away from the middle is dropped. */
-export function combine(quotes: Quote[]): { price: number; used: string[]; dropped: string[] } {
-  const middle = median(quotes.map((q) => q.price));
-  const keep = quotes.length < 3 ? quotes : quotes.filter((q) => Math.abs(q.price / middle - 1) <= 0.02);
-  const used = keep.length ? keep : quotes;
-  return { price: median(used.map((q) => q.price)), used: used.map((q) => q.name), dropped: quotes.filter((q) => !used.includes(q)).map((q) => q.name) };
+/** The middle price of the largest group of quotes that agree within 2%, or failing that 5%. Null when no two agree. */
+export function combine(quotes: Quote[]): { price: number; used: string[]; dropped: string[] } | null {
+  for (const limit of [0.02, 0.05]) {
+    const groups = quotes.map((q) => quotes.filter((x) => Math.abs(x.price / q.price - 1) <= limit)).sort((x, y) => y.length - x.length);
+    const [best] = groups;
+    const rival = groups.find((g) => g.length === best.length && !g.some((q) => best.includes(q)));
+    if (rival || (best.length < 2 && quotes.length > 1)) continue;
+    return { price: median(best.map((q) => q.price)), used: best.map((q) => q.name), dropped: quotes.filter((q) => !best.includes(q)).map((q) => q.name) };
+  }
+  return null;
 }
 
 const NOT_LISTED = null;
@@ -59,21 +62,21 @@ const EXCHANGES: Exchange[] = [
   { name: 'Gemini', url: (s) => `https://api.gemini.com/v1/pubticker/${s.toLowerCase()}usd`, read: (b) => mid(b.bid, b.ask) },
 ];
 const COINGECKO: Exchange = {
-  name: 'CoinGecko', url: (s) => `https://api.coingecko.com/api/v3/simple/price?symbols=${s.toLowerCase()}&vs_currencies=usd`,
+  name: 'CoinGecko', url: (s) => `https://api.coingecko.com/api/v3/simple/price?${findCoin(s) ? `ids=${findCoin(s)!.id}` : `symbols=${s.toLowerCase()}`}&vs_currencies=usd`,
   read: (b) => (Object.values(b)[0] as { usd?: number } | undefined)?.usd ?? NOT_LISTED,
 };
 
-type Result = { name: string; url: string; price: number | null; down: boolean };
+type Result = { name: string; url: string; price: number | null; down: boolean; read_at: string };
 async function ask(x: Exchange, symbol: string): Promise<Result> {
   const url = x.url(symbol);
   try {
-    const price = await cached(url, 15_000, async () => x.read(await getJson(url, { timeoutMs: 5000 })));
+    const { value: price, read_at } = await stamped(url, 15_000, async () => x.read(await getJson(url, { timeoutMs: 5000 })));
     if (price !== null && !(price > 0 && Number.isFinite(price))) throw new Error('no usable price');
-    return { name: x.name, url, price, down: false };
+    return { name: x.name, url, price, down: false, read_at };
   } catch (e) {
     const notListed = e instanceof HttpError && (e.status === 404 || e.status === 400);
     if (!notListed) console.warn(`source failed: ${x.name}: ${(e as Error).message}`);
-    return { name: x.name, url, price: null, down: !notListed };
+    return { name: x.name, url, price: null, down: !notListed, read_at: nowIso() };
   }
 }
 
@@ -87,31 +90,37 @@ export const cryptoPrice: Service = {
   mapping: { input: { symbol: { from: 'symbol', how: 'Coin symbol in upper case, for example Bitcoin -> BTC.' } }, output: { price_usd: { path: 'price_usd' } } },
   async run(q) {
     const symbol = parseSymbol(q.symbol);
+    if (FIAT.has(symbol) && !findCoin(symbol)) return { fields: { symbol }, answer: `${symbol} is an ordinary currency, not a crypto asset, so no crypto price is given.`, sources: [] };
     const results = await Promise.all(EXCHANGES.map((x) => ask(x, symbol)));
-    if (results.filter((r) => r.price !== null).length < 2) results.push(await ask(COINGECKO, symbol));
-    const found = results.filter((r): r is Result & { price: number } => r.price !== null);
-    const read_at = nowIso();
+    const priced = () => results.filter((r): r is Result & { price: number } => r.price !== null);
+    if (priced().length < 2 || !combine(priced())) results.push(await ask(COINGECKO, symbol)); // a third opinion
+    const found = priced();
 
     if (!found.length) {
       if (results.filter((r) => !r.down).length < 2) throw new SourcesDown('The exchanges could not be reached just now. Try again shortly.');
       return {
         fields: { symbol }, answer: `No US dollar price was found for ${symbol} on ${results.filter((r) => !r.down).map((r) => r.name).join(', ')}.`,
-        as_of: read_at, sources: results.filter((r) => !r.down).map((r) => ({ name: r.name, url: r.url, read_at })),
+        as_of: nowIso(), sources: results.filter((r) => !r.down).map((r) => ({ name: r.name, url: r.url, read_at: r.read_at })),
       };
     }
 
     const c = combine(found);
+    const read_at = found.map((r) => r.read_at).sort()[0];
+    if (!c) {
+      const quotes = found.map((r) => `${r.name} $${plain(sig(r.price, 8))}`).join(', ');
+      return { fields: { symbol }, answer: `No reliable US dollar price can be given for ${symbol}: the sources disagree (${quotes}). They may be pricing different coins that share this symbol.`, as_of: read_at, sources: found.map((r) => ({ name: r.name, url: r.url, read_at: r.read_at, note: `$${plain(sig(r.price, 8))}` })) };
+    }
     const price_usd = sig(c.price, 8);
     const used = found.filter((r) => c.used.includes(r.name));
     const spread = (Math.max(...used.map((r) => r.price)) / Math.min(...used.map((r) => r.price)) - 1) * 100;
     const limits: string[] = [];
     if (used.length === 1) limits.push(`Only ${used[0].name} gave a price, so it could not be cross-checked.`);
-    if (spread > 3) limits.push(`The sources disagree by ${spread.toFixed(1)}%, so treat this price with care.`);
+    if (spread > 2) limits.push(`The sources disagree by ${spread.toFixed(1)}%, so treat this price with care.`);
     return {
       fields: { symbol, price_usd },
       answer: `${symbol} is $${plain(price_usd)} right now, ${used.length === 1 ? `according to ${used[0].name}` : `the middle price across ${used.map((r) => r.name).join(', ')}`}.`,
       as_of: read_at,
-      sources: used.map((r) => ({ name: r.name, url: r.url, read_at, note: `$${plain(sig(r.price, 8))}` })),
+      sources: used.map((r) => ({ name: r.name, url: r.url, read_at: r.read_at, note: `$${plain(sig(r.price, 8))}` })),
       checks: { quotes: Object.fromEntries(found.map((r) => [r.name, sig(r.price, 8)])), spread_pct: Number(spread.toFixed(3)), dropped_as_outliers: c.dropped },
       limits: limits.length ? limits : undefined,
     };
