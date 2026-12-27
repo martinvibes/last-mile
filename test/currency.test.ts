@@ -1,0 +1,83 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { currency, parseAmount, parseCurrency } from '../src/services/currency.ts';
+import { BadInput, SourcesDown } from '../src/kit/types.ts';
+import { forgetAll } from '../src/kit/fetch.ts';
+import { stubFetch } from './stub.ts';
+
+beforeEach(() => forgetAll());
+const ecb = { base: 'EUR', date: '2026-12-24', rates: { USD: 1.07, GBP: 0.856, JPY: 173.34, SEK: 11 } };
+const er = { result: 'success', time_last_update_unix: 1798329751, rates: { USD: 1, EUR: 0.935, GBP: 0.8, JPY: 162, NGN: 1500, KES: 130 } };
+const live = { error: [], result: { ZEURZUSD: { b: ['1.0698'], a: ['1.0702'] }, ZGBPZUSD: { b: ['1.2499'], a: ['1.2501'] }, ZUSDZJPY: { b: ['161.9'], a: ['162.1'] } } };
+const ok = { frankfurter: ecb, 'er-api': er, kraken: live };
+
+test('codes, names and signs are understood', () => {
+  const want = { USD: 'USD', usd: 'USD', 'US dollars': 'USD', dollar: 'USD', '$': 'USD', '€': 'EUR', euros: 'EUR', Euro: 'EUR', naira: 'NGN', 'Nigerian Naira': 'NGN', '₦': 'NGN', yen: 'JPY', 'British pounds': 'GBP', 'Swiss franc': 'CHF', 'Canadian dollar': 'CAD', 'euro (EUR)': 'EUR' };
+  for (const [k, v] of Object.entries(want)) assert.equal(parseCurrency(k), v, k);
+  for (const s of ['', '12', 'moon rocks']) assert.throws(() => parseCurrency(s), BadInput, s);
+});
+
+test('amounts with commas, signs and words are understood', () => {
+  const want = { '1,000': 1000, '$2,500.50': 2500.5, '10k': 10000, '1.5 million': 1500000, '0': 0, '100 USD': 100, '1e3': 1000 };
+  for (const [k, v] of Object.entries(want)) assert.equal(parseAmount(k), v, k);
+  for (const s of ['-5', 'abc', '1e99', '1.2.3']) assert.throws(() => parseAmount(s), BadInput, s);
+});
+
+test('uses the live market rate for major currencies and shows the official one', async (t) => {
+  stubFetch(t, ok);
+  const r = await currency.run({ from_currency: 'USD', to_currency: 'EUR', amount: '100' });
+  assert.equal(r.fields.converted_amount, 93.46);
+  assert.equal(r.fields.rate, 0.934579);
+  assert.match(r.answer, /100 USD.*93\.46 EUR/);
+  assert.ok((r.checks as { official_rate: number }).official_rate);
+});
+
+test('a live rate far from the official one is not used', async (t) => {
+  stubFetch(t, { ...ok, kraken: { error: [], result: { ZEURZUSD: { b: ['2'], a: ['2'] } } } });
+  const r = await currency.run({ from_currency: 'EUR', to_currency: 'USD' });
+  assert.equal(r.fields.converted_amount, 1.07);
+  assert.match((r.limits ?? []).join(' '), /market/i);
+});
+
+test('other currencies use the official rate, then open.er-api.com', async (t) => {
+  stubFetch(t, ok);
+  const sek = await currency.run({ from_currency: 'EUR', to_currency: 'SEK', amount: '10' });
+  assert.equal(sek.fields.converted_amount, 110);
+  const ngn = await currency.run({ from_currency: 'USD', to_currency: 'naira', amount: '2' });
+  assert.equal(ngn.fields.converted_amount, 3000);
+  assert.match(ngn.sources[0].url, /exchangerate-api/);
+});
+
+test('small results keep their digits', async (t) => {
+  stubFetch(t, ok);
+  const r = await currency.run({ from_currency: 'NGN', to_currency: 'USD', amount: '1' });
+  assert.equal(r.fields.converted_amount, 0.000666667);
+});
+
+test('an amount written with the currency is used, and the default is 1', async (t) => {
+  stubFetch(t, ok);
+  assert.equal((await currency.run({ from_currency: '50 EUR', to_currency: 'SEK' })).fields.amount, 50);
+  assert.equal((await currency.run({ from_currency: 'EUR', to_currency: 'SEK' })).fields.amount, 1);
+});
+
+test('the same currency gives the amount back without asking anyone', async (t) => {
+  const calls = stubFetch(t, {});
+  assert.equal((await currency.run({ from_currency: 'USD', to_currency: 'usd', amount: '5' })).fields.converted_amount, 5);
+  assert.equal(calls.length, 0);
+});
+
+test('a real currency nobody publishes is "not covered"; everything down is an outage', async (t) => {
+  stubFetch(t, ok);
+  const r = await currency.run({ from_currency: 'USD', to_currency: 'KPW' });
+  assert.equal('converted_amount' in r.fields, false);
+  forgetAll();
+  t.mock.restoreAll();
+  stubFetch(t, { frankfurter: 'down', 'er-api': 500, kraken: 'down' });
+  await assert.rejects(currency.run({ from_currency: 'USD', to_currency: 'EUR' }), SourcesDown);
+});
+
+test('a live quote with a wide gap between buy and sell is not used', async (t) => {
+  stubFetch(t, { ...ok, kraken: { error: [], result: { ZEURZUSD: { b: ['1.060'], a: ['1.080'] } } } });
+  const r = await currency.run({ from_currency: 'EUR', to_currency: 'USD', amount: '100' });
+  assert.equal(r.fields.converted_amount, 107);
+});

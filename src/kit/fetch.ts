@@ -3,13 +3,19 @@ import { SourcesDown } from './types.ts';
 
 type Options = { timeoutMs?: number; headers?: Record<string, string> };
 
+/** A source answered, but with an error status. */
+export class HttpError extends Error {
+  status: number;
+  constructor(host: string, status: number) { super(`${host} answered ${status}`); this.status = status; }
+}
+
 export async function getText(url: string, o: Options = {}): Promise<string> {
   const res = await fetch(url, {
     headers: { 'user-agent': USER_AGENT, accept: 'application/json', ...o.headers },
     signal: AbortSignal.timeout(o.timeoutMs ?? 8000),
   });
   const body = await res.text();
-  if (!res.ok) throw new Error(`${new URL(url).hostname} answered ${res.status}`);
+  if (!res.ok) throw new HttpError(new URL(url).hostname, res.status);
   return body;
 }
 
@@ -35,6 +41,8 @@ export function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Pro
   value.then(() => { entry.until = Date.now() + ttlMs; }, () => { store.delete(key); });
   return value;
 }
+
+export const forgetAll = (): void => store.clear();
 
 /** Tries sources in order. Says which ones failed on the way. */
 export async function firstOf<T>(sources: { name: string; run: () => Promise<T> }[]): Promise<{ value: T; name: string; failed: string[] }> {
