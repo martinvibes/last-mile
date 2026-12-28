@@ -171,3 +171,161 @@ test('a company in liquidation is not called active, and a stale entry is called
   assert.equal(i.fields.active, true);
   assert.match(i.answer, /insolvency proceedings/);
 });
+
+// Names that look alike
+
+const fr = (siren: string, name: string, o: object = {}) => ({ siren, nom_complet: name, nom_raison_sociale: name, etat_administratif: 'A', date_creation: '2000-01-01', siege: { adresse: 'x' }, ...o });
+const ie = (num: number, name: string, status = 'Normal') => ({ company_num: num, company_name: name, company_status: status, company_reg_date: '1960-01-01T00:00:00', comp_dissolved_date: status === 'Normal' ? null : '1967-01-01T00:00:00' });
+const none = { 'api.gleif.org': { data: [] } };
+
+test('a country in the name asked for counts, and the order of words does too', async (t) => {
+  stubFetch(t, { 'recherche-entreprises': { results: [fr('378006027', 'FRANCE AIR'), fr('420495178', 'SOCIETE AIR FRANCE', { categorie_entreprise: 'GE' })] }, ...none });
+  const r = await company.run({ company: 'Air France', jurisdiction: 'France' });
+  assert.equal(r.fields.registration_id, '420495178');
+  t.mock.restoreAll(); forgetAll();
+  stubFetch(t, { 'recherche-entreprises': { results: [fr('378006027', 'FRANCE AIR')] }, ...none });
+  assert.equal((await company.run({ company: 'Air France', jurisdiction: 'France' })).fields.found, false);
+});
+
+test('of several companies with one name the largest comes first, and large ones are asked for', async (t) => {
+  const calls = stubFetch(t, { 'categorie_entreprise=GE': { results: [fr('441639465', 'RENAULT', { categorie_entreprise: 'GE' })] }, 'recherche-entreprises': { results: [fr('982770919', 'RENAULT'), fr('5', 'RENAULT', { categorie_entreprise: 'PME' })] } });
+  const r = await company.run({ company: 'Renault', jurisdiction: 'France' });
+  assert.equal(r.fields.registration_id, '441639465');
+  assert.equal(r.fields.same_name_count, 3);
+  assert.match(r.answer, /largest/i);
+  assert.equal(calls.length, 2);
+});
+
+test('a trading name is weaker than a legal name and is never called exact', async (t) => {
+  const garage = fr('1', 'GARAGE DU PORT', { nom_complet: 'GARAGE DU PORT (PEUGEOT)', sigle: 'PEUGEOT' });
+  stubFetch(t, { 'recherche-entreprises': { results: [garage, fr('2', 'AUTOMOBILES PEUGEOT', { categorie_entreprise: 'GE' })] }, ...none });
+  assert.equal((await company.run({ company: 'Peugeot', jurisdiction: 'France' })).fields.legal_name, 'AUTOMOBILES PEUGEOT');
+  t.mock.restoreAll(); forgetAll();
+  stubFetch(t, { 'recherche-entreprises': { results: [garage] }, ...none });
+  const r = await company.run({ company: 'Peugeot', jurisdiction: 'France' });
+  assert.equal(r.fields.name_match, 'trading name');
+  assert.match(r.answer, /trading name/i);
+});
+
+test('a trading name another company gave up does not make it a match', async (t) => {
+  const fi = (id: string, names: object[]) => ({ businessId: { value: id }, names, tradeRegisterStatus: '1', registrationDate: '2000-01-01', companySituations: [], addresses: [] });
+  stubFetch(t, { 'avoindata.prh.fi': { companies: [fi('1', [{ name: 'Vanha Oy', type: '1' }, { name: 'Nordea Pankki', type: '3', endDate: '2001-01-01' }]), fi('2858394-9', [{ name: 'Nordea Bank Abp', type: '1' }])] }, ...none });
+  const r = await company.run({ company: 'Nordea', jurisdiction: 'Finland' });
+  assert.equal(r.fields.legal_name, 'Nordea Bank Abp');
+  const p = await company.run({ company: 'Nordea Pankki', jurisdiction: 'Finland' });
+  assert.notEqual(p.fields.legal_name, 'Vanha Oy');
+});
+
+test('a dead company does not hide the live one people mean', async (t) => {
+  stubFetch(t, { 'opendata.cro.ie': { result: { records: [ie(1, 'IRISH LIFE LIMITED', 'Dissolved'), ie(2, 'IRISH LIFE GROUP LIMITED')] } }, ...none });
+  const r = await company.run({ company: 'Irish Life', jurisdiction: 'Ireland' });
+  assert.deepEqual([r.fields.registration_id, r.fields.active], ['2', true]);
+  assert.match(r.answer, /IRISH LIFE LIMITED/);
+  const full = await company.run({ company: 'Irish Life Limited', jurisdiction: 'Ireland' });
+  assert.deepEqual([full.fields.registration_id, full.fields.active], ['1', false]);
+});
+
+test('a dead company that only resembles the name is not reported as closed when live ones start the same way', async (t) => {
+  const no = (navn: string, n: string, o: object = {}) => ({ navn, organisasjonsnummer: n, ...o });
+  stubFetch(t, { 'brreg.no': { _embedded: { enheter: [no('FJORDLINE HOLDING AS', '1', { slettedato: '2010-01-01' }), no('FJORDLINE SHIPPING ASA', '2'), no('FJORDLINE CARGO AS', '3')] } }, ...none });
+  const r = await company.run({ company: 'Fjordline', jurisdiction: 'Norway' });
+  assert.equal(r.fields.found, false);
+  assert.ok(!('active' in r.fields));
+  assert.match(r.answer, /FJORDLINE SHIPPING ASA/);
+});
+
+test('a one-letter name needs the same legal form', async (t) => {
+  const calls = stubFetch(t, { 'api.gleif.org': gleif([lei('X', { country: 'LU' }), lei('X S.à r.l.', { country: 'LU', id: 'Y' })]) });
+  const r = await company.run({ company: 'X Corp' });
+  assert.equal(r.fields.found, false);
+  assert.ok(calls.every((c) => /X\+Corp/i.test(c)), 'the register is asked for the whole name, because "X" alone is too slow');
+});
+
+// Well-known names that a register does not list
+
+test('a well-known old name leads to the company as it is now, read live from the register', async (t) => {
+  stubFetch(t, { 'api.gleif.org': gleif([lei('FACEBOOK OPERATIONS, LLC', { country: 'US', id: 'A' }), lei('Meta Platforms, Inc.', { country: 'US', region: 'US-DE', number: '3835815', id: 'BQ4BKCS1HXDV9HN80Z93' })]) });
+  const r = await company.run({ company: 'Facebook, Inc.', jurisdiction: 'United States' });
+  assert.equal(r.fields.legal_name, 'Meta Platforms, Inc.');
+  assert.equal(r.fields.name_match, 'former name');
+  assert.match(r.answer, /own list/i);
+  assert.equal((await company.run({ company: 'Facebook Operations LLC', jurisdiction: 'United States' })).fields.legal_name, 'FACEBOOK OPERATIONS, LLC');
+  t.mock.restoreAll(); forgetAll();
+  stubFetch(t, { 'api.gleif.org': gleif([lei('FACEBOOK IRELAND LIMITED', { country: 'IE' }), lei('Meta Platforms, Inc.', { country: 'US', id: 'BQ4BKCS1HXDV9HN80Z93' })]), 'opendata.cro.ie': { result: { records: [] } } });
+  assert.notEqual((await company.run({ company: 'Facebook', jurisdiction: 'Ireland' })).fields.legal_name, 'Meta Platforms, Inc.', 'the short list is not used for another country');
+});
+
+test('a short name such as IBM leads to the full one', async (t) => {
+  stubFetch(t, { 'api.gleif.org': gleif([lei('IBM CREDIT LLC', { country: 'US', id: 'A' }), lei('INTERNATIONAL BUSINESS MACHINES CORPORATION', { country: 'US', region: 'US-NY', id: 'VGRQXHF3J8VDLUA7XE92' })]) });
+  const r = await company.run({ company: 'IBM' });
+  assert.equal(r.fields.legal_name, 'INTERNATIONAL BUSINESS MACHINES CORPORATION');
+  assert.equal(r.fields.name_match, 'short name');
+});
+
+// Entries that may be out of date
+
+test('an entry nobody renewed opens with that, not with a plain yes', async (t) => {
+  const old: any = lei('TWITTER, INC.', { country: 'US' }); old.attributes.registration = { status: 'LAPSED', nextRenewalDate: '2024-02-06T12:00:00Z' };
+  const broke: any = lei('Insolvent AG', { id: 'B' }); broke.attributes.entity.eventGroups = [{ events: [{ type: 'INSOLVENCY', status: 'IN_PROGRESS', effectiveDate: '2020-08-25T00:00:00Z' }] }]; broke.attributes.registration = { status: 'ISSUED' };
+  stubFetch(t, { 'api.gleif.org': gleif([old, broke]) });
+  const r = await company.run({ company: 'Twitter, Inc.' });
+  assert.equal(r.fields.active, true, 'this is what the register states');
+  assert.match(r.answer, /^TWITTER, INC\. was last listed as active .*not renewed.*may have closed or merged/);
+  assert.match(r.fields.register_status as string, /2024-02-0[67]/);
+  const i = await company.run({ company: 'Insolvent AG', jurisdiction: 'Germany' });
+  assert.match(i.answer.split('. ')[0], /insolvency/);
+});
+
+// Questions and slow registers
+
+test('a question is read for the company in it', async (t) => {
+  const calls = stubFetch(t, { 'api.gleif.org': gleif([lei('Wirecard AG')]) });
+  for (const q of ['Is Wirecard AG still active?', 'Is Wirecard AG an active company?', 'What is the registration number of Wirecard AG?', 'Is Wirecard AG active in Germany?']) {
+    assert.equal((await company.run({ company: q })).fields.legal_name, 'Wirecard AG', q);
+  }
+  assert.ok(calls.some((c) => c.includes('country%5D=DE')), 'the country in the question is used');
+});
+
+test('a register that never answers does not use up the whole wait', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-12-28T10:00:00Z') });
+  stubFetch(t, { http: 'hang' });
+  const done = company.run({ company: 'Norsk Hydro', jurisdiction: 'Norway' }).then(() => 'answered', (e) => e);
+  let spent = 0, result: unknown;
+  done.then((r) => { result = r; });
+  while (result === undefined && spent < 40_000) { t.mock.timers.tick(500); spent += 500; await new Promise((ok) => setImmediate(ok)); }
+  assert.ok(result instanceof SourcesDown);
+  assert.ok(spent <= 18_000, `gave up after ${spent} ms`);
+});
+
+test('when a search by any name is slow, a search by legal name is tried', async (t) => {
+  stubFetch(t, { 'entity.names': 503, 'entity.legalName': { data: [lei('Siemens Aktiengesellschaft')] } });
+  assert.equal((await company.run({ company: 'Siemens AG', jurisdiction: 'Germany' })).fields.legal_name, 'Siemens Aktiengesellschaft');
+});
+
+test('when the entry behind a well-known name cannot be read, no namesake takes its place', async (t) => {
+  stubFetch(t, { 'filter%5Blei%5D': 503, 'api.gleif.org': gleif([lei('IBM SRL', { country: 'IT' })]) });
+  await assert.rejects(company.run({ company: 'IBM' }), SourcesDown);
+});
+
+test('a two-letter name is searched with and without its legal form', async (t) => {
+  stubFetch(t, { 'entity.names%5D=BP&': { data: [lei('BP P.L.C.', { country: 'GB', number: '00102498' })] }, 'api.gleif.org': { data: [] } });
+  assert.equal((await company.run({ company: 'BP plc', jurisdiction: 'UK' })).fields.registration_id, '00102498');
+});
+
+test('a hidden address and a stand-in date are left out', async (t) => {
+  stubFetch(t, { 'recherche-entreprises': { results: [fr('552120222', 'SOCIETE GENERALE', { date_creation: '1900-01-01', siege: { adresse: '[PROTÉGÉ]' } })] } });
+  const r = await company.run({ company: 'Société Générale', jurisdiction: 'France' });
+  assert.ok(!('registered_address' in r.fields) && !('incorporated' in r.fields));
+});
+
+test('a very short name is never answered with a longer one that starts the same way', async (t) => {
+  stubFetch(t, { 'api.gleif.org': gleif([lei('X-CALIBER CAPITAL CORP.', { country: 'US' })]) });
+  assert.equal((await company.run({ company: 'X Corp' })).fields.found, false);
+});
+
+test('when the national register shows only a dead near match, the global one is asked too', async (t) => {
+  const old = { businessId: { value: '1' }, names: [{ name: 'Nordea Bank Finland Abp', type: '1' }], tradeRegisterStatus: '4', endDate: '2017-01-02', registrationDate: '2000-01-01', companySituations: [], addresses: [] };
+  const other = { ...old, businessId: { value: '2' }, names: [{ name: 'Nordea Rahoitus Suomi Oy', type: '1' }], tradeRegisterStatus: '1', endDate: undefined };
+  stubFetch(t, { 'avoindata.prh.fi': { companies: [old, other] }, 'api.gleif.org': gleif([lei('Nordea Bank Abp', { country: 'FI', number: '2858394-9' })]) });
+  assert.equal((await company.run({ company: 'Nordea', jurisdiction: 'Finland' })).fields.registration_id, '2858394-9');
+});

@@ -63,6 +63,13 @@ export function cached<T>(key: string, ttlMs: number | ((value: T) => number), f
 export const stamped = <T>(key: string, ttlMs: number | ((value: T) => number), fn: () => Promise<T>): Promise<{ value: T; read_at: string }> =>
   cached(`stamped ${key}`, (r) => (typeof ttlMs === 'number' ? ttlMs : ttlMs(r.value)), async () => ({ value: await fn(), read_at: nowIso() }));
 
+/** Gives up on slow work. Unlike a time limit on a request, this one also covers its second try. */
+export function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const stop = new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error(`no answer in ${ms} ms`)), ms); });
+  return Promise.race([work, stop]).finally(() => clearTimeout(timer));
+}
+
 export const forgetAll = (): void => store.clear();
 
 /** Tries sources in order. Says which ones failed on the way. */
