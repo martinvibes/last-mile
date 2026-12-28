@@ -11,7 +11,7 @@
   "reason": "YAML schema validation failed: [(root): Must validate \"then\" as \"if\" was valid (root): input_schema is required (root): output_schema is required]. This will NOT be retried: fix the YAML and re-submit the registration with updateMiner()."
  },
  "crypto-price": {
-  "state": "sent",
+  "state": "pending",
   "registration_id": "7433",
   "slug": "last-mile-crypto-price",
   "intent": "CRYPTO_PRICE_USD",
@@ -19,5 +19,125 @@
   "url": "https://last-mile-services.vercel.app/yaml/crypto-price.yaml",
   "sent_at": "2026-12-28T10:17:15Z",
   "tx": "0x8bff80232e5077147cd5be510c7c021a77178578cbbdec13bdc7ec75d5b00900"
+ },
+ "currency": {
+  "state": "sent",
+  "registration_id": "7434",
+  "slug": "last-mile-currency",
+  "intent": "CURRENCY_EXCHANGE_CONVERT",
+  "hash": "0xa5a61cb1d9843b0981d971bb5acb0e32060ed904e98db4917e1f985e05c328f7",
+  "url": "https://last-mile-services.vercel.app/yaml/currency.yaml",
+  "sent_at": "2026-12-28T10:31:29Z",
+  "tx": "0xf2ea08cd2c6cc35003f6bb2a37c79f29ef2e7e8708c4f5b0b64901b0c3582bf3"
+ },
+ "temperature": {
+  "state": "sent",
+  "registration_id": "7435",
+  "slug": "last-mile-temperature",
+  "intent": "WEATHER_CHECK_TEMPERATURE",
+  "hash": "0xfabf516c0710f051b5c54df03cb046298c9c1b6db63bbfe9fb517f38d28260a9",
+  "url": "https://last-mile-services.vercel.app/yaml/temperature.yaml",
+  "sent_at": "2026-12-28T10:31:48Z",
+  "tx": "0xb8b56cc2524f58a372e3cb8aa4c5de0009972061d194c0c793b91450a12d6bea"
+ },
+ "cve": {
+  "state": "sent",
+  "registration_id": "7436",
+  "slug": "last-mile-cve",
+  "intent": "CVE_LOOKUP_CVSS",
+  "hash": "0x96495a4b8de843b3a1dd3718c95d247083328795134704b85603aa2ca0706241",
+  "url": "https://last-mile-services.vercel.app/yaml/cve.yaml",
+  "sent_at": "2026-12-28T10:32:13Z",
+  "tx": "0xfc90e8afeea03ca1bfdbea852930fd9ad6dd41faba019e0bab9d1c29aae4d5d2"
+ },
+ "ssl": {
+  "state": "sent",
+  "registration_id": "7437",
+  "slug": "last-mile-ssl",
+  "intent": "SSL_VERIFICATION_CERT",
+  "hash": "0xc879f582c5c25e61c23997d976fbd87f7c433f0f11c020233c692bc062c6c092",
+  "url": "https://last-mile-services.vercel.app/yaml/ssl.yaml",
+  "sent_at": "2026-12-28T10:32:39Z",
+  "tx": "0x9db77593880ddfb9161013fdb831a467bf1791028184991aa67e5c7cbf75508e"
+ },
+ "unemployment": {
+  "state": "sent",
+  "registration_id": "7438",
+  "slug": "last-mile-unemployment",
+  "intent": "MACRO_ECONOMIC_INDICATOR_GENERAL",
+  "hash": "0x425a88f99b6c9bc9814547dc8cb24b0cb56bc04e4954e60a979039d23ecc1812",
+  "url": "https://last-mile-services.vercel.app/yaml/unemployment.yaml",
+  "sent_at": "2026-12-28T10:33:04Z",
+  "tx": "0x7f0323dc9f0ffe6d545df967535c541b80fcd1da81cd812ef9b4087797ec7e02"
+ },
+ "wallet": {
+  "state": "sent",
+  "registration_id": "7439",
+  "slug": "last-mile-wallet",
+  "intent": "WALLET_BALANCE_CHECK_GENERAL",
+  "hash": "0x19be00ab52c54d73ee56e4723f83dd19a91eae5646589830e2c2128bba51dd45",
+  "url": "https://last-mile-services.vercel.app/yaml/wallet.yaml",
+  "sent_at": "2026-12-28T10:33:25Z",
+  "tx": "0x429ae4e1b60c2584f19c8048f74f47e1e67c4612fb9410af38a21a9cbc8bf03d"
+ },
+ "transaction": {
+  "state": "sent",
+  "registration_id": "7440",
+  "slug": "last-mile-transaction",
+  "intent": "ONCHAIN_TX_LOOKUP_GENERAL",
+  "hash": "0x0a6646a5f8498d753b44c4c52eef6da1e232c2588ca0d6b1c45d0a437b6786fc",
+  "url": "https://last-mile-services.vercel.app/yaml/transaction.yaml",
+  "sent_at": "2026-12-28T10:33:49Z",
+  "tx": "0x62f84bb402995b379e3850b32385a6b38b763c4fefa2f87b61d5fb3cdee98e5b"
+ },
+ "token-supply": {
+  "state": "sent",
+  "registration_id": "7441",
+  "slug": "last-mile-token-supply",
+  "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+  "hash": "0x6a141450a175604927d133f99513e4f4f079471c502ae270bf65fe50d84b7292",
+  "url": "https://last-mile-services.vercel.app/yaml/token-supply.yaml",
+  "sent_at": "2026-12-28T10:34:14Z",
+  "tx": "0xe3e12f0f29fd406679aa350bf20153f732d31751d7a6d8bcfcb145c57aad7566"
+ },
+ "sanctions": {
+  "state": "sent",
+  "registration_id": "7442",
+  "slug": "last-mile-sanctions",
+  "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+  "hash": "0x5baeac584ffb1fe06298a7a81a0d6e057adb95a08735739cbf9329cae606218c",
+  "url": "https://last-mile-services.vercel.app/yaml/sanctions.yaml",
+  "sent_at": "2026-12-28T10:34:49Z",
+  "tx": "0x77882e0875a4593cd0287bb2890cee2df548c9b66d7d19d2a399bcd7484e6270"
+ },
+ "vendor": {
+  "state": "sent",
+  "registration_id": "7443",
+  "slug": "last-mile-vendor",
+  "intent": "VENDOR_VERIFY_GENERAL",
+  "hash": "0xc5655249160bc2af1cdc5c7cd7ba49101a222e819bad013f6a29e8a536cceb8c",
+  "url": "https://last-mile-services.vercel.app/yaml/vendor.yaml",
+  "sent_at": "2026-12-28T10:35:25Z",
+  "tx": "0xe7485f4ec51fa3c62d2fd5e253ff098912e21688a8155b5479d0edb31e1e846d"
+ },
+ "forecast": {
+  "state": "sent",
+  "registration_id": "7444",
+  "slug": "last-mile-forecast",
+  "intent": "WEATHER_FORECAST_GENERAL",
+  "hash": "0xcc31486a00c9dc5eea38bf04b4075e5d3714c02592ddae9d2d3d164df665aac9",
+  "url": "https://last-mile-services.vercel.app/yaml/forecast.yaml",
+  "sent_at": "2026-12-28T10:36:00Z",
+  "tx": "0x96ae824d58cf208ba5d7129043ccdad88f9048a6bd60fdcc3c45a95cfa4c80e8"
+ },
+ "contract-audit": {
+  "state": "sent",
+  "registration_id": "7445",
+  "slug": "last-mile-contract-audit",
+  "intent": "SMART_CONTRACT_AUDIT_GENERAL",
+  "hash": "0x291eaef91da0ddb52de05e59a36a04b098478a99653f440ace1a2aec9b3443d7",
+  "url": "https://last-mile-services.vercel.app/yaml/contract-audit.yaml",
+  "sent_at": "2026-12-28T10:36:23Z",
+  "tx": "0x23ab8c3c645440bfad9a9045f3cfbb71146bb2f2141a0b4d7cb9b7d4ccf3fd28"
  }
 }
