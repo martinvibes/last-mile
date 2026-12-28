@@ -141,3 +141,32 @@ test('a server name that ends in "all" is not the all rule', async (t) => {
   assert.equal(spf.ends_with, '-all');
   assert.equal(spf.problem, undefined);
 });
+
+test('slow name servers cannot hold up the lookup that was asked for', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const z = (_: unknown, url: string) => { const p = new URL(url).searchParams; return p.get('name') === 'slow.com' && p.get('type') === 'MX' ? { Status: 0, Answer: [{ name: 'slow.com', type: 15, TTL: 60, data: '10 mx.slow.com.' }] } : 'hang'; };
+  stubFetch(t, { 'cloudflare-dns.com': z, 'dns.google': z });
+  const work = email.run({ domain: 'slow.com', record_type: 'MX' });
+  for (let i = 0; i < 20; i++) { await new Promise((ok) => setImmediate(ok)); t.mock.timers.tick(500); }
+  const r = await Promise.race([work, new Promise<null>((ok) => setImmediate(() => ok(null)))]);
+  assert.ok(r, 'still waiting after 10 seconds');
+  assert.equal(r.fields.lookup_ok, true);
+  assert.match(r.answer, /could not all be read/);
+});
+
+test('a DKIM key that could not be read is not reported as missing', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const z = (_: unknown, url: string) => {
+    const p = new URL(url).searchParams, name = p.get('name')!, type = p.get('type')!;
+    if (name.includes('_domainkey')) return 'hang';
+    const data = type === 'MX' ? '10 mx.half.com.' : name.startsWith('_dmarc') ? '"v=DMARC1; p=reject"' : type === 'TXT' ? '"v=spf1 -all"' : '192.0.2.1';
+    return { Status: 0, Answer: [{ name, type: type === 'MX' ? 15 : type === 'TXT' ? 16 : 1, TTL: 60, data }] };
+  };
+  stubFetch(t, { 'cloudflare-dns.com': z, 'dns.google': z });
+  const work = email.run({ domain: 'half.com', record_type: 'MX' });
+  for (let i = 0; i < 20; i++) { await new Promise((ok) => setImmediate(ok)); t.mock.timers.tick(500); }
+  const r = await Promise.race([work, new Promise<null>((ok) => setImmediate(() => ok(null)))]);
+  assert.ok(r, 'still waiting after 10 seconds');
+  assert.equal(r.fields.spoofing_protection, 'strong');
+  assert.match(r.answer, /DKIM keys could not be read/);
+});

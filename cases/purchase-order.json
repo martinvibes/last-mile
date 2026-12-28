@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q":{"po_number":"SPE4A624P1234","vendor":"Dutch Valley Supply Co"},"expect":true,"ref":"fpds"},
+  {"q":{"po_number":"W912DY24F0042","vendor":"Chicago American Manufacturing LLC"},"expect":true,"ref":"fpds"},
+  {"q":{"po_number":"1202RZ25K5225","vendor":"Shane Ellison"},"expect":true,"ref":"fpds"},
+  {"q":{"po_number":"1202SA25M0385","vendor":"Croman Corp"},"expect":true,"ref":"fpds"},
+  {"q":{"po_number":"05GA0A25K0042","vendor":"Crest Craft Company"},"expect":true,"ref":"fpds"},
+  {"q":{"po_number":"05GA0A25K0046","vendor":"EMCOR Government Services, Inc."},"expect":true,"ref":"fpds"},
+  {"q":{"po_number":"1202SA25K9541","vendor":"Neptune Aviation Services"},"expect":true,"ref":"fpds"},
+  {"q":{"po_number":"1202SA25M0384","vendor":"Coastal Helicopters, Inc."},"expect":true,"ref":"fpds"},
+  {"q":{"po_number":"W912DY24F0042","vendor":"Lockheed Martin"},"expect":false,"ref":"fpds"},
+  {"q":{"po_number":"1202SA25M0385","vendor":"Croman Corp","amount":"$12,000"},"expect":false},
+  {"q":{"po_number":"W912DY99F0042","vendor":"Acme"},"expect":false},
+  {"q":{"po_number":"CN4100000","vendor":"Blue Environment Pty Ltd"},"expect":true},
+  {"q":{"po_number":"CN4129102","vendor":"Allen and Clarke Consulting"},"expect":true},
+  {"q":{"po_number":"CN4100000","vendor":"Deloitte"},"expect":false},
+  {"q":{"po_number":"CN9999999","vendor":"Acme"},"expect":false},
+  {"q":{"po_number":"PO-2231","vendor":"Acme","amount":"42000","limit":"50000","record":"{\"po_number\": \"PO-2231\", \"supplier\": \"Acme Corp\", \"status\": \"Approved\", \"currency\": \"USD\", \"lines\": [{\"item\": \"Desk\", \"qty\": 10, \"unit_price\": 4200}], \"total\": 42000}"},"expect":true},
+  {"q":{"po_number":"PO-2231","vendor":"Acme","record":"{\"po_number\": \"PO-2231\", \"supplier\": \"Apex Ltd\", \"total\": 42000}"},"expect":false},
+  {"q":{"po_number":"PO-7","vendor":"Beta","record":"po_number,vendor,amount,status\nPO-6,Acme,100.00,open\nPO-7,Beta LLC,250.00,cancelled"},"expect":false},
+  {"q":{"po_number":"PO-2231","vendor":"Acme","record":"PO 2231 | Acme Industrial | 5 pumps @ $1,200.00 = $6,000.00 | Approved by J. Lee 2026-10-02"},"expect":true},
+  {"q":{"po_number":"Does PO-2231 exist for vendor Acme at $42,000?","vendor":"Acme","record":"PO-2231, Acme, $40,000.00"},"expect":false}
+ ],
+ "failures": [
+  {"q":{"po_number":"PO-2231","vendor":"Acme"},"status":[200],"absent":"amount","says":"does not show that the order is fake"},
+  {"q":{"po_number":"the order","vendor":"Acme"},"status":[400],"absent":"verified","says":"purchase order number"},
+  {"q":{"po_number":"PO-2231"},"status":[400],"absent":"verified","says":"vendor"}
+ ]
+}

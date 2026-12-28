@@ -8,6 +8,8 @@ import { BadInput, SourcesDown, type Service, type Source } from '../kit/types.t
 type Entry = {
   legal_name: string; registration_id: string; lei?: string; active: boolean; status: string; country: string; region?: string;
   address?: string; incorporated?: string; ended?: string;
+  /** Something a reader must know before trusting the entry. */
+  caution?: string;
   /** Other names in use now, and names given up. */
   also: string[]; former: string[];
 };
@@ -47,14 +49,21 @@ const GLEIF = 'https://api.gleif.org/api/v1/lei-records';
 const fromGleif = (d: any): Entry => {
   const e = d.attributes.entity, a = e.legalAddress, region = /^[A-Z]{2}-/.test(e.jurisdiction ?? '') ? e.jurisdiction : undefined;
   // Dates are local midnight written in UTC, so the nearest day is the right one.
-  const start = e.creationDate ? new Date(Date.parse(e.creationDate) + 12 * 3600_000).toISOString().slice(0, 10) : undefined;
+  const nearest = (s: string) => new Date(Date.parse(s) + 12 * 3600_000).toISOString().slice(0, 10);
+  // GLEIF leaves the status at ACTIVE while a company is being wound up, and says so only in its list of events.
+  const events = (e.eventGroups ?? []).flatMap((g: any) => g.events ?? []).filter((v: any) => v.status !== 'WITHDRAWN_CANCELLED');
+  const event = (...types: string[]) => events.find((v: any) => types.includes(v.type));
+  const since = (v: any) => (v.effectiveDate ? ` since ${nearest(v.effectiveDate)}` : '');
+  const ending = event('LIQUIDATION', 'DISSOLUTION'), insolvent = event('INSOLVENCY'), reg = d.attributes.registration;
+  const status = e.status === 'ACTIVE' && ending ? `${ending.type === 'LIQUIDATION' ? 'in liquidation' : 'being dissolved'}${since(ending)}` : String(e.status).toLowerCase();
+  const caution = [insolvent ? `The register records insolvency proceedings${since(insolvent)}.` : '', reg?.status === 'LAPSED' && reg.nextRenewalDate ? `Its entry was due for renewal on ${nearest(reg.nextRenewalDate)} and was not renewed, so later changes may be missing.` : ''].filter(Boolean).join(' ') || undefined;
   const others = (kind: boolean) => (e.otherNames ?? []).filter((o: any) => (o.type === 'PREVIOUS_LEGAL_NAME') === kind).map((o: any) => o.name);
-  return { legal_name: e.legalName.name, registration_id: e.registeredAs ?? d.id, lei: d.id, active: e.status === 'ACTIVE', status: String(e.status).toLowerCase(), country: (e.jurisdiction ?? a.country).slice(0, 2), region, address: list(a.addressLines, [a.postalCode, a.city].filter(Boolean).join(' '), a.region && regionName(a.region), a.country), incorporated: start, also: others(false), former: others(true) };
+  return { legal_name: e.legalName.name, registration_id: e.registeredAs ?? d.id, lei: d.id, active: status === 'active', status, caution, country: (e.jurisdiction ?? a.country).slice(0, 2), region, address: list(a.addressLines, [a.postalCode, a.city].filter(Boolean).join(' '), a.region && regionName(a.region), a.country), incorporated: e.creationDate ? nearest(e.creationDate) : undefined, also: others(false), former: others(true) };
 };
 const askGleif = async (filter: Record<string, string>): Promise<Entry[]> => (await getJson<any>(`${GLEIF}?${encode({ ...Object.fromEntries(Object.entries(filter).map(([k, v]) => [`filter[${k}]`, v])), 'page[size]': '100' })}`, { headers: { accept: 'application/vnd.api+json' }, timeoutMs: 9000 })).data.map(fromGleif);
 
 /** The name without its legal form, in its own spelling, because registers search for words as written. */
-const bare = (name: string) => { const form = (w: string) => parts(`x ${w}`).forms !== ''; const words = name.replace(/[(),;"]/g, ' ').split(/\s+/).filter(Boolean); return words.filter((w) => !form(w)).join(' ') || words.join(' '); };
+const bare = (name: string) => { name = name.replace(/(?<!\p{L})(\p{L})\.\s+(?=(?:\p{L}\.\s*)+$)/gu, '$1.'); const form = (w: string) => parts(`x ${w}`).forms !== ''; const words = name.replace(/[(),;"]/g, ' ').split(/\s+/).filter(Boolean); return words.filter((w) => !form(w)).join(' ') || words.join(' '); };
 
 const NATIONAL: Record<string, Register> = {
   NO: { name: 'Brønnøysund Register Centre (Norway)', page: 'https://data.brreg.no/enhetsregisteret/api', isNumber: /^\d{9}$/, search: async (n) => ((await getJson<any>(`${BRREG}?${encode({ navn: bare(n), size: '100' })}`))._embedded?.enheter ?? []).map(fromNorway), byNumber: (n) => getJson<any>(`${BRREG}/${n}`).then((e) => [fromNorway(e)], none) },
@@ -185,6 +194,7 @@ export const company: Service = {
     const twins = near === 4 && !id ? ranked.filter((r) => r.near === 4).length : 1;
     const former = near === 3 ? found.former.find((n) => names.some((x) => sameCompany(x, n))) : undefined;
     const notes = [
+      found.caution ?? '',
       former ? `It was formerly ${former}. Another company may have used a similar name, so check the number.` : '',
       near <= 2 ? `This is the closest registered name to "${asked}"; there is no exact match.` : '',
       twins > 1 ? `${twins} companies in this register share the name; this is the ${found.active ? 'first active one' : 'first one'} listed.` : '',

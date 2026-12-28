@@ -1,0 +1,38 @@
+version: '1'
+kind: miner
+slug: last-mile-vuln-triage
+protocol: generic
+name: Last Mile Vulnerability Triage
+description: Gives a CVE's CVSS base score and says whether to patch now, soon or later, using CISA's Known Exploited Vulnerabilities catalogue and the EPSS chance of exploitation. Several CVE ids are ranked, worst first.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /vuln-triage
+    external_path: /v1/vuln-triage
+    method: GET
+    description: Gives a CVE's CVSS base score and says whether to patch now, soon or later, using CISA's Known Exploited Vulnerabilities catalogue and the EPSS chance of exploitation. Several CVE ids are ranked, worst first.
+    intents:
+      - VULNERABILITY_TRIAGE_GENERAL
+    params:
+      query:
+        required:
+          - name: cve_id
+            type: string
+            intents:
+              - '*'
+            description: CVE id, such as CVE-2021-44228. Up to 10, separated by commas, to rank them.
+intent_mapping:
+  VULNERABILITY_TRIAGE_GENERAL:
+    endpoint: /vuln-triage
+    input:
+      cve_id:
+        from: cve_id
+    output:
+      cvss_base_score:
+        path: cvss_base_score
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - VULNERABILITY_TRIAGE_GENERAL

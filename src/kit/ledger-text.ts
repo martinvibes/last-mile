@@ -1,4 +1,4 @@
-import { amounts, commaDecimals, readAmount, sameCents, sum, times, type Money } from './money.ts';
+import { amounts, commaDecimals, plain, readAmount, sameCents, sum, times, type Money } from './money.ts';
 
 /** Reads invoices, orders and ledgers written as plain text, JSON or a table. */
 export type Line = { name: string; qty?: Money; price?: Money; amount?: Money };
@@ -166,7 +166,7 @@ function readJson(v: unknown, known: string[]): Doc {
 }
 
 /** A table with a header row, split by commas, tabs, semicolons or pipes. */
-function readTable(t: string): object[] | null {
+export function readTable(t: string): object[] | null {
   const lines = t.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^[|\s:+-]+$/.test(l));
   if (lines.length < 2) return null;
   for (const by of ['\t', '|', ',', ';']) {
@@ -195,4 +195,15 @@ export function amountOf(d: Doc): { value: Money; how: 'stated' | 'added' } | un
   if (parts.length) return { value: sum(parts) + (d.tax ?? 0n), how: 'added' };
   return d.due !== undefined ? { value: d.due + (d.paid ?? 0n), how: 'stated' } : undefined;
 }
-export { sameCents };
+
+/** What is wrong inside a document itself. */
+export function ownArithmetic(d: Doc): string[] {
+  const out = d.lines.filter((l) => l.qty !== undefined && l.price !== undefined && l.amount !== undefined && !sameCents(times(l.qty, l.price), l.amount))
+    .map((l) => `${l.name || 'a line'}: ${plain(l.qty!).replace(/\.00$/, '')} × ${plain(l.price!)} is ${plain(times(l.qty!, l.price!))}, not ${plain(l.amount!)}`);
+  const parts = d.lines.map(lineAmount);
+  const whole = !d.loose && parts.length && parts.every((p) => p !== undefined) ? sum(parts as Money[]) : undefined;
+  if (d.total !== undefined && d.subtotal !== undefined && d.tax !== undefined && !sameCents(d.subtotal + d.tax, d.total)) out.push(`the subtotal and tax add up to ${plain(d.subtotal + d.tax)}, not the stated total of ${plain(d.total)}`);
+  else if (d.total !== undefined && whole !== undefined && d.subtotal === undefined && !sameCents(whole + (d.tax ?? 0n), d.total)) out.push(`the lines${d.tax ? ' and tax' : ''} add up to ${plain(whole + (d.tax ?? 0n))}, not the stated total of ${plain(d.total)}`);
+  if (d.subtotal !== undefined && whole !== undefined && !sameCents(whole, d.subtotal)) out.push(`the lines add up to ${plain(whole)}, not the stated subtotal of ${plain(d.subtotal)}`);
+  return out;
+}

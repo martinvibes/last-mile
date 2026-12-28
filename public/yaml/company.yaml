@@ -1,0 +1,56 @@
+version: '1'
+kind: miner
+slug: last-mile-company
+protocol: generic
+name: Last Mile Company Register Lookup
+description: Says whether a company is active, with its registered legal name, number, address and start date. Reads the national registers of Norway, France, Czechia, Finland and Ireland, and the global LEI register for every other country. Finds companies by legal name, short name, former name, company number or LEI.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /company
+    external_path: /v1/company
+    method: GET
+    description: Says whether a company is active, with its registered legal name, number, address and start date. Reads the national registers of Norway, France, Czechia, Finland and Ireland, and the global LEI register for every other country. Finds companies by legal name, short name, former name, company number or LEI.
+    intents:
+      - CORPORATE_REGISTRY_LOOKUP_GENERAL
+    params:
+      query:
+        required:
+          - name: company
+            type: string
+            intents:
+              - '*'
+            description: Company name, company number or LEI, such as Equinor ASA.
+        optional:
+          - name: jurisdiction
+            type: string
+            intents:
+              - '*'
+            description: Country, US state or Canadian province of registration, such as Norway or Delaware.
+intent_mapping:
+  CORPORATE_REGISTRY_LOOKUP_GENERAL:
+    endpoint: /company
+    input:
+      company:
+        from: company
+      jurisdiction:
+        from: jurisdiction
+    output:
+      legal_name:
+        path: legal_name
+      registration_id:
+        path: registration_id
+      active:
+        path: active
+      jurisdiction:
+        path: jurisdiction
+      registered_address:
+        path: registered_address
+      incorporated:
+        path: incorporated
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - CORPORATE_REGISTRY_LOOKUP_GENERAL

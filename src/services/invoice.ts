@@ -1,23 +1,11 @@
-import { amountOf, lineAmount, readDoc, refKey, type Doc, type Entry, type Line } from '../kit/ledger-text.ts';
-import { abs, asNumber, currencyName, plain, readAmount, sameCents, sameCurrency, show, sum, times, type Money } from '../kit/money.ts';
+import { amountOf, lineAmount, ownArithmetic, readDoc, refKey, type Doc, type Entry, type Line } from '../kit/ledger-text.ts';
+import { abs, asNumber, currencyName, plain, readAmount, sameCurrency, show, sum, times, type Money } from '../kit/money.ts';
 import { norm } from '../kit/text.ts';
 import { BadInput, type Service } from '../kit/types.ts';
 
 const orderLike = /^(?:PO|CN|GRN|SO|JE|TXN)/;
 const digits = (m: Money) => [...plain(abs(m)).replace(/\D/g, '')].sort().join('');
 const join = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : xs[0]);
-
-/** What is wrong inside the invoice itself. */
-function ownArithmetic(d: Doc): string[] {
-  const out = d.lines.filter((l) => l.qty !== undefined && l.price !== undefined && l.amount !== undefined && !sameCents(times(l.qty, l.price), l.amount))
-    .map((l) => `${l.name || 'a line'}: ${plain(l.qty!).replace(/\.00$/, '')} × ${plain(l.price!)} is ${plain(times(l.qty!, l.price!))}, not ${plain(l.amount!)}`);
-  const parts = d.lines.map(lineAmount);
-  const whole = !d.loose && parts.length && parts.every((p) => p !== undefined) ? sum(parts as Money[]) : undefined;
-  if (d.total !== undefined && d.subtotal !== undefined && d.tax !== undefined && !sameCents(d.subtotal + d.tax, d.total)) out.push(`the subtotal and tax add up to ${plain(d.subtotal + d.tax)}, not the stated total of ${plain(d.total)}`);
-  else if (d.total !== undefined && whole !== undefined && d.subtotal === undefined && !sameCents(whole + (d.tax ?? 0n), d.total)) out.push(`the lines${d.tax ? ' and tax' : ''} add up to ${plain(whole + (d.tax ?? 0n))}, not the stated total of ${plain(d.total)}`);
-  if (d.subtotal !== undefined && whole !== undefined && !sameCents(whole, d.subtotal)) out.push(`the lines add up to ${plain(whole)}, not the stated subtotal of ${plain(d.subtotal)}`);
-  return out;
-}
 
 type Posted = { value: Money; paid?: Money; notes: string[]; none?: boolean };
 /** What the ledger holds for this invoice. */

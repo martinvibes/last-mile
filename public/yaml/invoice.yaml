@@ -1,0 +1,65 @@
+version: '1'
+kind: miner
+slug: last-mile-invoice
+protocol: generic
+name: Last Mile Invoice Reconciliation
+description: Compares an invoice with ledger entries using exact decimal arithmetic. Says whether they reconcile, by how much they differ and the likely reason, and checks the invoice's own sums, duplicate postings, payments, credit notes and currencies. Can also match lines against a purchase order and goods receipt.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /invoice
+    external_path: /v1/invoice
+    method: POST
+    description: Compares an invoice with ledger entries using exact decimal arithmetic. Says whether they reconcile, by how much they differ and the likely reason, and checks the invoice's own sums, duplicate postings, payments, credit notes and currencies. Can also match lines against a purchase order and goods receipt.
+    intents:
+      - INVOICE_LEDGER_RECONCILE_GENERAL
+    params:
+      body:
+        required:
+          - name: invoice
+            type: string
+            intents:
+              - '*'
+            description: The invoice with its amounts, as text or JSON, such as "INV-1001, total $1,250.00".
+          - name: ledger
+            type: string
+            intents:
+              - '*'
+            description: The ledger entries with their amounts, as text, JSON or a table with a header row.
+        optional:
+          - name: purchase_order
+            type: string
+            intents:
+              - '*'
+            description: The purchase order lines, for a three-way match.
+          - name: receipt
+            type: string
+            intents:
+              - '*'
+            description: The goods received, for a three-way match.
+          - name: tolerance
+            type: string
+            intents:
+              - '*'
+            description: The largest difference to accept, in the same currency. Zero when left out.
+intent_mapping:
+  INVOICE_LEDGER_RECONCILE_GENERAL:
+    endpoint: /invoice
+    input:
+      invoice:
+        from: invoice
+      ledger:
+        from: ledger
+    output:
+      reconciled:
+        path: reconciled
+      discrepancy:
+        path: discrepancy
+      explanation:
+        path: explanation
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - INVOICE_LEDGER_RECONCILE_GENERAL

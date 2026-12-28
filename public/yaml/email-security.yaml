@@ -1,0 +1,51 @@
+version: '1'
+kind: miner
+slug: last-mile-email-security
+protocol: generic
+name: Last Mile Email Security Check
+description: Looks up an email domain's MX, TXT, SPF, DKIM or DMARC record, says whether the DNS lookup succeeded, and judges whether forged mail in the domain's name would be stopped, with the reasons.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /email-security
+    external_path: /v1/email-security
+    method: GET
+    description: Looks up an email domain's MX, TXT, SPF, DKIM or DMARC record, says whether the DNS lookup succeeded, and judges whether forged mail in the domain's name would be stopped, with the reasons.
+    intents:
+      - EMAIL_SECURITY_GENERAL
+    params:
+      query:
+        required:
+          - name: domain
+            type: string
+            intents:
+              - '*'
+            description: Email domain, such as example.com. An email address also works.
+        optional:
+          - name: record_type
+            type: string
+            intents:
+              - '*'
+            description: MX, TXT, SPF, DKIM, DMARC, A, AAAA, CNAME, NS, SOA or CAA. MX when left out.
+          - name: selector
+            type: string
+            intents:
+              - '*'
+            description: DKIM selector, when you know it. The usual names are tried otherwise.
+intent_mapping:
+  EMAIL_SECURITY_GENERAL:
+    endpoint: /email-security
+    input:
+      domain:
+        from: domain
+      record_type:
+        from: record_type
+    output:
+      lookup_ok:
+        path: lookup_ok
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - EMAIL_SECURITY_GENERAL

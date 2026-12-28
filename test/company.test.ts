@@ -148,3 +148,26 @@ test('countries that take "the" get it', async (t) => {
   stubFetch(t, { 'api.gleif.org': gleif([lei('TESCO PLC', { country: 'GB', number: '00445790' })]) });
   assert.match((await company.run({ company: 'Tesco plc', jurisdiction: 'UK' })).answer, / in the United Kingdom/);
 });
+
+test('a legal form written with spaces is still a legal form', async (t) => {
+  const asked: string[] = [];
+  stubFetch(t, { 'ares.gov.cz': (body: any) => { asked.push(body.obchodniJmeno); return { ekonomickeSubjekty: [{ ico: '03592880', obchodniJmeno: 'ČEZ ESCO, a.s.', datumVzniku: '2014-01-01' }, { ico: '45274649', obchodniJmeno: 'ČEZ, a. s.', datumVzniku: '1992-05-06' }] }; } });
+  const r = await company.run({ company: 'CEZ a.s.', jurisdiction: 'CZ' });
+  assert.equal(r.fields.registration_id, '45274649');
+  await company.run({ company: 'ČEZ, a. s.', jurisdiction: 'CZ' });
+  assert.deepEqual(asked, ['CEZ', 'ČEZ']);
+});
+
+test('a company in liquidation is not called active, and a stale entry is called stale', async (t) => {
+  const events = (type: string, status = 'IN_PROGRESS') => [{ events: [{ type, status, effectiveDate: '2024-07-29T00:00:00Z' }] }];
+  const make = (name: string, extra: object, reg: object = {}) => { const x: any = lei(name, { country: 'GB', number: name }); Object.assign(x.attributes.entity, extra); x.attributes.registration = { status: 'ISSUED', ...reg }; return x; };
+  stubFetch(t, { 'api.gleif.org': gleif([make('THOMAS COOK GROUP PLC', { eventGroups: events('LIQUIDATION') }, { status: 'LAPSED', nextRenewalDate: '2020-10-25T00:00:00Z' }), make('RISING PLC', { eventGroups: events('LIQUIDATION', 'WITHDRAWN_CANCELLED') }), make('TRADING ON PLC', { eventGroups: events('INSOLVENCY') })]) });
+  const r = await company.run({ company: 'Thomas Cook Group plc', jurisdiction: 'United Kingdom' });
+  assert.equal(r.fields.active, false);
+  assert.match(r.answer, /^No, THOMAS COOK GROUP PLC is not active \(in liquidation since 2024-07-29\)/);
+  assert.match(r.answer, /was due for renewal on 2020-10-25 and was not renewed/);
+  assert.equal((await company.run({ company: 'Rising plc', jurisdiction: 'UK' })).fields.active, true);
+  const i = await company.run({ company: 'Trading On plc', jurisdiction: 'UK' });
+  assert.equal(i.fields.active, true);
+  assert.match(i.answer, /insolvency proceedings/);
+});

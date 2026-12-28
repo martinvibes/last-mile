@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q":{"company":"Metcash","jurisdiction":"Australia"},"expect":true,"ref":"abr:112073480"},
+  {"q":{"company":"Woolworths Group Limited","jurisdiction":"AU"},"expect":true,"ref":"abr:000014675"},
+  {"q":{"company":"Treasury Wine Estates","jurisdiction":"Australia"},"expect":true,"ref":"abr:004373862"},
+  {"q":{"company":"Endeavour Group","jurisdiction":"Australia"},"expect":true,"ref":"abr:159767843"},
+  {"q":{"company":"Domino's Pizza","jurisdiction":"Australia"},"expect":true,"ref":"abr:010489326"},
+  {"q":{"company":"Amcor","jurisdiction":"Australia"},"expect":true,"ref":"abr:000017372"},
+  {"q":{"company":"Coinbase Global, Inc.","jurisdiction":"United States"},"expect":true},
+  {"q":{"company":"Kraken (Payward, Inc.)","jurisdiction":"United States"},"expect":true},
+  {"q":{"company":"Apple Inc.","jurisdiction":"California"},"expect":true},
+  {"q":{"company":"Equinor ASA","jurisdiction":"Norway"},"expect":true,"ref":"gleif"},
+  {"q":{"company":"Nokia Oyj","jurisdiction":"Finland"},"expect":true,"ref":"gleif"},
+  {"q":{"company":"Skoda Auto a.s.","jurisdiction":"Czechia"},"expect":true,"ref":"gleif"},
+  {"q":{"company":"Ryanair Holdings plc","jurisdiction":"Ireland"},"expect":true,"ref":"gleif"},
+  {"q":{"company":"Danone","jurisdiction":"France"},"expect":true,"ref":"gleif"},
+  {"q":{"company":"Kesko Oyj","jurisdiction":"Finland"},"expect":true,"ref":"gleif"},
+  {"q":{"company":"CEZ a.s.","jurisdiction":"CZ"},"expect":true,"ref":"gleif"},
+  {"q":{"company":"Tesco PLC","jurisdiction":"United Kingdom"},"expect":true,"ref":"uk"},
+  {"q":{"company":"00445790","jurisdiction":"England and Wales"},"expect":true,"ref":"uk"},
+  {"q":{"company":"Thomas Cook Group plc","jurisdiction":"United Kingdom"},"expect":false,"ref":"uk"},
+  {"q":{"company":"Siemens Aktiengesellschaft","jurisdiction":"Germany"},"expect":true}
+ ],
+ "failures": [
+  {"q":{"company":"Zxqv Blorptech Nonesuch Ltd","jurisdiction":"Germany"},"status":[200],"absent":"active","says":"does not show that it does not exist"},
+  {"q":{"company":"???","jurisdiction":"Norway"},"status":[400],"absent":"active","says":"not a company name"},
+  {"q":{"jurisdiction":"Norway"},"status":[400],"absent":"active","says":"company"}
+ ]
+}

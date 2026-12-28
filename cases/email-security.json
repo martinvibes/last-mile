@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q":{"domain":"google.com","record_type":"MX"}},
+  {"q":{"domain":"_dmarc.woolworths.com.au","record_type":"TXT"}},
+  {"q":{"domain":"yccc.edu","record_type":"DMARC"}},
+  {"q":{"domain":"github.com","record_type":"SPF"}},
+  {"q":{"domain":"microsoft.com","record_type":"TXT"}},
+  {"q":{"domain":"paypal.com","record_type":"DMARC"}},
+  {"q":{"domain":"example.com","record_type":"MX"}},
+  {"q":{"domain":"bbc.co.uk","record_type":"MX"}},
+  {"q":{"domain":"no-such-mail-domain-5512.com","record_type":"MX"}},
+  {"q":{"domain":"gov.uk","record_type":"DMARC"}},
+  {"q":{"domain":"stanford.edu","record_type":"MX"}},
+  {"q":{"domain":"proton.me","record_type":"TXT"}},
+  {"q":{"domain":"_dmarc.no-such-mail-domain-5512.com","record_type":"TXT"}},
+  {"q":{"domain":"info@who.int","record_type":"MX"}},
+  {"q":{"domain":"amazon.de","record_type":"DMARC"}},
+  {"q":{"domain":"dnssec-failed.org","record_type":"MX"}},
+  {"q":{"domain":"ietf.org","record_type":"NS"}},
+  {"q":{"domain":"wikipedia.org","record_type":"CAA"}},
+  {"q":{"domain":"unilag.edu.ng","record_type":"MX"}},
+  {"q":{"domain":"nasa.gov","record_type":"TXT"}}
+ ],
+ "failures": [
+  {"q":{"domain":"hello","record_type":"MX"},"status":[400],"absent":"lookup_ok","says":"not an email domain"},
+  {"q":{"record_type":"MX"},"status":[400],"absent":"lookup_ok","says":"domain"},
+  {"q":{"domain":"no-such-mail-domain-5512.com","record_type":"MX"},"status":[200],"absent":"spoofing_protection","says":"does not exist"}
+ ]
+}

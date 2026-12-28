@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q":{"invoice":"INV-1001 dated 2026-03-01, PO-2231, total $1,250.00, net 30","ledger":"INV-1001 posted $1,250.00 on 3 March 2026"},"expect":[true,0]},
+  {"q":{"invoice":"INV-3321 $18,450.00","ledger":"Ledger AP-2026-11 shows INV-3321 at $18,540.00"},"expect":[false,90]},
+  {"q":{"invoice":"INV-8841 total $4,200.00","ledger":"INV-8840 $900.00; INV-8841 $4,200.00; INV-8842 $1,300.00"},"expect":[true,0]},
+  {"q":{"invoice":"INV-8841 total $4,200.00","ledger":"INV-8840 $900.00; INV-8824 $4,200.00"},"expect":[false,4200]},
+  {"q":{"invoice":"Invoice #1042: 3 laptops at $899.00 each = $2,697.00, shipping $45.00, sales tax $215.76, total $2,957.76","ledger":"Entry 1: laptops $2,697.00; Entry 2: shipping $45.00; Entry 3: tax $215.76"},"expect":[true,0]},
+  {"q":{"invoice":"Subtotal $1,000.00\nVAT (20%) $200.00\nTotal incl. VAT $1,200.00","ledger":"Dr Purchases 1,000.00\nDr VAT input 200.00\nCr Trade creditors 1,200.00"},"expect":[true,0]},
+  {"q":{"invoice":"INV-9 total $700.00","ledger":"INV-9 posted $700.00 on 2 May; INV-9 posted $700.00 on 9 May"},"expect":[false,700]},
+  {"q":{"invoice":"INV-3 total $500.00","ledger":"INV-3 posted $500.00; INV-3 payment $300.00"},"expect":[true,0]},
+  {"q":{"invoice":"INV-4 total $500.00","ledger":"INV-4 posted $500.00; credit note CN-1 for INV-4 $50.00"},"expect":[false,50]},
+  {"q":{"invoice":"INV-2 total $1,000.00","ledger":"INV-2 posted €1,000.00"},"expect":[false,null]},
+  {"q":{"invoice":"Rechnung 77, Summe 1.234,56 €","ledger":"77: 1234.56 EUR"},"expect":[true,0]},
+  {"q":{"invoice":"INV-1 total ₹1,23,456.00","ledger":"INV-1 INR 123456"},"expect":[true,0]},
+  {"q":{"invoice":"INV-12 £1,000.00 + VAT £200.00","ledger":"INV-12 £1,000.00"},"expect":[false,200]},
+  {"q":{"invoice":"{\"invoice_number\": \"INV-55\", \"subtotal\": 100, \"tax\": 8.25, \"total\": 108.25}","ledger":"{\"ledger\": [{\"account\": \"6000\", \"debit\": 100}, {\"account\": \"2200\", \"debit\": 8.25}, {\"account\": \"2000\", \"credit\": 108.25}]}"},"expect":[true,0]},
+  {"q":{"invoice":"{\"number\": \"A1\", \"lines\": [{\"description\": \"a\", \"amount\": 0.1}, {\"description\": \"b\", \"amount\": 0.2}]}","ledger":"[{\"ref\": \"A1\", \"amount\": 0.3}]"},"expect":[true,0]},
+  {"q":{"invoice":"INV-22 total 1,540.00","ledger":"date,ref,description,debit,credit\n2026-04-01,INV-21,Paper,300.00,\n2026-04-02,INV-22,\"Toner, black\",\"1,540.00\",\n2026-04-09,INV-23,Pens,12.00,"},"expect":[true,0]},
+  {"q":{"invoice":"INV-1 $100.00, INV-2 $250.00, INV-3 $75.00. Total $425.00","ledger":"INV-1 $100.00, INV-2 $205.00, INV-3 $75.00. Total $380.00"},"expect":[false,45]},
+  {"q":{"invoice":"Does invoice INV-551 for $7,310.40 match the ledger?","ledger":"GL 2000 AP: INV-551 $7,310.40 posted 2026-11-04"},"expect":[true,0]},
+  {"q":{"invoice":"INV-1 total 100.00","ledger":"INV-1 100.01","tolerance":"0.05"},"expect":[true,0.01]},
+  {"q":{"invoice":"{\"number\": \"INV-8841\", \"po\": \"PO-2231\", \"lines\": [{\"item\": \"Widget A\", \"qty\": 10, \"unit_price\": 25}, {\"item\": \"Widget B\", \"qty\": 5, \"unit_price\": 40}], \"total\": 450}","ledger":"INV-8841 $450.00","purchase_order":"{\"number\": \"PO-2231\", \"lines\": [{\"item\": \"Widget A\", \"qty\": 10, \"unit_price\": 25}, {\"item\": \"Widget B\", \"qty\": 5, \"unit_price\": 38}]}","receipt":"{\"lines\": [{\"item\": \"Widget A\", \"qty\": 8}, {\"item\": \"Widget B\", \"qty\": 5}]}"},"expect":[false,0]}
+ ],
+ "failures": [
+  {"q":{"invoice":"INV-8841","ledger":"AP ledger 2026-Q3"},"status":[200],"absent":"reconciled","says":"cannot be reconciled"},
+  {"q":{"invoice":"INV-8841 total $500.00","ledger":"Accounts payable"},"status":[200],"absent":"reconciled","says":"No amount was given for the ledger"},
+  {"q":{"invoice":"INV-1 $5.00"},"status":[400],"absent":"reconciled","says":"ledger"}
+ ]
+}

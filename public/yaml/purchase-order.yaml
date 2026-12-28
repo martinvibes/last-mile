@@ -1,0 +1,69 @@
+version: '1'
+kind: miner
+slug: last-mile-purchase-order
+protocol: generic
+name: Last Mile Purchase Order Check
+description: Verifies US federal and Australian Government purchase orders by number against the public contract registers. For a private order, checks the order record you send against the number, vendor, amount, limit and its own arithmetic, and says plainly when there is nothing to check against.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /purchase-order
+    external_path: /v1/purchase-order
+    method: GET
+    description: Verifies US federal and Australian Government purchase orders by number against the public contract registers. For a private order, checks the order record you send against the number, vendor, amount, limit and its own arithmetic, and says plainly when there is nothing to check against.
+    intents:
+      - PURCHASE_ORDER_VERIFY_GENERAL
+    params:
+      query:
+        required:
+          - name: po_number
+            type: string
+            intents:
+              - '*'
+            description: Purchase order or contract number, such as SPE4A624P1234, CN4100000 or PO-2231.
+          - name: vendor
+            type: string
+            intents:
+              - '*'
+            description: Vendor the order was placed with.
+        optional:
+          - name: amount
+            type: string
+            intents:
+              - '*'
+            description: Amount you expect on the order, such as 42000 USD.
+          - name: record
+            type: string
+            intents:
+              - '*'
+            description: The order itself, as text, JSON or a table. Needed for private orders.
+          - name: limit
+            type: string
+            intents:
+              - '*'
+            description: Budget or approval limit the order must stay within.
+intent_mapping:
+  PURCHASE_ORDER_VERIFY_GENERAL:
+    endpoint: /purchase-order
+    input:
+      po_number:
+        from: po_number
+      vendor:
+        from: vendor
+    output:
+      po_number:
+        path: po_number
+      verified:
+        path: verified
+      status:
+        path: status
+      amount:
+        path: amount
+      vendor:
+        path: vendor
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - PURCHASE_ORDER_VERIFY_GENERAL

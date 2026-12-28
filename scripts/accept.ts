@@ -140,6 +140,54 @@ const checks: Record<string, Check> = {
       return { expected: `can mint: ${theirs}`, ok: ours === theirs };
     },
   },
+  'email-security': {
+    field: 'lookup_ok', against: 'Quad9 through dig', rule: 'same answer code, and the same DMARC policy where we found one',
+    judge: async (d, c) => {
+      const dig = async (name: string, type: string) => (await run('dig', ['@9.9.9.9', '+noall', '+comments', '+answer', '+time=4', '+tries=2', name, type])).stdout;
+      const type = c.q.record_type === 'DMARC' || c.q.record_type === 'SPF' ? 'TXT' : c.q.record_type, domain = c.q.domain.replace(/^.*@/, '');
+      const status = /status: (\w+)/.exec(await dig(c.q.record_type === 'DMARC' ? `_dmarc.${domain}` : domain, type))?.[1];
+      const policy = d.dmarc ? /\bp\s*=\s*(\w+)/i.exec(await dig(d.dmarc.found_at, 'TXT'))?.[1]?.toLowerCase() : undefined;
+      return { expected: `${status}${policy ? `, p=${policy}` : ''}`, ok: d.lookup_ok === (status === 'NOERROR') && (!d.dmarc || /\bsp\s*=/i.test(d.dmarc.record) || d.dmarc.policy === policy) };
+    },
+  },
+  'vuln-triage': {
+    field: 'cvss_base_score', against: 'Shodan CVEDB', rule: 'same v3 score and same answer on the CISA known-exploited list',
+    judge: async (d, c) => { const m = /(\d{4})\D+(\d{4,})/.exec(c.q.cve_id)!; const v = await json(`https://cvedb.shodan.io/cve/CVE-${m[1]}-${m[2]}`); return { expected: `${v.cvss_v3}, known exploited: ${v.kev}`, ok: (d.cvss_base_score ?? null) === (v.cvss_v3 ?? null) && d.in_cisa_kev === v.kev }; },
+  },
+  validator: {
+    field: 'effective_balance', against: "QuickNode's public beacon node", rule: 'same effective balance in gwei, same status and same slashing record',
+    judge: async (d, c) => { const v = (await json(`https://docs-demo.quiknode.pro/eth/v1/beacon/states/head/validators/${c.q.validator_index}`, 3)).data; return { expected: `${v.validator.effective_balance}, ${v.status}`, ok: d.effective_balance === Number(v.validator.effective_balance) && d.status === v.status && d.slashed === v.validator.slashed }; },
+  },
+  company: {
+    field: 'active', against: 'Companies House (UK), the Australian Business Register, the global LEI register for national answers, and answers fixed by hand', rule: 'same verdict, and the other register holds the same number under the same name',
+    judge: async (d, c) => {
+      const right = d.active === c.expect;
+      if (!c.ref) return { expected: c.expect, ok: right };
+      const word = d.legal_name.toLowerCase().split(/[^\p{L}]+/u).sort((a: string, b: string) => b.length - a.length)[0];
+      const page = async (url: string) => (await (await fetch(url, { signal: AbortSignal.timeout(30_000) })).text()).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+      if (c.ref === 'uk') { const status = /Company status\s+([A-Z][a-z]+)/.exec(await page(`https://find-and-update.company-information.service.gov.uk/company/${d.registration_id}`))?.[1]; return { expected: `${c.expect}, Companies House says ${status}`, ok: right && (status === 'Active') === c.expect }; }
+      if (c.ref.startsWith('abr:')) { const acn = c.ref.slice(4), t = await page(`https://abr.business.gov.au/ABN/View?id=${acn}`); return { expected: `${c.expect}, ACN ${acn}`, ok: right && d.registration_id.replace(/\D/g, '') === acn && /ABN status: Active/.test(t) === c.expect && t.toLowerCase().includes(word) }; }
+      const same = await Promise.all([d.registration_id, d.registration_id.replace(/^(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3')].map((n: string) => json(`https://api.gleif.org/api/v1/lei-records?filter%5Bentity.registeredAs%5D=${encodeURIComponent(n)}`).then((b) => b.data)));
+      const e = same.flat().map((x: any) => x.attributes.entity).find((x: any) => x.legalName.name.toLowerCase().includes(word));
+      return { expected: `${c.expect}, LEI register: ${e?.legalName.name} ${e?.status}`, ok: right && (e?.status === 'ACTIVE') === c.expect };
+    },
+  },
+  invoice: {
+    field: 'reconciled', against: 'answers worked out by hand', rule: 'same verdict and the same difference to the cent',
+    judge: (d, c) => { const [yes, by] = c.expect as [boolean, number | null]; return { expected: `${yes}, ${by}`, ok: d.reconciled === yes && (d.discrepancy ?? null) === by }; },
+  },
+  'purchase-order': {
+    field: 'verified', against: "the US government's separate procurement feed (FPDS), and answers fixed by hand", rule: 'same verdict; for US orders, FPDS names the same vendor and the same total committed',
+    judge: async (d, c) => {
+      const right = d.verified === c.expect;
+      if (c.ref !== 'fpds') return { expected: c.expect, ok: right };
+      const feed = await (await fetch(`https://www.fpds.gov/ezsearch/FEEDS/ATOM?FEEDNAME=PUBLIC&q=${encodeURIComponent(`PIID:"${c.q.po_number}"`)}`, { signal: AbortSignal.timeout(25_000) })).text();
+      const entries = feed.split('<entry>').slice(1).filter((e) => e.includes(`PIID>${c.q.po_number}<`));
+      const total = entries.reduce((a, e) => a + Number(/<ns1:obligatedAmount>([^<]*)</.exec(e)?.[1] ?? 0), 0);
+      const vendor = /<ns1:vendorName>([^<]*)</.exec(entries[0] ?? '')?.[1];
+      return { expected: `${c.expect}, FPDS: ${vendor}, ${total.toFixed(2)} USD`, ok: right && Math.abs(d.amount - total) < 0.01 && d.vendor.split(/\W/)[0].toUpperCase() === vendor?.split(/\W/)[0].toUpperCase() };
+    },
+  },
   unemployment: {
     field: 'rate_pct', against: "World Bank's live service", rule: 'same to 0.001',
     judge: async (d, c) => {
@@ -174,7 +222,7 @@ const exactly = (raw: bigint, decimals: bigint, said: string): Verdict => {
 async function ask(base: string, id: string, q: Record<string, string>) {
   const t = performance.now();
   const signal = AbortSignal.timeout(60_000);
-  const r = q.source ? await fetch(`${base}/v1/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q), signal }) : await fetch(`${base}/v1/${id}?${new URLSearchParams(q)}`, { signal });
+  const r = q.source || services.find((s) => s.id === id)?.method === 'POST' && !q.contract ? await fetch(`${base}/v1/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q), signal }) : await fetch(`${base}/v1/${id}?${new URLSearchParams(q)}`, { signal });
   const body: any = await r.json();
   return { status: r.status, body, ms: Math.round(performance.now() - t) };
 }

@@ -1,7 +1,7 @@
 import type { TestContext } from 'node:test';
 
 type Answer = unknown | ((sent: any, url: string) => unknown);
-/** Replaces the network. Keys are parts of the address; a number is an error status; 'down' is a lost connection. A function gets the JSON that was sent. */
+/** Replaces the network. Keys are parts of the address; a number is an error status; 'down' is a lost connection; 'hang' never answers. A function gets the JSON that was sent. */
 export function stubFetch(t: TestContext, routes: Record<string, Answer>): string[] {
   const calls: string[] = [];
   t.mock.method(globalThis, 'fetch', async (input: string | URL, init?: RequestInit) => {
@@ -12,6 +12,7 @@ export function stubFetch(t: TestContext, routes: Record<string, Answer>): strin
     const r = routes[key];
     const v = typeof r === 'function' ? (r as (b: any, u: string) => unknown)(init?.body ? JSON.parse(String(init.body)) : undefined, url) : r;
     if (v === 'down') throw new Error('connection lost');
+    if (v === 'hang') return new Promise<Response>(() => {});
     if (typeof v === 'number') return new Response('{}', { status: v });
     return new Response(typeof v === 'string' ? v : JSON.stringify(v));
   });

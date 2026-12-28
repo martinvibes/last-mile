@@ -1,0 +1,39 @@
+version: '1'
+kind: miner
+slug: last-mile-validator
+protocol: generic
+name: Last Mile Ethereum Validator Check
+description: Reads an Ethereum validator's effective balance in gwei, balance, status and slashing record from the beacon chain at a stated slot, and measures how much of the possible attestation reward it earned in the last few epochs.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /validator
+    external_path: /v1/validator
+    method: GET
+    description: Reads an Ethereum validator's effective balance in gwei, balance, status and slashing record from the beacon chain at a stated slot, and measures how much of the possible attestation reward it earned in the last few epochs.
+    intents:
+      - VALIDATOR_PERFORMANCE_VERIFY_GENERAL
+    params:
+      query:
+        required:
+          - name: validator_index
+            type: integer
+            intents:
+              - '*'
+            description: Ethereum mainnet validator index, such as 206.
+intent_mapping:
+  VALIDATOR_PERFORMANCE_VERIFY_GENERAL:
+    endpoint: /validator
+    input:
+      validator_index:
+        from: validator_index
+    output:
+      effective_balance:
+        path: effective_balance
+        unit: gwei
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - VALIDATOR_PERFORMANCE_VERIFY_GENERAL

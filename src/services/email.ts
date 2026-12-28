@@ -82,16 +82,19 @@ export const email: Service = {
     const type = word ?? parseType(q.record_type ?? 'MX');
 
     // Everything about forged mail is extra: when it cannot be read, the lookup that was asked for still counts.
-    const extra = <T>(work: Promise<T>) => work.catch(() => undefined);
+    // Slow name servers get eight seconds, so that they cannot hold it up either.
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<undefined>((ok) => { timer = setTimeout(() => ok(undefined), 8000); timer.unref?.(); });
+    const extra = <T>(work: Promise<T>) => Promise.race([work.catch(() => undefined), late]);
     const dkimWork = extra(readDkim(domain, selector));
     const name = asked !== domain ? asked : word === 'DMARC' ? `_dmarc.${domain}` : word === 'DKIM' ? `${selector ?? (await dkimWork)?.selectors[0] ?? ''}._domainkey.${domain}`.replace(/^\./, '') : domain;
-    const [main, exists, txt, mx, dmarc, dkim] = await Promise.all([
-      resolve(name, word ? 'TXT' : type), resolve(domain, 'A').catch(() => null), extra(resolve(domain, 'TXT')), extra(resolve(domain, 'MX')), extra(readDmarc(domain)), dkimWork,
+    const [main, exists, spf, mx, dmarc, dkim] = await Promise.all([
+      resolve(name, word ? 'TXT' : type), extra(resolve(domain, 'A')), extra(resolve(domain, 'TXT').then((l) => (l.refused ? undefined : readSpf(l)))), extra(resolve(domain, 'MX')), extra(readDmarc(domain)), dkimWork,
     ]);
     const records = word === 'SPF' ? main.records.filter(isSpf) : main.records;
     const ok = main.code === 0;
     const gone = exists?.code === 3 && (name === domain ? !ok : true);
-    const spf = txt && !txt.refused ? await extra(readSpf(txt)) : undefined;
+    clearTimeout(timer);
 
     const label = `${type} lookup for ${asked === domain ? domain : asked}`;
     const refusesMail = (l?: Lookup) => l?.code === 0 && l.records.length === 1 && /^0 \.?$/.test(l.records[0]);
@@ -109,7 +112,7 @@ export const email: Service = {
         : !enforced ? "The DMARC policy is p=none, which only asks for reports and does not stop anything"
           : `DMARC tells receivers to ${dmarc.policy} mail that fails the checks${dmarc.percent < 100 ? `, but only for ${dmarc.percent}% of it` : ''}`;
       const spfSays = !spf ? 'no SPF record' : spf.problem ? spf.problem.replace(/\.$/, '').replace(/^There/, 'there') : `SPF ends in ${spf.ends_with ?? 'no "all" rule'}`;
-      say.push(`Protection against forged mail is ${protection}. ${policy}; ${spfSays}; ${dkim?.selectors.length ? `DKIM key found (selector ${dkim.selectors.join(', ')})` : 'no DKIM key found under the usual names'}.`);
+      say.push(`Protection against forged mail is ${protection}. ${policy}; ${spfSays}; ${dkim?.selectors.length ? `DKIM key found (selector ${dkim.selectors.join(', ')})` : dkim ? 'no DKIM key found under the usual names' : 'the DKIM keys could not be read just now'}.`);
       if (type !== 'MX' && mx?.code === 0 && (!mx.records.length || refusesMail(mx))) say.push('The domain does not receive mail: it has no usable MX record.');
     } else if (!gone) say.push('The records that stop forged mail could not all be read just now, so protection was not judged.');
 
