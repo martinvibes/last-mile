@@ -3,7 +3,7 @@ kind: miner
 slug: last-mile-company
 protocol: generic
 name: Last Mile Company Register Lookup
-description: Says whether a company is active, with its registered legal name, number, address and start date. Reads the national registers of Norway, France, Czechia, Finland and Ireland, and the global LEI register for every other country. Finds companies by legal name, short name, former name, company number or LEI.
+description: Says whether a company is active, with its registered legal name, number, address and start date. Reads the national registers of Norway, France, Czechia, Finland and Ireland, and the global LEI register for every other country. Finds companies by legal name, company number or LEI, and by a former or trading name where the register records one.
 base_url: https://last-mile-services.vercel.app
 auth:
   type: none
@@ -11,7 +11,7 @@ endpoints:
   - path: /company
     external_path: /v1/company
     method: GET
-    description: Says whether a company is active, with its registered legal name, number, address and start date. Reads the national registers of Norway, France, Czechia, Finland and Ireland, and the global LEI register for every other country. Finds companies by legal name, short name, former name, company number or LEI.
+    description: Says whether a company is active, with its registered legal name, number, address and start date. Reads the national registers of Norway, France, Czechia, Finland and Ireland, and the global LEI register for every other country. Finds companies by legal name, company number or LEI, and by a former or trading name where the register records one.
     intents:
       - CORPORATE_REGISTRY_LOOKUP_GENERAL
     params:

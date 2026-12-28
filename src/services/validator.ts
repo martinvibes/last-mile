@@ -1,4 +1,4 @@
-import { getJson, HttpError, postJson, stamped } from '../kit/fetch.ts';
+import { getJson, HttpError, postJson, stamped, within } from '../kit/fetch.ts';
 import { BadInput, SourcesDown, type Service } from '../kit/types.ts';
 
 const NODES = [
@@ -12,7 +12,7 @@ const gwei = (x: number) => x.toLocaleString('en-US');
 const eth = (x: number) => Number((x / 1e9).toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 });
 
 function readIndex(s: string): number {
-  const m = /^(?:(?:ethereum\s+)?validator(?:\s+index)?\s*)?[#:]?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.0+)?$/i.exec(s.trim());
+  const m = /^(?:(?:ethereum\s+)?validator(?:\s+index)?\s*)?[#:]?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.0+)?$/i.exec(s.trim()) ?? /\bvalidator\s*(?:index|number|no\.?)?\s*#?\s*(\d+)\s*\??$/i.exec(s.trim());
   const n = m ? Number(m[1].replace(/,/g, '')) : NaN;
   if (!Number.isInteger(n) || n > 1_000_000_000) throw new BadInput(`"${s}" is not a validator index. Send a whole number, such as 206.`);
   return n;
@@ -28,11 +28,12 @@ const STATUS: Record<string, string> = {
 /** How much of the possible attestation reward was earned in the last three finished epochs the node still holds. */
 async function recent(base: string, index: number, epoch: number) {
   const epochs = [epoch - 4, epoch - 3, epoch - 2];
-  const got = await Promise.all(epochs.map((e) => postJson<Rewards>(`${base}/eth/v1/beacon/rewards/attestations/${e}`, [String(index)], { timeoutMs: 12_000 }).then((r) => {
+  // The performance is extra, so it may take five seconds and no more.
+  const got = await Promise.all(epochs.map((e) => within(5000, postJson<Rewards>(`${base}/eth/v1/beacon/rewards/attestations/${e}`, [String(index)], { timeoutMs: 5000 }).then((r) => {
     const mine = r.data.total_rewards[0], ideal = r.data.ideal_rewards;
     if (!mine) return null;
     return { mine: Number(mine.head) + Number(mine.target) + Number(mine.source), missed: Number(mine.target) <= 0 && Number(mine.source) <= 0, ideal };
-  }).catch(() => null)));
+  })).catch(() => null)));
   return (effective: string) => {
     let earned = 0, possible = 0, missed = 0, n = 0;
     for (const g of got) {

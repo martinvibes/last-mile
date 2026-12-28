@@ -85,3 +85,10 @@ test('an unknown id is not found, and text without an id is refused', async (t) 
   assert.ok(!('cvss_base_score' in r.fields) && !('priority' in r.fields));
   await assert.rejects(triage.run({ cve_id: 'log4shell' }), BadInput);
 });
+
+test('a flaw scored only under CVSS v4 is ranked on that score', async (t) => {
+  const v4 = nvd('CVE-2025-57799', null); (v4.vulnerabilities[0].cve as any).metrics = { cvssMetricV40: [{ source: 'security-advisories@github.com', cvssData: { version: '4.0', baseScore: 8.7, baseSeverity: 'HIGH', vectorString: 'CVSS:4.0/AV:N' } }] };
+  stubFetch(t, net({ 'services.nvd.nist.gov': v4 }));
+  const r = await triage.run({ cve_id: 'CVE-2025-57799' });
+  assert.deepEqual([r.fields.cvss_base_score, r.fields.cvss_version, r.fields.priority], [8.7, '4.0', 'soon']);
+});

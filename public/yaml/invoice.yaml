@@ -42,7 +42,7 @@ endpoints:
             type: string
             intents:
               - '*'
-            description: The largest difference to accept, in the same currency. Zero when left out.
+            description: The largest difference to accept, as an amount in the same currency or a percentage of the invoice, such as 1%. Zero when left out.
 intent_mapping:
   INVOICE_LEDGER_RECONCILE_GENERAL:
     endpoint: /invoice

@@ -116,3 +116,25 @@ test('a scorer known only by an id is given a readable name', async (t) => {
   assert.equal(pickScore({ cvssMetricV31: [m('0fc0942c-577d-436f-ae8e-945763c79b02', 5, '3.1')] })?.source, 'the organisation that published the CVE');
   assert.equal(pickScore({ cvssMetricV31: [m('security@vendor.com', 5, '3.1')] })?.source, 'security@vendor.com');
 });
+
+test('a flaw scored only under CVSS v4 gets that score, with its version named', async (t) => {
+  const v4 = { cvssMetricV40: [m('security-advisories@github.com', 8.7, '4.0')] };
+  stubFetch(t, { 'nvd.nist': nvd(v4), cveawg: org() });
+  const r = await cve.run({ cve_id: 'CVE-2025-57799' });
+  assert.deepEqual([r.fields.cvss_score, r.fields.cvss_version], [8.7, '4.0']);
+  assert.match(r.answer, /CVSS v4\.0 base score .* is 8\.7/);
+  assert.match(r.answer, /no CVSS v3 score/);
+  t.mock.restoreAll(); forgetAll();
+  stubFetch(t, { 'nvd.nist': 'down', githubusercontent: 'down', cveawg: org([{ cvssV4_0: { version: '4.0', baseScore: 8.6, baseSeverity: 'HIGH', vectorString: 'x' } }]) });
+  assert.equal((await cve.run({ cve_id: 'CVE-2026-130494' })).fields.cvss_score, 8.6);
+});
+
+test('a v3 score from either source comes before a v4 score, and the two scales are never compared', async (t) => {
+  stubFetch(t, { 'nvd.nist': nvd({ cvssMetricV40: [m('a@b.c', 9.3, '4.0')] }), cveawg: org([{ cvssV3_1: { version: '3.1', baseScore: 8.1, baseSeverity: 'HIGH' } }]) });
+  assert.equal((await cve.run({ cve_id: 'CVE-2021-44228' })).fields.cvss_score, 8.1);
+  t.mock.restoreAll(); forgetAll();
+  stubFetch(t, { 'nvd.nist': nvd({ cvssMetricV31: [m('nvd@nist.gov', 9.8, '3.1')] }), cveawg: org([{ cvssV4_0: { version: '4.0', baseScore: 9.3, baseSeverity: 'CRITICAL' } }]) });
+  const r = await cve.run({ cve_id: 'CVE-2021-44228' });
+  assert.equal(r.fields.cvss_score, 9.8);
+  assert.ok(!/9\.3/.test(r.answer) && r.checks === undefined);
+});

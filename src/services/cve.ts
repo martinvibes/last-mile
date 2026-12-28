@@ -19,24 +19,30 @@ export function pickScore(metrics: Record<string, any>): Score | null {
   const best = v3.find((m) => m.source === 'nvd@nist.gov') ?? v3[0];
   return best ? asScore(best) : null;
 }
+/** Newer flaws are sometimes scored under v4 only. */
+function pickV4(metrics: Record<string, any>): Score | null {
+  const v4: Metric[] = metrics.cvssMetricV40 ?? [], best = v4.find((m) => m.source === 'nvd@nist.gov') ?? v4[0];
+  return best ? asScore(best) : null;
+}
+const isV3 = (s?: Score | null) => Boolean(s?.version.startsWith('3'));
 
 type Record_ = { status: string; score: Score | null; v2: number | null; description: string; published: string; references: string[] };
 const english = (d: { lang: string; value: string }[] = []) => (d.find((x) => x.lang.startsWith('en')) ?? d[0])?.value.replace(/\s+/g, ' ').trim() ?? '';
 
 function fromNvd(c: any): Record_ {
   const metrics = c.metrics ?? {};
-  return { status: c.vulnStatus ?? '', score: pickScore(metrics), v2: metrics.cvssMetricV2?.[0]?.cvssData.baseScore ?? null, description: english(c.descriptions), published: (c.published ?? '').slice(0, 10), references: (c.references ?? []).map((r: any) => r.url) };
+  return { status: c.vulnStatus ?? '', score: pickScore(metrics) ?? pickV4(metrics), v2: metrics.cvssMetricV2?.[0]?.cvssData.baseScore ?? null, description: english(c.descriptions), published: (c.published ?? '').slice(0, 10), references: (c.references ?? []).map((r: any) => r.url) };
 }
 
 function fromCveOrg(c: any): Record_ {
   const parts = [c.containers?.cna, ...(c.containers?.adp ?? [])].filter(Boolean);
-  const all = parts.flatMap((p: any) => (p.metrics ?? []).map((m: any) => ({ by: p.providerMetadata?.shortName ?? 'the CVE record', d: m.cvssV3_1 ?? m.cvssV3_0 }))).filter((m: any) => m.d);
-  const s = all[0];
+  const all = parts.flatMap((p: any) => (p.metrics ?? []).map((m: any) => ({ by: p.providerMetadata?.shortName ?? 'the CVE record', d: m.cvssV3_1 ?? m.cvssV3_0 ?? m.cvssV4_0 }))).filter((m: any) => m.d);
+  const s = all.find((m: any) => String(m.d.version).startsWith('3')) ?? all[0];
   return { status: c.cveMetadata.state, score: s ? { score: s.d.baseScore, version: s.d.version, severity: s.d.baseSeverity ?? '', vector: s.d.vectorString, source: s.by } : null, v2: null, description: english(c.containers?.cna?.descriptions), published: (c.cveMetadata.datePublished ?? '').slice(0, 10), references: (c.containers?.cna?.references ?? []).map((r: any) => r.url) };
 }
 
 /** A scored record rarely changes. A missing record or score may be filled in at any time. */
-const keep = (r: Record_ | null): number => (r?.score ? 24 * 3600_000 : 10 * 60_000);
+const keep = (r: Record_ | null): number => (isV3(r?.score) ? 24 * 3600_000 : 10 * 60_000);
 /** A 404 means the source answered and has no such record. */
 const orMissing = (e: unknown): null => { if (e instanceof HttpError && e.status === 404) return null; throw e; };
 
@@ -44,7 +50,7 @@ export const cve: Service = {
   id: 'cve',
   intent: 'CVE_LOOKUP_CVSS',
   title: 'Last Mile CVE Lookup',
-  description: 'CVSS v3 base score, severity, description and references for a CVE id, from the US National Vulnerability Database and checked against CVE.org.',
+  description: 'CVSS v3 base score (or v4 where there is no v3), severity, description and references for a CVE id, from the US National Vulnerability Database and checked against CVE.org.',
   params: [{ name: 'cve_id', type: 'string', required: true, description: 'CVE id, such as CVE-2021-44228.', aliases: ['cve', 'id', 'key', 'query', 'q'] }],
   example: { cve_id: 'CVE-2021-44228' },
   async run(q) {
@@ -73,13 +79,14 @@ export const cve: Service = {
       return { fields: { cve_id: id, found: true, status: 'REJECTED', description: main.description }, answer: `${id} was rejected, which means it is not a valid vulnerability record, so it has no score. ${main.description}`.trim(), as_of, sources };
     }
 
-    const score = main.score ?? other?.value?.score ?? null;
+    const both = [main.score, other?.value?.score], score = both.find(isV3) ?? both.find(Boolean) ?? null;
     const short = main.description.length > 400 ? `${main.description.slice(0, 400).replace(/\s+\S*$/, '')}…` : main.description;
-    const check = other?.value?.score;
+    // A v3 score and a v4 score are on different scales, so one cannot check the other.
+    const check = isV3(score) === isV3(other?.value?.score) ? other?.value?.score : undefined;
     return {
       fields: { cve_id: id, found: true, ...(score ? { cvss_score: score.score, cvss_version: score.version, severity: score.severity, vector: score.vector, scored_by: score.source } : {}), ...(main.v2 !== null ? { cvss_v2_score: main.v2 } : {}), status: main.status, description: main.description, published: main.published, references: main.references.slice(0, 10) },
       answer: `${score
-        ? `The CVSS v${score.version} base score of ${id} is ${score.score}${score.severity ? ` (${score.severity.toLowerCase()})` : ''}, scored by ${score.source}.${nvd && check && check.score !== score.score ? ` ${check.source} scored it ${check.score}.` : ''}`
+        ? `The CVSS v${score.version} base score of ${id} is ${score.score}${score.severity ? ` (${score.severity.toLowerCase()})` : ''}, scored by ${score.source}.${nvd && check && check.score !== score.score ? ` ${check.source} scored it ${check.score}.` : ''}${isV3(score) ? '' : ' It has no CVSS v3 score, and the two scales differ.'}`
         : `${id} has no CVSS v3 score${nvd ? '' : ' at CVE.org'}${main.v2 !== null ? `; its older v2 score is ${main.v2}, which is on a different scale` : ''}.`} ${short}${out}`,
       as_of, sources,
       checks: score && check && nvd ? { cve_org_score: check.score, agrees: check.score === score.score } : undefined,

@@ -76,7 +76,7 @@ export const triage: Service = {
       rows.sort((a, b) => at(a) - at(b) || Number(Boolean(b.k)) - Number(Boolean(a.k)) || (b.e?.epss ?? 0) - (a.e?.epss ?? 0) || (b.f.cvss_score ?? 0) - (a.f.cvss_score ?? 0));
       return {
         fields: { ranking: rows.map((r) => ({ cve_id: r.id, ...(r.priority ? { priority: r.priority } : {}), ...(r.f.cvss_score === undefined ? {} : { cvss_base_score: r.f.cvss_score }), ...(kev ? { in_cisa_kev: Boolean(r.k) } : {}), ...(r.e ? { epss: r.e.epss } : {}) })) },
-        answer: `Fix them in this order, the first being the most urgent: ${rows.map((r, i) => `${i + 1}. ${r.id} (${[r.priority?.replace('-', ' ') ?? 'cannot be ranked yet', r.f.cvss_score === undefined ? 'no CVSS v3 score' : `CVSS ${r.f.cvss_score}`, r.k ? 'known to be exploited' : '', r.e ? `EPSS ${percent(r.e.epss)}` : ''].filter(Boolean).join(', ')})`).join('; ')}.${kev ? '' : " CISA's list of exploited flaws could not be read just now, so this order may miss one."}`,
+        answer: `Fix them in this order, the first being the most urgent: ${rows.map((r, i) => `${i + 1}. ${r.id} (${[r.priority?.replace('-', ' ') ?? 'cannot be ranked yet', r.f.cvss_score === undefined ? 'no CVSS v3 score' : `CVSS ${r.f.cvss_score}${String(r.f.cvss_version).startsWith('4') ? ' (v4)' : ''}`, r.k ? 'known to be exploited' : '', r.e ? `EPSS ${percent(r.e.epss)}` : ''].filter(Boolean).join(', ')})`).join('; ')}.${kev ? '' : " CISA's list of exploited flaws could not be read just now, so this order may miss one."}`,
         as_of, sources, checks, limits,
       };
     }
@@ -87,7 +87,7 @@ export const triage: Service = {
         : `It is not in CISA's Known Exploited Vulnerabilities catalogue (list of ${kev.value.value.released}).`;
     const score = !real ? records[0].answer.split('. ')[0].replace(/\.?$/, '.')
       : f.cvss_score === undefined ? `${id} has no CVSS v3 score yet${f.cvss_v2_score === undefined ? '' : `; its older v2 score is ${f.cvss_v2_score}, on a different scale`}.`
-        : `The CVSS v${f.cvss_version} base score of ${id} is ${f.cvss_score}${f.severity ? ` (${String(f.severity).toLowerCase()})` : ''}, scored by ${f.scored_by}.`;
+        : `The CVSS v${f.cvss_version} base score of ${id} is ${f.cvss_score}${f.severity ? ` (${String(f.severity).toLowerCase()})` : ''}, scored by ${f.scored_by}.${String(f.cvss_version).startsWith('4') ? ' It has no CVSS v3 score, and the two scales differ.' : ''}`;
     const advice = priority === 'patch-now' ? 'Priority: patch now.' : priority === 'soon' ? 'Priority: patch soon.' : priority === 'later' ? 'Priority: patch later, in the normal cycle.' : real ? 'It cannot be ranked until it has a score.' : '';
     const about = real && f.description ? (f.description.length > 260 ? `${f.description.slice(0, 260).replace(/\s+\S*$/, '')}…` : f.description) : '';
     return {

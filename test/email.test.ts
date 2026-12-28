@@ -170,3 +170,58 @@ test('a DKIM key that could not be read is not reported as missing', async (t) =
   assert.equal(r.fields.spoofing_protection, 'strong');
   assert.match(r.answer, /DKIM keys could not be read/);
 });
+
+test('a missing DMARC record is not called a missing domain', async (t) => {
+  zone(t, { 'plain.com MX': ['10 mx.plain.com.'], 'plain.com A': ['192.0.2.1'] });
+  const r = await email.run({ domain: 'plain.com', record_type: 'DMARC' });
+  assert.match(r.answer, /_dmarc\.plain\.com does not exist/);
+  assert.match(r.answer, /plain\.com itself (does )?exists?/);
+});
+
+test('SPF that points to another record is judged by that record', async (t) => {
+  zone(t, { ...good, 'shop.com TXT': ['"v=spf1 redirect=_spf.big.com"'], '_spf.big.com TXT': ['"v=spf1 ip4:192.0.2.0/24 ~all"'] });
+  const r = await email.run({ domain: 'shop.com', record_type: 'SPF' });
+  assert.equal((r.fields.spf as any).ends_with, '~all');
+  assert.equal((r.fields.spf as any).redirects_to, '_spf.big.com');
+  assert.match(r.answer, /SPF ends in ~all/);
+});
+
+test('a withdrawn DKIM key is reported as withdrawn', async (t) => {
+  zone(t, { ...good, 'google._domainkey.shop.com TXT': ['"v=DKIM1; k=rsa; p="'] });
+  const r = await email.run({ domain: 'shop.com', record_type: 'DKIM', selector: 'google' });
+  assert.deepEqual((r.fields.dkim as any).withdrawn, ['google']);
+  assert.match(r.answer, /withdrawn/);
+});
+
+test('a domain with an address but no MX record may still take mail', async (t) => {
+  zone(t, { 'old.com A': ['192.0.2.1'], 'old.com TXT': ['"v=spf1 -all"'], '_dmarc.old.com TXT': ['"v=DMARC1; p=reject"'] });
+  const r = await email.run({ domain: 'old.com', record_type: 'SPF' });
+  assert.ok(!/does not receive mail/.test(r.answer));
+  assert.match(r.answer, /no MX record.*address/i);
+});
+
+test('other email records and general requests are answered', async (t) => {
+  zone(t, { ...good, 'default._bimi.shop.com TXT': ['"v=BIMI1; l=https://shop.com/l.svg"'], '_mta-sts.shop.com TXT': ['"v=STSv1; id=1"'] });
+  assert.match((await email.run({ domain: 'shop.com', record_type: 'BIMI' })).answer, /v=BIMI1/);
+  assert.match((await email.run({ domain: 'shop.com', record_type: 'MTA-STS' })).answer, /v=STSv1/);
+  for (const all of ['all', 'email security', 'ANY']) assert.equal((await email.run({ domain: 'shop.com', record_type: all })).fields.record_type, 'MX', all);
+  const other = await email.run({ domain: 'shop.com', record_type: 'DNSKEY' });
+  assert.equal(other.fields.record_type, 'MX');
+  assert.match(other.answer, /does not read DNSKEY/);
+});
+
+test('the domain is found inside a question, and the first of several is used and named', async (t) => {
+  zone(t, good);
+  assert.equal((await email.run({ domain: 'Is shop.com protected against spoofing?' })).fields.domain, 'shop.com');
+  const r = await email.run({ domain: 'shop.com, other.com', record_type: 'MX' });
+  assert.equal(r.fields.domain, 'shop.com');
+  assert.ok(r.limits!.some((l) => /other\.com/.test(l)));
+});
+
+test('a domain that answers for every DKIM name is described that way', async (t) => {
+  const every = Object.fromEntries('google selector1 selector2 default k1 k2 k3 s1 s2 mail dkim smtp fm1 zoho sig1 protonmail'.split(' ').map((s) => [`${s}._domainkey.shop.com TXT`, ['"v=DKIM1; p="']]));
+  zone(t, { ...good, ...every });
+  const r = await email.run({ domain: 'shop.com' });
+  assert.match(r.answer, /every DKIM name .*withdrawn/);
+  assert.ok(!/protonmail/.test(r.answer));
+});

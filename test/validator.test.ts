@@ -75,3 +75,20 @@ test('the status is not said twice', async (t) => {
   stubFetch(t, net());
   assert.match((await validator.run({ validator_index: '206' })).answer, /It has been active since 2020-12-01 \(status active_ongoing\)\./);
 });
+
+test('a slow performance check does not hold up the balance', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  stubFetch(t, net({ '/rewards/attestations/': 'hang' }));
+  const work = validator.run({ validator_index: '206' });
+  for (let i = 0; i < 14; i++) { await new Promise((ok) => setImmediate(ok)); t.mock.timers.tick(500); }
+  const r = await Promise.race([work, new Promise<null>((ok) => setImmediate(() => ok(null)))]);
+  assert.ok(r, 'still waiting after 7 seconds');
+  assert.equal(r.fields.effective_balance, 32_000_000_000);
+  assert.ok(!('recent_performance' in r.fields));
+});
+
+test('a question that names one validator is understood', async (t) => {
+  stubFetch(t, net());
+  assert.equal((await validator.run({ validator_index: 'What is the effective balance of validator 206?' })).fields.validator_index, 206);
+  await assert.rejects(validator.run({ validator_index: '206, 1' }), BadInput);
+});

@@ -27,7 +27,7 @@ endpoints:
             type: string
             intents:
               - '*'
-            description: MX, TXT, SPF, DKIM, DMARC, A, AAAA, CNAME, NS, SOA or CAA. MX when left out.
+            description: MX, TXT, SPF, DKIM, DMARC, BIMI, MTA-STS, A, AAAA, CNAME, NS, SOA or CAA. MX when left out.
           - name: selector
             type: string
             intents:
