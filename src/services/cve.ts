@@ -9,7 +9,9 @@ export function parseCveId(s: string): string {
 
 type Metric = { source: string; cvssData: { version: string; baseScore: number; baseSeverity?: string; vectorString?: string } };
 type Score = { score: number; version: string; severity: string; vector?: string; source: string };
-const asScore = (m: Metric): Score => ({ score: m.cvssData.baseScore, version: m.cvssData.version, severity: m.cvssData.baseSeverity ?? '', vector: m.cvssData.vectorString, source: m.source === 'nvd@nist.gov' ? 'NVD' : m.source });
+/** The NVD names some scorers by an internal id only. */
+const scorer = (s: string) => (s === 'nvd@nist.gov' ? 'NVD' : s === '134c704f-9b21-4f2e-91b3-4a467353bcc0' ? 'CISA' : /^[0-9a-f-]{36}$/i.test(s) ? 'the organisation that published the CVE' : s);
+const asScore = (m: Metric): Score => ({ score: m.cvssData.baseScore, version: m.cvssData.version, severity: m.cvssData.baseSeverity ?? '', vector: m.cvssData.vectorString, source: scorer(m.source) });
 
 /** NVD's own v3.1 score, then its v3.0 score, then a v3 score from anyone else. */
 export function pickScore(metrics: Record<string, any>): Score | null {

@@ -107,3 +107,12 @@ test('a remembered answer keeps the time it was really read, and a missing score
   t.mock.timers.setTime(Date.parse('2026-12-27T20:15:00Z'));
   assert.equal((await cve.run({ cve_id: 'CVE-2026-1111' })).fields.cvss_score, 7);
 });
+
+test('a scorer known only by an id is given a readable name', async (t) => {
+  stubFetch(t, { 'nvd.nist': nvd({ cvssMetricV31: [m('134c704f-9b21-4f2e-91b3-4a467353bcc0', 5.3, '3.1', 'MEDIUM')] }), cveawg: org() });
+  const r = await cve.run({ cve_id: 'CVE-2021-44228' });
+  assert.equal(r.fields.scored_by, 'CISA');
+  assert.match(r.answer, /scored by CISA\./);
+  assert.equal(pickScore({ cvssMetricV31: [m('0fc0942c-577d-436f-ae8e-945763c79b02', 5, '3.1')] })?.source, 'the organisation that published the CVE');
+  assert.equal(pickScore({ cvssMetricV31: [m('security@vendor.com', 5, '3.1')] })?.source, 'security@vendor.com');
+});

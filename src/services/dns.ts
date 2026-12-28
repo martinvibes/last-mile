@@ -1,15 +1,12 @@
 import { isIP } from 'node:net';
 import { domainToASCII } from 'node:url';
-import { getJson, stamped } from '../kit/fetch.ts';
-import { nowIso } from '../kit/num.ts';
-import { BadInput, SourcesDown, type Service } from '../kit/types.ts';
-
-const types: Record<string, number> = { A: 1, NS: 2, CNAME: 5, SOA: 6, PTR: 12, MX: 15, TXT: 16, AAAA: 28, SRV: 33, CAA: 257 };
+import { TYPES, resolve } from '../kit/doh.ts';
+import { BadInput, type Service } from '../kit/types.ts';
 
 export function parseType(s: string): string {
   const text = s.trim().replace(/^an?\s+(?=\S)/i, '').replace(/\bquad[\s-]?a\b/i, 'AAAA');
   const found = /\b(AAAA|CNAME|CAA|SOA|PTR|SRV|TXT|MX|NS|A)\b/i.exec(text);
-  if (!found) throw new BadInput(`"${s}" is not a supported record type. Use one of ${Object.keys(types).join(', ')}.`);
+  if (!found) throw new BadInput(`"${s}" is not a supported record type. Use one of ${Object.keys(TYPES).join(', ')}.`);
   return found[1].toUpperCase();
 }
 
@@ -30,13 +27,6 @@ export function reverseName(name: string): string {
   return `${groups.map((g) => g.padStart(4, '0')).join('').split('').reverse().join('.')}.ip6.arpa`;
 }
 
-type Answer = { Status: number; AD?: boolean; Answer?: { name: string; type: number; TTL: number; data: string }[] };
-const resolvers = [
-  { name: 'Cloudflare DNS', base: 'https://cloudflare-dns.com/dns-query' },
-  { name: 'Google Public DNS', base: 'https://dns.google/resolve' },
-];
-const tidy = (type: string, data: string) => (type === 'TXT' ? (data.match(/"((?:[^"\\]|\\.)*)"/g)?.map((p) => p.slice(1, -1).replace(/\\(.)/g, '$1')).join('') ?? data) : data);
-
 export const dns: Service = {
   id: 'dns',
   intent: 'DNS_RECORD_LOOKUP_GENERAL',
@@ -52,38 +42,23 @@ export const dns: Service = {
     const type = parseType(q.record_type);
     const asked = parseName(q.name);
     const name = type === 'PTR' ? reverseName(asked) : asked;
-    let refused = '';
-    for (const r of resolvers) {
-      const url = `${r.base}?name=${encodeURIComponent(name)}&type=${type}`;
-      let a: Answer;
-      let read_at: string;
-      try {
-        ({ value: a, read_at } = await stamped(url, 60_000, () => getJson<Answer>(url, { headers: { accept: 'application/dns-json' }, timeoutMs: 5000 })));
-      } catch (e) {
-        console.warn(`source failed: ${r.name}: ${(e as Error).message}`);
-        continue;
-      }
-      const source = { name: r.name, url, read_at };
-      if (a.Status !== 0 && a.Status !== 3) { refused = `${r.name} got error code ${a.Status}`; continue; }
-      const all = a.Answer ?? [];
-      const hits = all.filter((x) => x.type === types[type]);
-      const records = hits.map((x) => tidy(type, x.data));
-      const alias = all.find((x) => x.type === types.CNAME)?.data;
+    const { code, records, ttl, alias, validated, sources, refused } = await resolve(name, type);
+    const as_of = sources.at(-1)!.read_at;
+    if (refused) {
       return {
-        fields: { has_record: records.length > 0, name: asked, record_type: type, records, ...(hits.length ? { ttl_seconds: Math.min(...hits.map((x) => x.TTL)) } : {}), name_exists: a.Status !== 3 || alias !== undefined, dnssec_validated: a.AD === true },
-        answer: records.length
-          ? `Yes, ${asked} has ${records.length} ${type} record${records.length > 1 ? 's' : ''}: ${records.slice(0, 5).map((v) => (type === 'TXT' ? v : v.replace(/\.$/, ''))).join('; ')}${records.length > 5 ? `; and ${records.length - 5} more` : ''}.`
-          : a.Status === 3 && !alias
-            ? `No, ${asked} has no ${type} record: the name ${name === asked ? '' : `${name} `}does not exist in DNS.`
-            : `No, ${asked} has no ${type} record${alias && type !== 'CNAME' ? `. It is an alias for ${alias.replace(/\.$/, '')}, which has none either` : ', although the name exists'}.`,
-        as_of: source.read_at, sources: [source],
+        fields: { name: asked, record_type: type },
+        answer: `The ${type} records of ${asked} could not be confirmed: either the domain's name servers are failing or its DNSSEC signatures do not check out (${refused}), so this is not a yes or a no.`,
+        as_of, sources,
       };
     }
-    if (!refused) throw new SourcesDown('Neither DNS resolver could be reached just now. Try again shortly.');
     return {
-      fields: { name: asked, record_type: type },
-      answer: `The ${type} records of ${asked} could not be confirmed: either the domain's name servers are failing or its DNSSEC signatures do not check out (${refused}), so this is not a yes or a no.`,
-      as_of: nowIso(), sources: resolvers.map((r) => ({ name: r.name, url: `${r.base}?name=${encodeURIComponent(name)}&type=${type}`, read_at: nowIso() })),
+      fields: { has_record: records.length > 0, name: asked, record_type: type, records, ...(ttl === undefined ? {} : { ttl_seconds: ttl }), name_exists: code !== 3 || alias !== undefined, dnssec_validated: validated },
+      answer: records.length
+        ? `Yes, ${asked} has ${records.length} ${type} record${records.length > 1 ? 's' : ''}: ${records.slice(0, 5).map((v) => (type === 'TXT' ? v : v.replace(/\.$/, ''))).join('; ')}${records.length > 5 ? `; and ${records.length - 5} more` : ''}.`
+        : code === 3 && !alias
+          ? `No, ${asked} has no ${type} record: the name ${name === asked ? '' : `${name} `}does not exist in DNS.`
+          : `No, ${asked} has no ${type} record${alias && type !== 'CNAME' ? `. It is an alias for ${alias.replace(/\.$/, '')}, which has none either` : ', although the name exists'}.`,
+      as_of, sources,
     };
   },
 };
