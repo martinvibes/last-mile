@@ -1,7 +1,7 @@
 {
  "service": "purchase-order",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-28T07:46:17.157Z",
+ "tested_at": "2026-12-28T08:57:55.518Z",
  "compared_with": "the US government's separate procurement feed (FPDS), and answers fixed by hand",
  "rule": "same verdict; for US orders, FPDS names the same vendor and the same total committed",
  "right": 20,
@@ -9,8 +9,8 @@
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 938,
- "slowest_ms": 6005,
+ "median_ms": 989,
+ "slowest_ms": 6310,
  "answers": [
   {
    "question": {
@@ -21,7 +21,7 @@
    "got": true,
    "expected": "true, FPDS: DUTCH VALLEY SUPPLY CO., 0.00 USD",
    "pass": true,
-   "ms": 1970,
+   "ms": 877,
    "answer": "Yes, order SPE4A624P1234 is verified. USAspending.gov, the US federal spending record, records a purchase order placed with DUTCH VALLEY SUPPLY CO. by the Defense Logistics Agency on 2023-10-13 for 0.00 USD. Zero means that no money is committed to it now, even if it was when the order was placed."
   },
   {
@@ -33,7 +33,7 @@
    "got": true,
    "expected": "true, FPDS: CHICAGO AMERICAN MANUFACTURING LLC, 330013.93 USD",
    "pass": true,
-   "ms": 1904,
+   "ms": 5286,
    "answer": "Yes, order W912DY24F0042 is verified. USAspending.gov, the US federal spending record, records a delivery order placed with CHICAGO AMERICAN MANUFACTURING LLC by the Department of the Army on 2024-02-14 for 330,013.93 USD."
   },
   {
@@ -45,7 +45,7 @@
    "got": true,
    "expected": "true, FPDS: SHANE ELLISON, 81000.00 USD",
    "pass": true,
-   "ms": 1897,
+   "ms": 1073,
    "answer": "Yes, order 1202RZ25K5225 is verified. USAspending.gov, the US federal spending record, records a purchase order placed with SHANE ELLISON by the Forest Service on 2025-03-03 for 81,000.00 USD."
   },
   {
@@ -57,7 +57,7 @@
    "got": true,
    "expected": "true, FPDS: CROMAN CORP, 96085.45 USD",
    "pass": true,
-   "ms": 3917,
+   "ms": 1127,
    "answer": "Yes, order 1202SA25M0385 is verified. USAspending.gov, the US federal spending record, records a delivery order placed with CROMAN CORP by the Forest Service on 2025-03-03 for 96,085.45 USD."
   },
   {
@@ -69,7 +69,7 @@
    "got": true,
    "expected": "true, FPDS: CREST CRAFT COMPANY, 13903.15 USD",
    "pass": true,
-   "ms": 2172,
+   "ms": 2919,
    "answer": "Yes, order 05GA0A25K0042 is verified. USAspending.gov, the US federal spending record, records a bpa call placed with CREST CRAFT CO by the GAO, Except Comptroller General on 2025-03-03 for 13,903.15 USD."
   },
   {
@@ -81,7 +81,7 @@
    "got": true,
    "expected": "true, FPDS: EMCOR GOVERNMENT SERVICES, INC., 71367.56 USD",
    "pass": true,
-   "ms": 6005,
+   "ms": 875,
    "answer": "Yes, order 05GA0A25K0046 is verified. USAspending.gov, the US federal spending record, records a bpa call placed with EMCOR GOVERNMENT SERVICES, INC by the GAO, Except Comptroller General on 2025-03-03 for 71,367.56 USD."
   },
   {
@@ -93,7 +93,7 @@
    "got": true,
    "expected": "true, FPDS: NEPTUNE AVIATION SERVICES, INC,, 1577.92 USD",
    "pass": true,
-   "ms": 436,
+   "ms": 2057,
    "answer": "Yes, order 1202SA25K9541 is verified. USAspending.gov, the US federal spending record, records a delivery order placed with NEPTUNE AVIATION SERVICES, INC. by the Forest Service on 2025-03-03 for 1,577.92 USD."
   },
   {
@@ -105,7 +105,7 @@
    "got": true,
    "expected": "true, FPDS: COASTAL HELICOPTERS, INC., 4477.50 USD",
    "pass": true,
-   "ms": 440,
+   "ms": 1440,
    "answer": "Yes, order 1202SA25M0384 is verified. USAspending.gov, the US federal spending record, records a delivery order placed with COASTAL HELICOPTERS, INC. by the Forest Service on 2025-03-03 for 4,477.50 USD."
   },
   {
@@ -117,7 +117,7 @@
    "got": false,
    "expected": "false, FPDS: CHICAGO AMERICAN MANUFACTURING LLC, 330013.93 USD",
    "pass": true,
-   "ms": 666,
+   "ms": 6310,
    "answer": "No, order W912DY24F0042 exists but could not be verified as described. USAspending.gov, the US federal spending record, records a delivery order placed with CHICAGO AMERICAN MANUFACTURING LLC by the Department of the Army on 2024-02-14 for 330,013.93 USD. It does not match: it was placed with CHICAGO AMERICAN MANUFACTURING LLC, not Lockheed Martin."
   },
   {
@@ -130,7 +130,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 439,
+   "ms": 864,
    "answer": "No, order 1202SA25M0385 exists but could not be verified as described. USAspending.gov, the US federal spending record, records a delivery order placed with CROMAN CORP by the Forest Service on 2025-03-03 for 96,085.45 USD. It does not match: the amount on record is 96,085.45 USD, not the $12,000.00 expected."
   },
   {
@@ -142,7 +142,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 454,
+   "ms": 379,
    "answer": "No, W912DY99F0042 is not on record in USAspending.gov, the US federal spending record, so an order with Acme is not verified. USAspending.gov lists US federal awards since October 2007, and defence orders appear up to 90 days late."
   },
   {
@@ -154,7 +154,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 1246,
+   "ms": 1044,
    "answer": "Yes, order CN4100000 is verified. AusTender, the Australian Government contract register, records a contract placed with BLUE ENVIRONMENT PTY LTD by the Department of Climate Change, Energy, the Environment and Water on 2024-09-27 for 55,621.50 AUD."
   },
   {
@@ -166,7 +166,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 983,
+   "ms": 1015,
    "answer": "Yes, order CN4129102 is verified. AusTender, the Australian Government contract register, records a contract placed with Allen and Clarke Consulting Pty Ltd by the Department of Social Services on 2025-03-03 for 167,818.00 AUD."
   },
   {
@@ -178,7 +178,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 988,
+   "ms": 717,
    "answer": "No, order CN4100000 exists but could not be verified as described. AusTender, the Australian Government contract register, records a contract placed with BLUE ENVIRONMENT PTY LTD by the Department of Climate Change, Energy, the Environment and Water on 2024-09-27 for 55,621.50 AUD. It does not match: it was placed with BLUE ENVIRONMENT PTY LTD, not Deloitte."
   },
   {
@@ -190,7 +190,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 938,
+   "ms": 989,
    "answer": "No, CN9999999 is not on record in AusTender, the Australian Government contract register, so an order with Acme is not verified. AusTender lists published Australian Government contracts. Small ones are not published."
   },
   {
@@ -205,7 +205,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 272,
+   "ms": 261,
    "answer": "Yes, order PO-2231 matches the record sent: placed with Acme Corp for 42,000.00 USD, status approved. It is within the limit of 50,000.00."
   },
   {
@@ -218,7 +218,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 293,
+   "ms": 283,
    "answer": "No, order PO-2231 is not verified against the record sent. It does not match: the record names Apex Ltd, not Acme."
   },
   {
@@ -231,7 +231,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 259,
+   "ms": 274,
    "answer": "No, order PO-7 is not verified against the record sent. It does not match: the order is cancelled."
   },
   {
@@ -244,7 +244,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 294,
+   "ms": 285,
    "answer": "Yes, order PO-2231 matches the record sent: placed with Acme for $6,000.00, status approved."
   },
   {
@@ -257,7 +257,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 269,
+   "ms": 339,
    "answer": "No, order PO-2231 is not verified against the record sent. It does not match: the amount on record is $40,000.00, not the $42,000.00 expected."
   }
  ],

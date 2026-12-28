@@ -18,7 +18,7 @@ export type Certificate = {
 export function readCertificate(address: string, port: number, name: string): Promise<Certificate> {
   return new Promise((ok, fail) => {
     // An untrusted certificate must be read too, so the check result is reported instead of closing the connection.
-    const s = connect({ host: address, port, servername: isIP(name) ? '' : name, rejectUnauthorized: false, timeout: 4000 });
+    const s = connect({ host: address, port, servername: isIP(name) ? '' : name, rejectUnauthorized: false, timeout: 12_000 });
     s.once('error', fail);
     s.once('timeout', () => s.destroy(Object.assign(new Error('timed out'), { code: 'ETIMEDOUT' })));
     s.once('close', () => fail(Object.assign(new Error('connection closed'), { code: 'ECONNRESET' })));
@@ -74,6 +74,25 @@ const reasons: Record<string, string> = {
 };
 export const explain = (code: string): string => reasons[code] ?? `the check failed with ${code}`;
 
+/** Up to three connections: the next one starts when the last one failed, or beside it when it is slow. The first answer counts. */
+function patiently<T>(open: (i: number) => Promise<T>, pauseMs: number, besideMs: number, giveUpMs: number): Promise<T> {
+  return new Promise((ok, fail) => {
+    let started = 0, failed = 0, over = false;
+    const end = (say: () => void) => { if (over) return; over = true; clearTimeout(limit); say(); };
+    const limit = setTimeout(() => end(() => fail(Object.assign(new Error('timed out'), { code: 'ETIMEDOUT' }))), giveUpMs);
+    const start = () => {
+      if (over || started === 3) return;
+      const beside = setTimeout(start, besideMs);
+      open(started++).then((v) => { clearTimeout(beside); end(() => ok(v)); }, (e) => {
+        clearTimeout(beside);
+        console.warn(`certificate connection failed: ${e.code ?? e.message}`);
+        if (++failed === 3) end(() => fail(e)); else setTimeout(start, pauseMs);
+      });
+    };
+    start();
+  });
+}
+
 let made = 0;
 const LIMIT = 'Checks the chain against the Mozilla list of authorities, the name and the dates.';
 const NOT_CHECKED = 'Whether the issuer has revoked it could not be checked.';
@@ -94,7 +113,7 @@ export async function addressesOf(host: string, find = system): Promise<string[]
   }
 }
 
-export const makeSsl = (find: (host: string) => Promise<string[]>, read: typeof readCertificate, revocation: typeof lookUpRevocation, pauseMs = 300, giveUpMs = 4000): Service => {
+export const makeSsl = (find: (host: string) => Promise<string[]>, read: typeof readCertificate, revocation: typeof lookUpRevocation, pauseMs = 300, giveUpMs = 12_000, besideMs = 2500): Service => {
  const recent = `certificate check ${++made}`;
  return {
   id: 'ssl',
@@ -126,40 +145,34 @@ export const makeSsl = (find: (host: string) => Promise<string[]>, read: typeof 
     }
     if (!addresses.length || !addresses.every(isPublicAddress)) throw new BadInput(`${host} does not point to a public address, so it was not contacted.`);
 
-    let failure = '';
     let tries = 0;
-    const start = Date.now();
-    for (let i = 0; i < 3 && (!i || Date.now() - start < giveUpMs); i++) {
-      if (i) await wait(pauseMs);
-      tries++;
-      try {
-        const c = await read(addresses[i % addresses.length], port, host);
-        let status = 'not checked';
-        let revoked: string | null = null;
-        if (c.trusted && c.lists.length) {
-          try {
-            revoked = await revocation(c.lists[0], c.serial);
-            status = revoked ? 'revoked' : 'not revoked';
-          } catch (e) { console.warn(`source failed: revocation list: ${(e as Error).message}`); }
-        }
-        const valid = c.trusted && !revoked;
-        const days = Math.floor((Date.parse(c.valid_to) - Date.now()) / 86_400_000);
-        const until = c.valid_to.slice(0, 10);
-        return {
-          fields: { certificate_valid: valid, host, port, ...(valid ? {} : { problem: revoked ? 'CERT_REVOKED' : c.error }), revocation: status, ...(revoked ? { revoked_on: revoked } : {}), issuer: c.issuer, subject: c.subject, valid_from: c.valid_from, valid_to: c.valid_to, days_left: days, names: c.names.slice(0, 20), protocol: c.protocol, sha256_fingerprint: c.fingerprint },
-          answer: valid
-            ? `Yes, the certificate for ${host} is valid. It was issued by ${c.issuer} and runs until ${until}, ${days} days from now.`
-            : `No, the certificate for ${host} is not valid: ${revoked ? `its issuer, ${c.issuer}, revoked it on ${revoked}` : explain(c.error ?? 'an unknown error')}. ${days < 0 ? `It ended on ${until}.` : `Its dates run until ${until}.`}`,
-          as_of,
-          sources: status === 'not checked' ? sources : [...sources, { name: 'Revocation list from the issuer', url: c.lists[0], read_at: nowIso() }],
-          limits: c.trusted && status === 'not checked' ? [LIMIT, NOT_CHECKED] : [LIMIT],
-        };
-      } catch (e) {
-        failure = (e as NodeJS.ErrnoException).code ?? (e as Error).message;
-        console.warn(`certificate attempt ${i + 1} failed: ${failure}`);
-      }
+    let c: Certificate;
+    try {
+      c = await patiently((i) => { tries = i + 1; return read(addresses[i % addresses.length], port, host); }, pauseMs, besideMs, giveUpMs);
+    } catch (e) {
+      const failure = (e as NodeJS.ErrnoException).code ?? (e as Error).message;
+      return { fields: { host, port }, answer: `The certificate for ${host} could not be confirmed: ${tries} connection${tries > 1 ? 's' : ''} to port ${port} failed (${failure}), so this is not a verdict either way.`, as_of, sources, limits: [LIMIT] };
     }
-    return { fields: { host, port }, answer: `The certificate for ${host} could not be confirmed: ${tries} connection${tries > 1 ? 's' : ''} to port ${port} failed (${failure}), so this is not a verdict either way.`, as_of, sources, limits: [LIMIT] };
+    let status = 'not checked';
+    let revoked: string | null = null;
+    if (c.trusted && c.lists.length) {
+      try {
+        revoked = await revocation(c.lists[0], c.serial);
+        status = revoked ? 'revoked' : 'not revoked';
+      } catch (e) { console.warn(`source failed: revocation list: ${(e as Error).message}`); }
+    }
+    const valid = c.trusted && !revoked;
+    const days = Math.floor((Date.parse(c.valid_to) - Date.now()) / 86_400_000);
+    const until = c.valid_to.slice(0, 10);
+    return {
+      fields: { certificate_valid: valid, host, port, ...(valid ? {} : { problem: revoked ? 'CERT_REVOKED' : c.error }), revocation: status, ...(revoked ? { revoked_on: revoked } : {}), issuer: c.issuer, subject: c.subject, valid_from: c.valid_from, valid_to: c.valid_to, days_left: days, names: c.names.slice(0, 20), protocol: c.protocol, sha256_fingerprint: c.fingerprint },
+      answer: valid
+        ? `Yes, the certificate for ${host} is valid. It was issued by ${c.issuer} and runs until ${until}, ${days} days from now.`
+        : `No, the certificate for ${host} is not valid: ${revoked ? `its issuer, ${c.issuer}, revoked it on ${revoked}` : explain(c.error ?? 'an unknown error')}. ${days < 0 ? `It ended on ${until}.` : `Its dates run until ${until}.`}`,
+      as_of,
+      sources: status === 'not checked' ? sources : [...sources, { name: 'Revocation list from the issuer', url: c.lists[0], read_at: nowIso() }],
+      limits: c.trusted && status === 'not checked' ? [LIMIT, NOT_CHECKED] : [LIMIT],
+    };
  }
 };
 

@@ -1,7 +1,7 @@
 {
  "service": "sanctions",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-28T00:27:27.050Z",
+ "tested_at": "2026-12-28T08:57:30.584Z",
  "compared_with": "answers fixed by hand, and OFAC's own live search page for each US match",
  "rule": "same verdict, and OFAC's page for our reference number shows the name asked for",
  "right": 20,
@@ -9,8 +9,8 @@
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 274,
- "slowest_ms": 2957,
+ "median_ms": 363,
+ "slowest_ms": 2929,
  "answers": [
   {
    "question": {
@@ -20,7 +20,7 @@
    "got": true,
    "expected": "true, with \"vladimir\" on OFAC's page 35096",
    "pass": true,
-   "ms": 2756,
+   "ms": 2898,
    "answer": "Possible match: \"Vladimir Putin\" closely matches Vladimir PUTIN (score 1) on the US, UK, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
   },
   {
@@ -31,7 +31,7 @@
    "got": true,
    "expected": "true, with \"sechin\" on OFAC's page 16692",
    "pass": true,
-   "ms": 2858,
+   "ms": 2929,
    "answer": "Possible match: \"Igor Sechin\" closely matches Igor SECHIN (score 1) on the US, UK, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
   },
   {
@@ -42,7 +42,7 @@
    "got": true,
    "expected": "true, with \"joseph\" on OFAC's page 11018",
    "pass": true,
-   "ms": 2223,
+   "ms": 2747,
    "answer": "Possible match: \"Joseph Kony\" closely matches Joseph KONY (score 1) on the US, UK, EU, UN sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
   },
   {
@@ -53,8 +53,8 @@
    "got": true,
    "expected": "true, with \"sberbank\" on OFAC's page 18715",
    "pass": true,
-   "ms": 2957,
-   "answer": "Possible match: \"Sberbank\" closely matches Sberbank (score 1) on the US, US non-SDN, UK, EU sanctions lists. UK sanctions list: Asset freeze, Trust Services Sanctions, Director Disqualification Sanction, Prohibition on Correspondent banking relationships and processing payments, Prohibition on Correspondent banking relationships and processing payments. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
+   "ms": 2877,
+   "answer": "Possible match: \"Sberbank\" closely matches Sberbank (score 1) on the US, US non-SDN, UK, EU sanctions lists. UK sanctions list: Asset freeze, Trust Services Sanctions, Director Disqualification Sanction, Prohibition on Correspondent banking relationships and processing payments, Prohibition on Correspondent banking relationships and processing payments. 9 other listed names are also close, such as LIMITED LIABILITY COMPANY SBERBANK CAPITAL (US). A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
   },
   {
    "question": {
@@ -64,8 +64,8 @@
    "got": true,
    "expected": "true, with \"rosneft\" on OFAC's page 17022",
    "pass": true,
-   "ms": 2770,
-   "answer": "Possible match: \"Rosneft\" closely matches ROSNEFT (score 1) on the US, US non-SDN, UK sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
+   "ms": 2692,
+   "answer": "Possible match: \"Rosneft\" closely matches ROSNEFT (score 1) on the US, US non-SDN, UK sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. 4 other listed names are also close, such as ROSNEFT TRADING S.A. (US). A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
   },
   {
    "question": {
@@ -75,7 +75,7 @@
    "got": true,
    "expected": "true, with \"akhmadovitch\" on OFAC's page 23343",
    "pass": true,
-   "ms": 297,
+   "ms": 295,
    "answer": "Possible match: \"Ramzan Kadyrov\" closely matches Ramzan Akhmadovitch KADYROV (score 0.907) on the US, UK, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
   },
   {
@@ -86,7 +86,7 @@
    "got": true,
    "expected": "true, with \"jong\" on OFAC's page 20157",
    "pass": true,
-   "ms": 266,
+   "ms": 1290,
    "answer": "Possible match: \"Kim Jong Un\" closely matches Jong Un KIM (score 1) on the US sanctions list. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
   },
   {
@@ -97,8 +97,8 @@
    "got": true,
    "expected": "true, with \"melli\" on OFAC's page 25578",
    "pass": true,
-   "ms": 258,
-   "answer": "Possible match: \"Bank Melli Iran\" closely matches BANK MELLI IRAN (score 1) on the US, UK, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
+   "ms": 1287,
+   "answer": "Possible match: \"Bank Melli Iran\" closely matches BANK MELLI IRAN (score 1) on the US, UK, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. 2 other listed names are also close, such as BANK MELLI IRAN INVESTMENT COMPANY (US). A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
   },
   {
    "question": {
@@ -108,7 +108,7 @@
    "got": true,
    "expected": "true, with \"lazarus\" on OFAC's page 27307",
    "pass": true,
-   "ms": 263,
+   "ms": 1528,
    "answer": "Possible match: \"Lazarus Group\" closely matches LAZARUS GROUP (score 1) on the US sanctions list. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
   },
   {
@@ -119,7 +119,7 @@
    "got": true,
    "expected": "true, with \"garantex\" on OFAC's page 36025",
    "pass": true,
-   "ms": 274,
+   "ms": 304,
    "answer": "Possible match: \"Garantex\" closely matches GARANTEX (score 1) on the US, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
   },
   {
@@ -130,7 +130,7 @@
    "got": true,
    "expected": "true, with \"mahan\" on OFAC's page 12927",
    "pass": true,
-   "ms": 244,
+   "ms": 338,
    "answer": "Possible match: \"Mahan Air\" closely matches MAHAN AIR (score 1) on the US, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
   },
   {
@@ -141,7 +141,7 @@
    "got": true,
    "expected": "true, with \"vladimir\" on OFAC's page 35096",
    "pass": true,
-   "ms": 273,
+   "ms": 1352,
    "answer": "Possible match: \"Vladmir Putin\" closely matches Vladimir PUTIN (score 0.942) on the US, UK, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
   },
   {
@@ -152,7 +152,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 285,
+   "ms": 288,
    "answer": "No match: \"Siemens AG\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -163,8 +163,8 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 264,
-   "answer": "No match: \"Apple Inc\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
+   "ms": 363,
+   "answer": "No match: \"Apple Inc\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27). The nearest listed name is ORIENTAL APPLE COMPANY PTE LTD (US, a company or group), which is not close enough to count."
   },
   {
    "question": {
@@ -174,7 +174,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 254,
+   "ms": 334,
    "answer": "No match: \"Marie Curie\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -185,7 +185,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 263,
+   "ms": 338,
    "answer": "No match: \"Toyota Motor Corporation\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -196,7 +196,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 1357,
+   "ms": 287,
    "answer": "No match: \"Dangote Cement\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -207,7 +207,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 256,
+   "ms": 307,
    "answer": "No match: \"Greta Thunberg\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -218,7 +218,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 271,
+   "ms": 312,
    "answer": "No match: \"Unilever PLC\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -229,7 +229,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 279,
+   "ms": 340,
    "answer": "No match: \"Bank of America\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   }
  ],

@@ -1,7 +1,7 @@
 {
  "service": "vuln-triage",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-28T07:46:09.615Z",
+ "tested_at": "2026-12-28T08:57:47.504Z",
  "compared_with": "Shodan CVEDB",
  "rule": "same v3 score and same answer on the CISA known-exploited list",
  "right": 18,
@@ -9,8 +9,8 @@
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 444,
- "slowest_ms": 1989,
+ "median_ms": 377,
+ "slowest_ms": 992,
  "answers": [
   {
    "question": {
@@ -20,7 +20,7 @@
    "got": 10,
    "expected": "10, known exploited: true",
    "pass": true,
-   "ms": 1989,
+   "ms": 992,
    "answer": "The CVSS v3.1 base score of CVE-2021-44228 is 10 (critical), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2021-12-10 with a fix due by 2021-12-24, and ransomware groups have used it. EPSS puts the chance of attack in the next 30 days at over 99.9%. Priority: patch now. Apache Log4j2 2.0-beta9 through 2.15.0 (excluding security releases 2.12.2, 2.12.3, and 2.3.1) JNDI features used in configuration, log messages, and parameters do not protect against attacker controlled LDAP and other JNDI related endpoints. An attacker who…"
   },
   {
@@ -31,7 +31,7 @@
    "got": 5.3,
    "expected": "5.3, known exploited: true",
    "pass": true,
-   "ms": 1929,
+   "ms": 755,
    "answer": "The CVSS v3.1 base score of CVE-2026-154269 is 5.3 (medium), scored by CISA. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2026-12-17 with a fix due by 2026-12-20. EPSS puts the chance of attack in the next 30 days at 24%. Priority: patch now. Incorrect Authorization vulnerability in Drupal Drupal core allows Forceful Browsing. This issue affects Drupal core versions: from 0.0.0 to 10.6.24, from 11.0.0 to 11.4.15, from 11.5.0 to 11.5.1, from 12.0.0 to 12.0.1."
   },
   {
@@ -42,7 +42,7 @@
    "got": 8.8,
    "expected": "8.8, known exploited: true",
    "pass": true,
-   "ms": 1956,
+   "ms": 859,
    "answer": "The CVSS v3.1 base score of CVE-2023-4863 is 8.8 (high), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2023-09-13 with a fix due by 2023-10-04. EPSS puts the chance of attack in the next 30 days at over 99.9%. Priority: patch now. Heap buffer overflow in libwebp in Google Chrome prior to 116.0.5845.187 and libwebp 1.3.2 allowed a remote attacker to perform an out of bounds memory write via a crafted HTML page. (Chromium security severity: Critical)"
   },
   {
@@ -53,7 +53,7 @@
    "got": 7.5,
    "expected": "7.5, known exploited: true",
    "pass": true,
-   "ms": 1894,
+   "ms": 827,
    "answer": "The CVSS v3.1 base score of CVE-2014-0160 is 7.5 (high), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2022-05-04 with a fix due by 2022-05-25. EPSS puts the chance of attack in the next 30 days at over 99.9%. Priority: patch now. The (1) TLS and (2) DTLS implementations in OpenSSL 1.0.1 before 1.0.1g do not properly handle Heartbeat Extension packets, which allows remote attackers to obtain sensitive information from process memory via crafted packets that trigger a buffer over-read,…"
   },
   {
@@ -64,7 +64,7 @@
    "got": 8.8,
    "expected": "8.8, known exploited: true",
    "pass": true,
-   "ms": 1084,
+   "ms": 940,
    "answer": "The CVSS v3.1 base score of CVE-2017-0144 is 8.8 (high), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2022-02-10 with a fix due by 2022-08-10, and ransomware groups have used it. EPSS puts the chance of attack in the next 30 days at 99.3%. Priority: patch now. The SMBv1 server in Microsoft Windows Vista SP2; Windows Server 2008 SP2 and R2 SP1; Windows 7 SP1; Windows 8.1; Windows Server 2012 Gold and R2; Windows RT 8.1; and Windows 10 Gold, 1511, and 1607; and Windows Server 2016 allows remote attackers to execute…"
   },
   {
@@ -75,7 +75,7 @@
    "got": 10,
    "expected": "10, known exploited: false",
    "pass": true,
-   "ms": 444,
+   "ms": 347,
    "answer": "The CVSS v3.1 base score of CVE-2024-3094 is 10 (critical), scored by NVD. It is not in CISA's Known Exploited Vulnerabilities catalogue (list of 2026-12-23). EPSS puts the chance of attack in the next 30 days at 90.9%. Priority: patch now. Malicious code was discovered in the upstream tarballs of xz, starting with version 5.6.0. Through a series of complex obfuscations, the liblzma build process extracts a prebuilt object file from a disguised test file existing in the source code, which is…"
   },
   {
@@ -86,7 +86,7 @@
    "got": 9.8,
    "expected": "9.8, known exploited: true",
    "pass": true,
-   "ms": 463,
+   "ms": 377,
    "answer": "The CVSS v3.1 base score of CVE-2023-34362 is 9.8 (critical), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2023-06-02 with a fix due by 2023-06-23, and ransomware groups have used it. EPSS puts the chance of attack in the next 30 days at over 99.9%. Priority: patch now. In Progress MOVEit Transfer before 2021.0.6 (13.0.6), 2021.1.4 (13.1.4), 2022.0.4 (14.0.4), 2022.1.5 (14.1.5), and 2023.0.1 (15.0.1), a SQL injection vulnerability has been found in the MOVEit Transfer web application that could allow an unauthenticated…"
   },
   {
@@ -97,7 +97,7 @@
    "got": 9.8,
    "expected": "9.8, known exploited: true",
    "pass": true,
-   "ms": 444,
+   "ms": 322,
    "answer": "The CVSS v3.1 base score of CVE-2019-0708 is 9.8 (critical), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2021-11-03 with a fix due by 2022-05-03, and ransomware groups have used it. EPSS puts the chance of attack in the next 30 days at over 99.9%. Priority: patch now. A remote code execution vulnerability exists in Remote Desktop Services formerly known as Terminal Services when an unauthenticated attacker connects to the target system using RDP and sends specially crafted requests, aka 'Remote Desktop Services Remote Code…"
   },
   {
@@ -108,7 +108,7 @@
    "got": 9.8,
    "expected": "9.8, known exploited: true",
    "pass": true,
-   "ms": 468,
+   "ms": 337,
    "answer": "The CVSS v3.1 base score of CVE-2022-22965 is 9.8 (critical), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2022-04-04 with a fix due by 2022-04-25. EPSS puts the chance of attack in the next 30 days at 99.6%. Priority: patch now. A Spring MVC or Spring WebFlux application running on JDK 9+ may be vulnerable to remote code execution (RCE) via data binding. The specific exploit requires the application to run on Tomcat as a WAR deployment. If the application is deployed as a Spring Boot…"
   },
   {
@@ -119,7 +119,7 @@
    "got": 10,
    "expected": "5.5, known exploited: true",
    "pass": false,
-   "ms": 373,
+   "ms": 350,
    "answer": "The CVSS v3.1 base score of CVE-2020-1472 is 10 (critical), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2021-11-03 with a fix due by 2022-05-03, and ransomware groups have used it. EPSS puts the chance of attack in the next 30 days at 99.4%. Priority: patch now. An elevation of privilege vulnerability exists when an attacker establishes a vulnerable Netlogon secure channel connection to a domain controller, using the Netlogon Remote Protocol (MS-NRPC). An attacker who successfully exploited the vulnerability could…"
   },
   {
@@ -130,7 +130,7 @@
    "got": 8.8,
    "expected": "8.8, known exploited: true",
    "pass": true,
-   "ms": 367,
+   "ms": 267,
    "answer": "The CVSS v3.1 base score of CVE-2021-34527 is 8.8 (high), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2021-11-03 with a fix due by 2022-05-03, and ransomware groups have used it. EPSS puts the chance of attack in the next 30 days at 99.8%. Priority: patch now. A remote code execution vulnerability exists when the Windows Print Spooler service improperly performs privileged file operations. An attacker who successfully exploited this vulnerability could run arbitrary code with SYSTEM privileges. An attacker could…"
   },
   {
@@ -141,7 +141,7 @@
    "got": 9.8,
    "expected": "9.8, known exploited: true",
    "pass": true,
-   "ms": 357,
+   "ms": 346,
    "answer": "The CVSS v3.1 base score of CVE-2023-23397 is 9.8 (critical), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2023-03-14 with a fix due by 2023-04-04. EPSS puts the chance of attack in the next 30 days at 98.5%. Priority: patch now. Microsoft Outlook Elevation of Privilege Vulnerability"
   },
   {
@@ -152,7 +152,7 @@
    "got": 9.8,
    "expected": "9.8, known exploited: true",
    "pass": true,
-   "ms": 323,
+   "ms": 386,
    "answer": "The CVSS v3.1 base score of CVE-2024-21762 is 9.8 (critical), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2024-02-09 with a fix due by 2024-02-16, and ransomware groups have used it. EPSS puts the chance of attack in the next 30 days at 85.7%. Priority: patch now. A out-of-bounds write vulnerability in Fortinet FortiOS 7.4.0 through 7.4.2, FortiOS 7.2.0 through 7.2.6, FortiOS 7.0.0 through 7.0.13, FortiOS 6.4.0 through 6.4.14, FortiOS 6.2.0 through 6.2.15, FortiOS 6.0 all versions, FortiProxy 7.4.0 through 7.4.2,…"
   },
   {
@@ -163,7 +163,7 @@
    "got": 9.8,
    "expected": "9.1, known exploited: true",
    "pass": false,
-   "ms": 379,
+   "ms": 284,
    "answer": "The CVSS v3.1 base score of CVE-2018-13379 is 9.8 (critical), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2021-11-03 with a fix due by 2022-05-03, and ransomware groups have used it. EPSS puts the chance of attack in the next 30 days at over 99.9%. Priority: patch now. An Improper Limitation of a Pathname to a Restricted Directory (\"Path Traversal\") in Fortinet FortiOS 6.0.0 to 6.0.4, 5.6.3 to 5.6.7 and 5.4.6 to 5.4.12 and FortiProxy 2.0.0, 1.2.0 to 1.2.8, 1.1.0 to 1.1.6, 1.0.0 to 1.0.7 under SSL VPN web portal allows an…"
   },
   {
@@ -174,7 +174,7 @@
    "got": 9.8,
    "expected": "9.8, known exploited: false",
    "pass": true,
-   "ms": 389,
+   "ms": 351,
    "answer": "The CVSS v3.1 base score of CVE-2023-38545 is 9.8 (critical), scored by NVD. It is not in CISA's Known Exploited Vulnerabilities catalogue (list of 2026-12-23). EPSS puts the chance of attack in the next 30 days at 78.3%. Priority: patch now. This flaw makes curl overflow a heap based buffer in the SOCKS5 proxy handshake. When curl is asked to pass along the host name to the SOCKS5 proxy to allow that to resolve the address instead of it getting done by curl itself, the maximum length that host…"
   },
   {
@@ -185,7 +185,7 @@
    "got": 7.8,
    "expected": "7.8, known exploited: true",
    "pass": true,
-   "ms": 470,
+   "ms": 406,
    "answer": "The CVSS v3.1 base score of CVE-2022-0847 is 7.8 (high), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2022-04-25 with a fix due by 2022-05-16. EPSS puts the chance of attack in the next 30 days at 92.5%. Priority: patch now. A flaw was found in the way the \"flags\" member of the new pipe buffer structure was lacking proper initialization in copy_page_to_iter_pipe and push_pipe functions in the Linux kernel and could thus contain stale values. An unprivileged local user could use…"
   },
   {
@@ -196,7 +196,7 @@
    "got": 7,
    "expected": "7, known exploited: true",
    "pass": true,
-   "ms": 395,
+   "ms": 354,
    "answer": "The CVSS v3.1 base score of CVE-2016-5195 is 7 (high), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2022-03-03 with a fix due by 2022-03-24. EPSS puts the chance of attack in the next 30 days at 85.5%. Priority: patch now. Race condition in mm/gup.c in the Linux kernel 2.x through 4.x before 4.8.3 allows local users to gain privileges by leveraging incorrect handling of a copy-on-write (COW) feature to write to a read-only memory mapping, as exploited in the wild in October…"
   },
   {
@@ -207,7 +207,7 @@
    "got": 8.1,
    "expected": "8.1, known exploited: false",
    "pass": true,
-   "ms": 329,
+   "ms": 408,
    "answer": "The CVSS v3.1 base score of CVE-2024-6387 is 8.1 (high), scored by NVD. It is not in CISA's Known Exploited Vulnerabilities catalogue (list of 2026-12-23). EPSS puts the chance of attack in the next 30 days at 99.5%. Priority: patch now. A security regression (CVE-2006-5051) was discovered in OpenSSH's server (sshd). There is a race condition which can lead sshd to handle some signals in an unsafe manner. An unauthenticated, remote attacker may be able to trigger it by failing to authenticate…"
   },
   {
@@ -218,7 +218,7 @@
    "got": 7.5,
    "expected": "7.5, known exploited: true",
    "pass": true,
-   "ms": 425,
+   "ms": 474,
    "answer": "The CVSS v3.1 base score of CVE-2023-44487 is 7.5 (high), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2023-10-10 with a fix due by 2023-10-31. EPSS puts the chance of attack in the next 30 days at over 99.9%. Priority: patch now. The HTTP/2 protocol allows a denial of service (server resource consumption) because request cancellation can reset many streams quickly, as exploited in the wild in August through October 2023."
   },
   {
@@ -229,7 +229,7 @@
    "got": 7.8,
    "expected": "7.8, known exploited: true",
    "pass": true,
-   "ms": 322,
+   "ms": 345,
    "answer": "The CVSS v3.1 base score of CVE-2021-3156 is 7.8 (high), scored by NVD. It is in CISA's Known Exploited Vulnerabilities catalogue, added 2022-04-06 with a fix due by 2022-04-27. EPSS puts the chance of attack in the next 30 days at over 99.9%. Priority: patch now. Sudo before 1.9.5p2 contains an off-by-one error that can result in a heap-based buffer overflow, which allows privilege escalation to root via \"sudoedit -s\" and a command-line argument that ends with a single backslash character."
   }
  ],

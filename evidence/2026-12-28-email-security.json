@@ -1,16 +1,16 @@
 {
  "service": "email-security",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-28T07:46:26.509Z",
+ "tested_at": "2026-12-28T08:57:55.805Z",
  "compared_with": "Quad9 through dig",
  "rule": "same answer code, and the same DMARC policy where we found one",
- "right": 19,
+ "right": 20,
  "of": 20,
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 433,
- "slowest_ms": 2045,
+ "median_ms": 499,
+ "slowest_ms": 8285,
  "answers": [
   {
    "question": {
@@ -21,7 +21,7 @@
    "got": true,
    "expected": "NOERROR, p=reject",
    "pass": true,
-   "ms": 2010,
+   "ms": 809,
    "answer": "The MX lookup for google.com succeeded (NOERROR): 1 record, 10 smtp.google.com. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF ends in ~all; no DKIM key found under the usual names."
   },
   {
@@ -33,7 +33,7 @@
    "got": true,
    "expected": "NOERROR, p=reject",
    "pass": true,
-   "ms": 2045,
+   "ms": 820,
    "answer": "The TXT lookup for _dmarc.woolworths.com.au succeeded (NOERROR): 1 record, v=DMARC1; p=reject; fo=1; rua=mailto:dmarc_rua@emaildefense.proofpoint.com; ruf=mailto:dmarc_ruf@emaildefense.proofpoint…. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF ends in ~all; DKIM key found (selector google, k2, k3)."
   },
   {
@@ -45,7 +45,7 @@
    "got": true,
    "expected": "NOERROR, p=none",
    "pass": true,
-   "ms": 1901,
+   "ms": 938,
    "answer": "The DMARC lookup for yccc.edu succeeded (NOERROR): 1 record, v=DMARC1; p=none; fo=1; rua=mailto:rua+yccc.edu@dmarc.barracudanetworks.com; ruf=mailto:ruf+yccc.edu@dmarc.barracudanetw…. Protection against forged mail is weak. The DMARC policy is p=none, which only asks for reports and does not stop anything; SPF ends in -all; DKIM key found (selector selector1, selector2)."
   },
   {
@@ -57,7 +57,7 @@
    "got": true,
    "expected": "NOERROR, p=quarantine",
    "pass": true,
-   "ms": 1906,
+   "ms": 790,
    "answer": "The SPF lookup for github.com succeeded (NOERROR): 1 record, v=spf1 ip4:192.30.252.0/22 ip4:172.170.10.240/28 ip4:40.78.162.192/28 ip4:172.170.3.48/28 include:spf.protection.outlook…. Protection against forged mail is strong. DMARC tells receivers to quarantine mail that fails the checks; SPF ends in ~all; DKIM key found (selector google, selector1, k1, k2, k3, s1, s2)."
   },
   {
@@ -69,7 +69,7 @@
    "got": true,
    "expected": "NOERROR, p=reject",
    "pass": true,
-   "ms": 1907,
+   "ms": 795,
    "answer": "The TXT lookup for microsoft.com succeeded (NOERROR): 64 records, d365mktkey=3uc1cf82cpv750lzk70v9bvf2; facebook-domain-verification=fwzwhbbzwmg5fzgotc2go51olc3566; google-site-verification=pjPOauSPcrfXOZS9jnPPa5axowcHGCDAl1_86dCqFpk; and more. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF ends in -all; DKIM key found (selector selector2)."
   },
   {
@@ -81,7 +81,7 @@
    "got": true,
    "expected": "NOERROR, p=reject",
    "pass": true,
-   "ms": 566,
+   "ms": 499,
    "answer": "The DMARC lookup for paypal.com succeeded (NOERROR): 1 record, v=DMARC1; p=reject; rua=mailto:d@rua.agari.com,mailto:dmarc_agg@vali.email; ruf=mailto:d@ruf.agari.com,mailto:MTc4Mzcw@r…. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF ends in ~all; DKIM key found (selector s1, s2)."
   },
   {
@@ -93,8 +93,8 @@
    "got": true,
    "expected": "NOERROR, p=reject",
    "pass": true,
-   "ms": 419,
-   "answer": "The MX lookup for example.com succeeded (NOERROR): one null MX record (\"0 .\"), which means the domain accepts no mail. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF ends in -all; no DKIM key found under the usual names."
+   "ms": 377,
+   "answer": "The MX lookup for example.com succeeded (NOERROR): one null MX record (\"0 .\"), which means the domain accepts no mail. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF ends in -all; every DKIM name tried returns a withdrawn key, so no signature is valid."
   },
   {
    "question": {
@@ -105,7 +105,7 @@
    "got": true,
    "expected": "NOERROR, p=reject",
    "pass": true,
-   "ms": 439,
+   "ms": 326,
    "answer": "The MX lookup for bbc.co.uk succeeded (NOERROR): 2 records, 10 cluster1.eu.messagelabs.com; 20 cluster1a.eu.messagelabs.com. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF ends in ~all; no DKIM key found under the usual names."
   },
   {
@@ -117,7 +117,7 @@
    "got": false,
    "expected": "NXDOMAIN",
    "pass": true,
-   "ms": 321,
+   "ms": 341,
    "answer": "The MX lookup for no-such-mail-domain-5512.com failed (NXDOMAIN): the name does not exist in DNS."
   },
   {
@@ -129,8 +129,8 @@
    "got": true,
    "expected": "NOERROR, p=reject",
    "pass": true,
-   "ms": 371,
-   "answer": "The DMARC lookup for gov.uk succeeded (NOERROR): 1 record, v=DMARC1;p=reject;sp=none;np=reject;adkim=s;aspf=s;fo=1;rua=mailto:dmarc-rua@dmarc.service.gov.uk. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF ends in -all; DKIM key found (selector google, selector1, selector2, default, k1, k2, k3, s1, s2, mail, dkim, smtp, fm1, zoho, sig1, protonmail). The domain does not receive mail: it has no usable MX record."
+   "ms": 318,
+   "answer": "The DMARC lookup for gov.uk succeeded (NOERROR): 1 record, v=DMARC1;p=reject;sp=none;np=reject;adkim=s;aspf=s;fo=1;rua=mailto:dmarc-rua@dmarc.service.gov.uk. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF ends in -all; a DKIM key is returned for every name tried, so the domain answers for any name. It has no MX record, so senders try its own address (A record) instead."
   },
   {
    "question": {
@@ -141,7 +141,7 @@
    "got": true,
    "expected": "NOERROR, p=quarantine",
    "pass": true,
-   "ms": 329,
+   "ms": 303,
    "answer": "The MX lookup for stanford.edu succeeded (NOERROR): 2 records, 10 mxa-00000d07.gslb.pphosted.com; 10 mxb-00000d07.gslb.pphosted.com. Protection against forged mail is strong. DMARC tells receivers to quarantine mail that fails the checks; SPF ends in ?all; DKIM key found (selector default, k1, k2, k3, s1, s2, mail)."
   },
   {
@@ -153,7 +153,7 @@
    "got": true,
    "expected": "NOERROR, p=quarantine",
    "pass": true,
-   "ms": 433,
+   "ms": 579,
    "answer": "The TXT lookup for proton.me succeeded (NOERROR): 10 records, yandex-verification: 95a7888a0f987e6a; v=spf1 include:_spf.protonmail.ch ~all; linkedin-site-verification=01e79150-bf68-4e0c-ad04-822dc1015b3b; and more. Protection against forged mail is strong. DMARC tells receivers to quarantine mail that fails the checks; SPF ends in ~all; DKIM key found (selector protonmail)."
   },
   {
@@ -165,7 +165,7 @@
    "got": false,
    "expected": "NXDOMAIN",
    "pass": true,
-   "ms": 260,
+   "ms": 268,
    "answer": "The TXT lookup for _dmarc.no-such-mail-domain-5512.com failed (NXDOMAIN): the name does not exist in DNS."
   },
   {
@@ -177,7 +177,7 @@
    "got": true,
    "expected": "NOERROR, p=reject",
    "pass": true,
-   "ms": 849,
+   "ms": 921,
    "answer": "The MX lookup for who.int succeeded (NOERROR): 1 record, 10 who-int.mail.protection.outlook.com. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF needs 13 DNS lookups when the limit is 10, so receivers may treat it as broken; DKIM key found (selector selector1)."
   },
   {
@@ -189,7 +189,7 @@
    "got": true,
    "expected": "NOERROR, p=quarantine",
    "pass": true,
-   "ms": 315,
+   "ms": 418,
    "answer": "The DMARC lookup for amazon.de succeeded (NOERROR): 1 record, v=DMARC1;p=quarantine;pct=100;rua=mailto:report@dmarc.amazon.com;ruf=mailto:report@dmarc.amazon.com. Protection against forged mail is strong. DMARC tells receivers to quarantine mail that fails the checks; SPF ends in -all; no DKIM key found under the usual names."
   },
   {
@@ -201,7 +201,7 @@
    "got": false,
    "expected": "SERVFAIL",
    "pass": true,
-   "ms": 674,
+   "ms": 824,
    "answer": "The MX lookup for dnssec-failed.org failed (SERVFAIL): its name servers returned an error or its DNSSEC signatures do not check out. The records that stop forged mail could not all be read just now, so protection was not judged."
   },
   {
@@ -213,7 +213,7 @@
    "got": true,
    "expected": "NOERROR, p=none",
    "pass": true,
-   "ms": 337,
+   "ms": 317,
    "answer": "The NS lookup for ietf.org succeeded (NOERROR): 2 records, ken.ns.cloudflare.com; jill.ns.cloudflare.com. Protection against forged mail is weak. The DMARC policy is p=none, which only asks for reports and does not stop anything; SPF ends in ~all; DKIM key found (selector mail)."
   },
   {
@@ -225,7 +225,7 @@
    "got": true,
    "expected": "NOERROR, p=reject",
    "pass": true,
-   "ms": 344,
+   "ms": 329,
    "answer": "The CAA lookup for wikipedia.org succeeded (NOERROR): 4 records, 0 iodef \"mailto:dns-admin@wikimedia.org\"; 0 issue \"digicert.com\"; 0 issue \"letsencrypt.org\"; and more. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF ends in ~all; no DKIM key found under the usual names."
   },
   {
@@ -233,9 +233,12 @@
     "domain": "unilag.edu.ng",
     "record_type": "MX"
    },
-   "pass": false,
-   "ms": 0,
-   "problem": "Command failed: dig @9.9.9.9 +noall +comments +answer +time=4 +tries=2 unilag.edu.ng MX\n"
+   "status": 200,
+   "got": false,
+   "expected": "SERVFAIL",
+   "pass": true,
+   "ms": 8285,
+   "answer": "The MX lookup for unilag.edu.ng failed (SERVFAIL): its name servers returned an error or its DNSSEC signatures do not check out. The records that stop forged mail could not all be read just now, so protection was not judged."
   },
   {
    "question": {
@@ -246,7 +249,7 @@
    "got": true,
    "expected": "NOERROR, p=reject",
    "pass": true,
-   "ms": 431,
+   "ms": 407,
    "answer": "The TXT lookup for nasa.gov succeeded (NOERROR): 22 records, MS=ms93625004; pvv8mevb6qrmqvqi8alhmreg42; uechcfoubh169akghg2214p54n; and more. Protection against forged mail is strong. DMARC tells receivers to reject mail that fails the checks; SPF ends in -all; DKIM key found (selector selector1)."
   }
  ],

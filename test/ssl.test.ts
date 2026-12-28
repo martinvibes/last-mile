@@ -150,7 +150,7 @@ test('a certificate with an unreadable date is an error, not a crash', async () 
   try { await assert.rejects(readCertificate('127.0.0.1', (s.address() as AddressInfo).port, 'self.test')); } finally { s.close(); }
 });
 
-test('the same host is checked once a minute, and a slow server is given up on within about eight seconds', async () => {
+test('the same host is checked once a minute, and a failing server is not asked again once time is up', async () => {
   let reads = 0;
   const one = makeSsl(publicIp, async () => { reads++; return good; }, clean, 0);
   const [a, b] = await Promise.all([one.run({ host: 'github.com' }), one.run({ host: 'https://github.com/x' })]);
@@ -165,4 +165,17 @@ test('the same host is checked once a minute, and a slow server is given up on w
   assert.equal('certificate_valid' in r.fields, false);
   await slow.run({ host: 'slow.example' });
   assert.equal(tries, 2, 'a failed check is not remembered');
+});
+
+test('a slow server gets a second connection beside the first, and the first answer counts', async () => {
+  let n = 0;
+  const never = new Promise<Certificate>(() => {});
+  const second = await makeSsl(publicIp, async () => (n++ ? good : never), clean, 0, 500, 10).run({ host: 'busy.example.com' });
+  assert.deepEqual([second.fields.certificate_valid, n], [true, 2]);
+  n = 0;
+  const first = await makeSsl(publicIp, async () => (n++ ? never : new Promise<Certificate>((ok) => setTimeout(() => ok(good), 60))), clean, 0, 500, 10).run({ host: 'late.example.com' });
+  assert.deepEqual([first.fields.certificate_valid, n], [true, 3]);
+  const none = await makeSsl(publicIp, () => never, clean, 0, 60, 10).run({ host: 'dead.example.com' });
+  assert.equal('certificate_valid' in none.fields, false);
+  assert.match(none.answer, /could not be confirmed: 3 connections to port 443 failed \(ETIMEDOUT\)/);
 });

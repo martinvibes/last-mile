@@ -22,7 +22,7 @@
   {"q":{"vendor":"Nobody Ltd","vat_number":"BE0417497107"}}
  ],
  "failures": [
-  {"q":{"vendor":"Google","vat_number":"6388047V"},"status":[400],"absent":"valid","says":"two-letter country code"},
+  {"q":{"vendor":"Google","vat_number":"6388047V"},"status":[200],"absent":"valid","says":"not a VAT number with a country code"},
   {"q":{"vendor":"Tesco PLC","vat_number":"GB220430231"},"status":[200],"absent":"valid","says":"not checked"},
   {"q":{"vat_number":"hello"},"status":[400],"absent":"valid","says":"country code"}
  ]

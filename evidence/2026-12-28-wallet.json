@@ -1,7 +1,7 @@
 {
  "service": "wallet",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-28T00:29:35.788Z",
+ "tested_at": "2026-12-28T08:57:31.297Z",
  "compared_with": "other public nodes at the same block (Tenderly, BNB Chain, PublicNode), Jupiter for Solana, and blockchain.info",
  "rule": "exactly the same, to the last digit (Solana and Bitcoin: within 0.1%)",
  "right": 20,
@@ -9,8 +9,8 @@
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 588,
- "slowest_ms": 2609,
+ "median_ms": 401,
+ "slowest_ms": 1983,
  "answers": [
   {
    "question": {
@@ -21,8 +21,8 @@
    "got": 5.993277369643463,
    "expected": "5993277369643463469 units with 18 decimals",
    "pass": true,
-   "ms": 2327,
-   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 5.993277369643463469 ETH on Ethereum at block 26725249 (2026-12-28T00:28:59Z)."
+   "ms": 1972,
+   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 5.993277369643463469 ETH on Ethereum at block 26727771 (2026-12-28T08:56:47Z)."
   },
   {
    "question": {
@@ -33,8 +33,8 @@
    "got": 3.1677533986556954,
    "expected": "3167753398655695268 units with 18 decimals",
    "pass": true,
-   "ms": 2058,
-   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 3.167753398655695268 ETH on Base at block 76136967 (2026-12-28T00:29:29Z)."
+   "ms": 1956,
+   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 3.167753398655695268 ETH on Base at block 76289344 (2026-12-28T08:57:24Z)."
   },
   {
    "question": {
@@ -46,8 +46,8 @@
    "got": 0.18107959187634753,
    "expected": "181079591876347535 units with 18 decimals",
    "pass": true,
-   "ms": 2352,
-   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 0.181079591876347535 ETH on OP Mainnet at block 161409494 (2026-12-28T00:29:25Z)."
+   "ms": 1983,
+   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 0.181079591876347535 ETH on OP Mainnet at block 161424731 (2026-12-28T08:57:19Z)."
   },
   {
    "question": {
@@ -59,8 +59,8 @@
    "got": 55.400364,
    "expected": "55400364 units with 6 decimals",
    "pass": true,
-   "ms": 2391,
-   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 55.400364 USDC on Ethereum at block 26725249 (2026-12-28T00:28:59Z)."
+   "ms": 1976,
+   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 55.400364 USDC on Ethereum at block 26727771 (2026-12-28T08:56:47Z)."
   },
   {
    "question": {
@@ -72,8 +72,8 @@
    "got": 14.372082162212001,
    "expected": "14372082162212001768 units with 18 decimals",
    "pass": true,
-   "ms": 2609,
-   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 14.372082162212001768 DAI on Ethereum at block 26725249 (2026-12-28T00:28:59Z)."
+   "ms": 1970,
+   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 14.372082162212001768 DAI on Ethereum at block 26727771 (2026-12-28T08:56:47Z)."
   },
   {
    "question": {
@@ -84,8 +84,8 @@
    "got": 541971.0652104378,
    "expected": "541971065210437768642878 units with 18 decimals",
    "pass": true,
-   "ms": 552,
-   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 541,971.065210437768642878 ETH on Ethereum at block 26725249 (2026-12-28T00:28:59Z)."
+   "ms": 400,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 541,971.065210437768642878 ETH on Ethereum at block 26727772 (2026-12-28T08:56:59Z)."
   },
   {
    "question": {
@@ -97,8 +97,8 @@
    "got": 15163048323.842981,
    "expected": "15163048323842982 units with 6 decimals",
    "pass": true,
-   "ms": 341,
-   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 15,163,048,323.842982 USDT on Ethereum at block 26725249 (2026-12-28T00:28:59Z)."
+   "ms": 408,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 15,163,048,323.842982 USDT on Ethereum at block 26727772 (2026-12-28T08:56:59Z)."
   },
   {
    "question": {
@@ -110,8 +110,8 @@
    "got": 200000317.33785808,
    "expected": "200000317337858066547003791 units with 18 decimals",
    "pass": true,
-   "ms": 605,
-   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 200,000,317.337858066547003791 USDT on BNB Smart Chain at block 141888473 (2026-12-28T00:29:29Z)."
+   "ms": 454,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 200,000,317.337858066547003791 USDT on BNB Smart Chain at block 141956161 (2026-12-28T08:57:24Z)."
   },
   {
    "question": {
@@ -119,11 +119,11 @@
     "chain": "bsc"
    },
    "status": 200,
-   "got": 9003365.836090064,
-   "expected": "9003365836090064106647456 units with 18 decimals",
+   "got": 9019365.836090064,
+   "expected": "9019365836090064106647456 units with 18 decimals",
    "pass": true,
-   "ms": 657,
-   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 9,003,365.836090064106647456 BNB on BNB Smart Chain at block 141888474 (2026-12-28T00:29:29Z)."
+   "ms": 384,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 9,019,365.836090064106647456 BNB on BNB Smart Chain at block 141956161 (2026-12-28T08:57:24Z)."
   },
   {
    "question": {
@@ -134,8 +134,8 @@
    "got": 0.2155590590313691,
    "expected": "215559059031369086 units with 18 decimals",
    "pass": true,
-   "ms": 578,
-   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 0.215559059031369086 POL on Polygon at block 99808157 (2026-12-28T00:29:28Z)."
+   "ms": 341,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 0.215559059031369086 POL on Polygon at block 99828473 (2026-12-28T08:57:22Z)."
   },
   {
    "question": {
@@ -146,8 +146,8 @@
    "got": 0.2883985169143726,
    "expected": "288398516914372602 units with 18 decimals",
    "pass": true,
-   "ms": 326,
-   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 0.288398516914372602 AVAX on Avalanche C-Chain at block 104254129 (2026-12-28T00:29:28Z)."
+   "ms": 401,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 0.288398516914372602 AVAX on Avalanche C-Chain at block 104282381 (2026-12-28T08:57:23Z)."
   },
   {
    "question": {
@@ -159,8 +159,8 @@
    "got": 49792029438.55388,
    "expected": "49792029438553875979298226265 units with 18 decimals",
    "pass": true,
-   "ms": 548,
-   "answer": "0x000000000000000000000000000000000000dEaD holds 49,792,029,438.553875979298226265 SHIB on Ethereum at block 26725249 (2026-12-28T00:28:59Z)."
+   "ms": 393,
+   "answer": "0x000000000000000000000000000000000000dEaD holds 49,792,029,438.553875979298226265 SHIB on Ethereum at block 26727772 (2026-12-28T08:56:59Z)."
   },
   {
    "question": {
@@ -169,11 +169,11 @@
     "token": "UNI"
    },
    "status": 200,
-   "got": 116379734.57028443,
-   "expected": "116379734570284419384868879 units with 18 decimals",
+   "got": 116389734.57028443,
+   "expected": "116389734570284419384868879 units with 18 decimals",
    "pass": true,
-   "ms": 314,
-   "answer": "0x000000000000000000000000000000000000dEaD holds 116,379,734.570284419384868879 UNI on Ethereum at block 26725249 (2026-12-28T00:28:59Z)."
+   "ms": 348,
+   "answer": "0x000000000000000000000000000000000000dEaD holds 116,389,734.570284419384868879 UNI on Ethereum at block 26727772 (2026-12-28T08:56:59Z)."
   },
   {
    "question": {
@@ -182,11 +182,11 @@
     "token": "USDC"
    },
    "status": 200,
-   "got": 26297.97114,
-   "expected": "26297971140 units with 6 decimals",
+   "got": 26300.06114,
+   "expected": "26300061140 units with 6 decimals",
    "pass": true,
-   "ms": 588,
-   "answer": "0x000000000000000000000000000000000000dEaD holds 26,297.97114 USDC on Base at block 76136981 (2026-12-28T00:29:31Z)."
+   "ms": 363,
+   "answer": "0x000000000000000000000000000000000000dEaD holds 26,300.06114 USDC on Base at block 76289361 (2026-12-28T08:57:27Z)."
   },
   {
    "question": {
@@ -198,8 +198,8 @@
    "got": 26100.3488590079,
    "expected": "26100348859007899675812 units with 18 decimals",
    "pass": true,
-   "ms": 556,
-   "answer": "0x000000000000000000000000000000000000dEaD holds 26,100.348859007899675812 POL on Polygon at block 99808157 (2026-12-28T00:29:28Z)."
+   "ms": 392,
+   "answer": "0x000000000000000000000000000000000000dEaD holds 26,100.348859007899675812 POL on Polygon at block 99828475 (2026-12-28T08:57:25Z)."
   },
   {
    "question": {
@@ -211,8 +211,8 @@
    "got": 3.0006218286975015,
    "expected": "3000621828697501620 units with 18 decimals",
    "pass": true,
-   "ms": 581,
-   "answer": "0x28C6c06298d514Db089934071355E5743bf21d60 holds 3.00062182869750162 DAI on Ethereum at block 26725249 (2026-12-28T00:28:59Z). The issuer of USDC and USDT has blocklisted this address."
+   "ms": 363,
+   "answer": "0x28C6c06298d514Db089934071355E5743bf21d60 holds 3.00062182869750162 DAI on Ethereum at block 26727772 (2026-12-28T08:56:59Z). The issuer of USDC and USDT has blocklisted this address."
   },
   {
    "question": {
@@ -221,11 +221,11 @@
     "token": "0xcc194e1a843B658526D0D5C431f670028582Ae17"
    },
    "status": 200,
-   "got": 4873.791634,
-   "expected": "4873791634 units with 6 decimals",
+   "got": 4888.803627,
+   "expected": "4888803627 units with 6 decimals",
    "pass": true,
-   "ms": 419,
-   "answer": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b holds 4,873.791634 USDC on Ethereum Sepolia at block 12426532 (2026-12-28T00:28:48Z)."
+   "ms": 342,
+   "answer": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b holds 4,888.803627 USDC on Ethereum Sepolia at block 12428913 (2026-12-28T08:57:00Z)."
   },
   {
    "question": {
@@ -236,8 +236,8 @@
    "got": 9000003.444332307,
    "expected": 9000003.444332307,
    "pass": true,
-   "ms": 609,
-   "answer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM holds 9,000,003.444332308 SOL on Solana at slot 486796930 (2026-12-28T00:29:32Z)."
+   "ms": 299,
+   "answer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM holds 9,000,003.444332308 SOL on Solana at slot 486937863 (2026-12-28T08:57:28Z)."
   },
   {
    "question": {
@@ -249,8 +249,8 @@
    "got": 1195.600785,
    "expected": 1194.600785,
    "pass": true,
-   "ms": 556,
-   "answer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM holds 1,195.600785 USDC on Solana at slot 486796933 (2026-12-28T00:29:33Z)."
+   "ms": 459,
+   "answer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM holds 1,195.600785 USDC on Solana at slot 486937865 (2026-12-28T08:57:29Z)."
   },
   {
    "question": {
@@ -261,8 +261,8 @@
    "got": 0.03974393,
    "expected": 0.03974393,
    "pass": true,
-   "ms": 1212,
-   "answer": "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo holds 0.03974393 BTC on Bitcoin, counting confirmed transactions (2026-12-28T00:29:34Z)."
+   "ms": 948,
+   "answer": "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo holds 0.03974393 BTC on Bitcoin, counting confirmed transactions (2026-12-28T08:57:30Z)."
   }
  ],
  "refused": [

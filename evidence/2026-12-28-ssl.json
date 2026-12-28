@@ -1,16 +1,16 @@
 {
  "service": "ssl",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-28T00:12:00.098Z",
+ "tested_at": "2026-12-28T09:00:17.922Z",
  "compared_with": "curl on this computer",
  "rule": "same verdict (revoked.badssl.com: known to be revoked)",
- "right": 17,
+ "right": 16,
  "of": 20,
  "impossible_questions_right": 3,
  "impossible_questions": 3,
- "pass": true,
- "median_ms": 789,
- "slowest_ms": 6281,
+ "pass": false,
+ "median_ms": 740,
+ "slowest_ms": 6442,
  "answers": [
   {
    "question": {
@@ -20,8 +20,8 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 1696,
-   "answer": "Yes, the certificate for google.com is valid. It was issued by Google Trust Services WR2 and runs until 2027-02-22, 56 days from now."
+   "ms": 1056,
+   "answer": "Yes, the certificate for google.com is valid. It was issued by Google Trust Services WR2 and runs until 2027-02-22, 55 days from now."
   },
   {
    "question": {
@@ -31,30 +31,30 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 2895,
-   "answer": "Yes, the certificate for github.com is valid. It was issued by Sectigo Limited Sectigo Public Server Authentication CA DV E36 and runs until 2027-01-27, 30 days from now."
+   "ms": 1010,
+   "answer": "Yes, the certificate for github.com is valid. It was issued by Let's Encrypt YE2 and runs until 2027-03-27, 89 days from now."
   },
   {
    "question": {
     "host": "expired.badssl.com"
    },
    "status": 200,
-   "got": null,
-   "expected": false,
+   "got": false,
+   "expected": "curl error 28",
    "pass": false,
-   "ms": 6281,
-   "answer": "The certificate for expired.badssl.com could not be confirmed: 2 connections to port 443 failed (ETIMEDOUT), so this is not a verdict either way."
+   "ms": 1191,
+   "answer": "No, the certificate for expired.badssl.com is not valid: it has expired. It ended on 2015-04-12."
   },
   {
    "question": {
     "host": "self-signed.badssl.com"
    },
    "status": 200,
-   "got": false,
-   "expected": "curl error 28",
+   "got": null,
+   "expected": false,
    "pass": false,
-   "ms": 5500,
-   "answer": "No, the certificate for self-signed.badssl.com is not valid: it is self-signed, so no trusted authority vouches for it. Its dates run until 2028-12-21."
+   "ms": 6442,
+   "answer": "The certificate for self-signed.badssl.com could not be confirmed: 2 connections to port 443 failed (ETIMEDOUT), so this is not a verdict either way."
   },
   {
    "question": {
@@ -64,7 +64,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 4448,
+   "ms": 3110,
    "answer": "No, the certificate for wrong.host.badssl.com is not valid: it was issued for a different name. Its dates run until 2027-03-01."
   },
   {
@@ -75,7 +75,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 3803,
+   "ms": 667,
    "answer": "No, the certificate for untrusted-root.badssl.com is not valid: it was issued by an authority that is not trusted. Its dates run until 2028-12-21."
   },
   {
@@ -83,11 +83,11 @@
     "host": "revoked.badssl.com"
    },
    "status": 200,
-   "got": false,
+   "got": null,
    "expected": false,
-   "pass": true,
-   "ms": 879,
-   "answer": "No, the certificate for revoked.badssl.com is not valid: its issuer, Let's Encrypt YE1, revoked it on 2026-11-17. Its dates run until 2027-02-15."
+   "pass": false,
+   "ms": 4874,
+   "answer": "The certificate for revoked.badssl.com could not be confirmed: 2 connections to port 443 failed (ETIMEDOUT), so this is not a verdict either way."
   },
   {
    "question": {
@@ -97,7 +97,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 507,
+   "ms": 980,
    "answer": "Yes, the certificate for www.wikipedia.org is valid. It was issued by Let's Encrypt YE1 and runs until 2027-03-03, 65 days from now."
   },
   {
@@ -108,7 +108,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 514,
+   "ms": 470,
    "answer": "Yes, the certificate for cloudflare.com is valid. It was issued by Google Trust Services WE1 and runs until 2027-02-01, 35 days from now."
   },
   {
@@ -119,7 +119,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 684,
+   "ms": 418,
    "answer": "Yes, the certificate for amazon.com is valid. It was issued by DigiCert Inc GeoTrust TLS RSA CA G1 and runs until 2027-04-05, 98 days from now."
   },
   {
@@ -130,8 +130,8 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 732,
-   "answer": "Yes, the certificate for bbc.co.uk is valid. It was issued by GlobalSign nv-sa GlobalSign GCC R46 OV TLS CA 2025 and runs until 2027-01-24, 27 days from now."
+   "ms": 465,
+   "answer": "Yes, the certificate for bbc.co.uk is valid. It was issued by GlobalSign nv-sa GlobalSign GCC R46 OV TLS CA 2025 and runs until 2027-01-24, 26 days from now."
   },
   {
    "question": {
@@ -141,8 +141,8 @@
    "got": null,
    "expected": true,
    "pass": false,
-   "ms": 3455,
-   "answer": "The certificate for sha256.badssl.com could not be confirmed: 3 connections to port 443 failed (ECONNRESET), so this is not a verdict either way."
+   "ms": 4913,
+   "answer": "The certificate for sha256.badssl.com could not be confirmed: 2 connections to port 443 failed (ETIMEDOUT), so this is not a verdict either way."
   },
   {
    "question": {
@@ -152,8 +152,8 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 562,
-   "answer": "Yes, the certificate for telegraphprotocol.com is valid. It was issued by Google Trust Services WE1 and runs until 2027-02-26, 60 days from now."
+   "ms": 513,
+   "answer": "Yes, the certificate for telegraphprotocol.com is valid. It was issued by Google Trust Services WE1 and runs until 2027-02-26, 59 days from now."
   },
   {
    "question": {
@@ -163,7 +163,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 587,
+   "ms": 740,
    "answer": "Yes, the certificate for nytimes.com is valid. It was issued by DigiCert Inc Thawte TLS RSA CA G1 and runs until 2027-03-19, 81 days from now."
   },
   {
@@ -174,8 +174,8 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 624,
-   "answer": "Yes, the certificate for ethereum.org is valid. It was issued by Google Trust Services WE6 and runs until 2027-02-24, 58 days from now."
+   "ms": 454,
+   "answer": "Yes, the certificate for ethereum.org is valid. It was issued by Google Trust Services WE6 and runs until 2027-02-24, 57 days from now."
   },
   {
    "question": {
@@ -185,7 +185,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 523,
+   "ms": 453,
    "answer": "Yes, the certificate for microsoft.com is valid. It was issued by Microsoft Corporation Microsoft TLS G2 RSA CA OCSP 10 and runs until 2027-03-17, 79 days from now."
   },
   {
@@ -196,7 +196,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 789,
+   "ms": 662,
    "answer": "Yes, the certificate for gtbank.com is valid. It was issued by DigiCert Inc DigiCert Global G2 TLS RSA SHA256 2020 CA1 and runs until 2027-02-28, 62 days from now."
   },
   {
@@ -207,7 +207,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 541,
+   "ms": 889,
    "answer": "Yes, the certificate for mozilla.org is valid. It was issued by Google Trust Services WR3 and runs until 2027-02-03, 37 days from now."
   },
   {
@@ -218,7 +218,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 806,
+   "ms": 456,
    "answer": "Yes, the certificate for letsencrypt.org is valid. It was issued by Let's Encrypt YE1 and runs until 2027-03-07, 69 days from now."
   },
   {
@@ -229,7 +229,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 567,
+   "ms": 486,
    "answer": "Yes, the certificate for 1.1.1.1 is valid. It was issued by SSL Corporation SSL.com TLS Issuing ECC CA R2 and runs until 2027-07-02, 186 days from now."
   }
  ],
