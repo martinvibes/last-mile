@@ -1,27 +1,27 @@
 {
  "service": "token-supply",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-28T00:28:00.116Z",
+ "tested_at": "2026-12-28T00:29:34.780Z",
  "compared_with": "other public nodes at the same block (Tenderly, BNB Chain, PublicNode, Tatum); CoinPaprika for coins without a contract, or CoinGecko when the service used CoinPaprika",
  "rule": "exactly the same, to the last digit (Solana and CoinPaprika: within 1%)",
- "right": 18,
+ "right": 20,
  "of": 20,
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 359,
- "slowest_ms": 1251,
+ "median_ms": 598,
+ "slowest_ms": 2365,
  "answers": [
   {
    "question": {
     "token": "USDC on Ethereum"
    },
    "status": 200,
-   "got": 46972992203.16729,
-   "expected": "46972992203167292 units with 6 decimals",
+   "got": 46972992270.156494,
+   "expected": "46972992270156492 units with 6 decimals",
    "pass": true,
-   "ms": 860,
-   "answer": "The total supply of USDC is 46,972,992,203.167292 USDC on Ethereum, read from its contract at block 26725241 (2026-12-28T00:27:23Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
+   "ms": 2365,
+   "answer": "The total supply of USDC is 46,972,992,270.156492 USDC on Ethereum, read from its contract at block 26725249 (2026-12-28T00:28:59Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
   },
   {
    "question": {
@@ -31,16 +31,19 @@
    "got": 80279376348.6282,
    "expected": "80279376348628200 units with 6 decimals",
    "pass": true,
-   "ms": 740,
-   "answer": "The total supply of Tether is 80,279,376,348.6282 USDT on Ethereum, read from its contract at block 26725241 (2026-12-28T00:27:23Z). Counting every chain it is issued on, CoinGecko reports 175,394,530,310."
+   "ms": 2229,
+   "answer": "The total supply of Tether is 80,279,376,348.6282 USDT on Ethereum, read from its contract at block 26725249 (2026-12-28T00:28:59Z). Counting every chain it is issued on, CoinGecko reports 175,394,530,310."
   },
   {
    "question": {
     "token": "DAI on Ethereum"
    },
-   "pass": false,
-   "ms": 0,
-   "problem": "comparison node for Ethereum: rate limit exceeded"
+   "status": 200,
+   "got": 4279711858.1017094,
+   "expected": "4279711858101709600366861407 units with 18 decimals",
+   "pass": true,
+   "ms": 2362,
+   "answer": "The total supply of Dai is 4,279,711,858.101709600366861407 DAI on Ethereum, read from its contract at block 26725249 (2026-12-28T00:28:59Z)."
   },
   {
    "question": {
@@ -50,8 +53,8 @@
    "got": 1000000000,
    "expected": "1000000000000000000000000000 units with 18 decimals",
    "pass": true,
-   "ms": 833,
-   "answer": "The total supply of Uniswap is 1,000,000,000 UNI on Ethereum, read from its contract at block 26725241 (2026-12-28T00:27:23Z). CoinGecko reports 883,620,265, which may leave out burned tokens that the contract still counts."
+   "ms": 1229,
+   "answer": "The total supply of Uniswap is 1,000,000,000 UNI on Ethereum, read from its contract at block 26725249 (2026-12-28T00:28:59Z). CoinGecko reports 883,620,265, which may leave out burned tokens that the contract still counts."
   },
   {
    "question": {
@@ -61,8 +64,8 @@
    "got": 1000000000,
    "expected": "1000000000000000000000000000 units with 18 decimals",
    "pass": true,
-   "ms": 798,
-   "answer": "The total supply of Chainlink is 1,000,000,000 LINK on Ethereum, read from its contract at block 26725241 (2026-12-28T00:27:23Z)."
+   "ms": 2014,
+   "answer": "The total supply of Chainlink is 1,000,000,000 LINK on Ethereum, read from its contract at block 26725249 (2026-12-28T00:28:59Z)."
   },
   {
    "question": {
@@ -72,8 +75,8 @@
    "got": 420689899644005.3,
    "expected": "420689899644005296947347711844012 units with 18 decimals",
    "pass": true,
-   "ms": 390,
-   "answer": "The total supply of Pepe is 420,689,899,644,005.296947347711844012 PEPE on Ethereum, read from its contract at block 26725241 (2026-12-28T00:27:23Z)."
+   "ms": 323,
+   "answer": "The total supply of Pepe is 420,689,899,644,005.296947347711844012 PEPE on Ethereum, read from its contract at block 26725249 (2026-12-28T00:28:59Z)."
   },
   {
    "question": {
@@ -83,27 +86,30 @@
    "got": 117484.62297102,
    "expected": "11748462297102 units with 8 decimals",
    "pass": true,
-   "ms": 351,
-   "answer": "The total supply of WBTC is 117,484.62297102 WBTC on Ethereum, read from its contract at block 26725241 (2026-12-28T00:27:23Z)."
+   "ms": 561,
+   "answer": "The total supply of WBTC is 117,484.62297102 WBTC on Ethereum, read from its contract at block 26725249 (2026-12-28T00:28:59Z)."
   },
   {
    "question": {
     "token": "AAVE ethereum"
    },
-   "pass": false,
-   "ms": 0,
-   "problem": "comparison node for Ethereum: rate limit exceeded"
+   "status": 200,
+   "got": 16000000,
+   "expected": "16000000000000000000000000 units with 18 decimals",
+   "pass": true,
+   "ms": 598,
+   "answer": "The total supply of Aave is 16,000,000 AAVE on Ethereum, read from its contract at block 26725249 (2026-12-28T00:28:59Z)."
   },
   {
    "question": {
     "token": "USDC on Base"
    },
    "status": 200,
-   "got": 4202623096.884067,
-   "expected": "4202623096884067 units with 6 decimals",
+   "got": 4202618712.725352,
+   "expected": "4202618712725352 units with 6 decimals",
    "pass": true,
-   "ms": 1251,
-   "answer": "The total supply of USDC is 4,202,623,096.884067 USDC on Base, read from its contract at block 76136500 (2026-12-28T00:27:55Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
+   "ms": 843,
+   "answer": "The total supply of USDC is 4,202,618,712.725352 USDC on Base, read from its contract at block 76136974 (2026-12-28T00:29:30Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
   },
   {
    "question": {
@@ -113,30 +119,30 @@
    "got": 133454886.356065,
    "expected": "133454886356065 units with 6 decimals",
    "pass": true,
-   "ms": 333,
-   "answer": "The total supply of USDC is 133,454,886.356065 USDC on OP Mainnet, read from its contract at block 161409447 (2026-12-28T00:27:51Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
+   "ms": 611,
+   "answer": "The total supply of USDC is 133,454,886.356065 USDC on OP Mainnet, read from its contract at block 161409494 (2026-12-28T00:29:25Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
   },
   {
    "question": {
     "token": "USDC on Polygon"
    },
    "status": 200,
-   "got": 552366231.409385,
-   "expected": "552366231409385 units with 6 decimals",
+   "got": 552366064.564085,
+   "expected": "552366064564085 units with 6 decimals",
    "pass": true,
-   "ms": 345,
-   "answer": "The total supply of USDC is 552,366,231.409385 USDC on Polygon, read from its contract at block 99808093 (2026-12-28T00:27:52Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
+   "ms": 367,
+   "answer": "The total supply of USDC is 552,366,064.564085 USDC on Polygon, read from its contract at block 99808156 (2026-12-28T00:29:26Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
   },
   {
    "question": {
     "token": "USDC on Avalanche"
    },
    "status": 200,
-   "got": 207253820.611843,
-   "expected": "207253820611843 units with 6 decimals",
+   "got": 207278469.907143,
+   "expected": "207278469907143 units with 6 decimals",
    "pass": true,
-   "ms": 362,
-   "answer": "The total supply of USDC is 207,253,820.611843 USDC on Avalanche C-Chain, read from its contract at block 104254038 (2026-12-28T00:27:51Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
+   "ms": 355,
+   "answer": "The total supply of USDC is 207,278,469.907143 USDC on Avalanche C-Chain, read from its contract at block 104254129 (2026-12-28T00:29:28Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
   },
   {
    "question": {
@@ -146,19 +152,19 @@
    "got": 4279711858.1017094,
    "expected": "4279711858101709600366861407 units with 18 decimals",
    "pass": true,
-   "ms": 345,
-   "answer": "The total supply of Dai is 4,279,711,858.101709600366861407 DAI on Ethereum, read from its contract at block 26725241 (2026-12-28T00:27:23Z)."
+   "ms": 558,
+   "answer": "The total supply of Dai is 4,279,711,858.101709600366861407 DAI on Ethereum, read from its contract at block 26725249 (2026-12-28T00:28:59Z)."
   },
   {
    "question": {
     "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 on Base"
    },
    "status": 200,
-   "got": 4202623096.884067,
-   "expected": "4202623096884067 units with 6 decimals",
+   "got": 4202618712.725352,
+   "expected": "4202618712725352 units with 6 decimals",
    "pass": true,
-   "ms": 363,
-   "answer": "The total supply of USDC is 4,202,623,096.884067 USDC on Base, read from its contract at block 76136506 (2026-12-28T00:27:56Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
+   "ms": 691,
+   "answer": "The total supply of USDC is 4,202,618,712.725352 USDC on Base, read from its contract at block 76136980 (2026-12-28T00:29:31Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
   },
   {
    "question": {
@@ -168,19 +174,19 @@
    "got": 9184991531.50576,
    "expected": "9184991531505759754115733464 units with 18 decimals",
    "pass": true,
-   "ms": 359,
-   "answer": "The total supply of Tether is 9,184,991,531.505759754115733464 USDT on BNB Smart Chain, read from its contract at block 141888267 (2026-12-28T00:27:56Z). Counting every chain it is issued on, CoinGecko reports 175,394,530,310."
+   "ms": 550,
+   "answer": "The total supply of Tether is 9,184,991,531.505759754115733464 USDT on BNB Smart Chain, read from its contract at block 141888477 (2026-12-28T00:29:30Z). Counting every chain it is issued on, CoinGecko reports 175,394,530,310."
   },
   {
    "question": {
     "token": "USDC on Solana"
    },
    "status": 200,
-   "got": 7704915071.087365,
-   "expected": 7704915071.087365,
+   "got": 7704912533.982609,
+   "expected": 7704912533.982609,
    "pass": true,
-   "ms": 290,
-   "answer": "The total supply of USDC is 7,704,915,071.087365 USDC on Solana, read from its contract at slot 486796487 (2026-12-28T00:27:57Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
+   "ms": 482,
+   "answer": "The total supply of USDC is 7,704,912,533.982609 USDC on Solana, read from its contract at slot 486796926 (2026-12-28T00:29:31Z). Counting every chain it is issued on, CoinGecko reports 69,401,096,287."
   },
   {
    "question": {
@@ -190,8 +196,8 @@
    "got": 20124390.625,
    "expected": 20124391,
    "pass": true,
-   "ms": 284,
-   "answer": "The total supply of Bitcoin is 20,124,390.625 BTC, as reported by CoinGecko at 2026-12-28T00:25:52.000Z."
+   "ms": 277,
+   "answer": "The total supply of Bitcoin is 20,124,390.625 BTC, as reported by CoinGecko at 2026-12-28T00:28:50.000Z."
   },
   {
    "question": {
@@ -201,8 +207,8 @@
    "got": 131507787.79,
    "expected": 131507789,
    "pass": true,
-   "ms": 307,
-   "answer": "The total supply of BNB is 131,507,787.79 BNB, as reported by CoinGecko at 2026-12-28T00:26:52.000Z."
+   "ms": 330,
+   "answer": "The total supply of BNB is 131,507,787.79 BNB, as reported by CoinGecko at 2026-12-28T00:28:50.000Z."
   },
   {
    "question": {
@@ -212,8 +218,8 @@
    "got": 99985531706,
    "expected": 99985531706,
    "pass": true,
-   "ms": 291,
-   "answer": "The total supply of XRP is 99,985,531,706 XRP, as reported by CoinGecko at 2026-12-28T00:26:52.000Z."
+   "ms": 836,
+   "answer": "The total supply of XRP is 99,985,531,706 XRP, as reported by CoinPaprika at 2026-12-28T00:29:05Z."
   },
   {
    "question": {
@@ -223,8 +229,8 @@
    "got": 157302512858,
    "expected": 157337992857.98807,
    "pass": true,
-   "ms": 558,
-   "answer": "The total supply of Dogecoin is 157,302,512,858 DOGE, as reported by CoinPaprika at 2026-12-28T00:23:05Z."
+   "ms": 526,
+   "answer": "The total supply of Dogecoin is 157,302,512,858 DOGE, as reported by CoinPaprika at 2026-12-28T00:28:05Z."
   }
  ],
  "refused": [
