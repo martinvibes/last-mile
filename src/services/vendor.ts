@@ -1,12 +1,15 @@
-import { getJson, stamped } from '../kit/fetch.ts';
+import { countryByCode } from '../kit/countries.ts';
+import { getJson, stamped, within } from '../kit/fetch.ts';
 import { nowIso } from '../kit/num.ts';
-import { parts, sameCompany } from '../kit/names.ts';
+import { parts } from '../kit/names.ts';
 import { norm } from '../kit/text.ts';
 import { BadInput, SourcesDown, type Service, type Source } from '../kit/types.ts';
-import { LISTS, MATCH, alike, dates, screen } from './sanctions.ts';
+import { company } from './company.ts';
+import { LISTS, alike, dates, possible } from './sanctions.ts';
 
 const VIES = 'https://ec.europa.eu/taxation_customs/vies';
-const GLEIF = 'https://api.gleif.org/api/v1/lei-records';
+/** The whole check answers in about 12 seconds, even when a register does not. */
+const PATIENCE = 11_000;
 /** Countries in the EU's VAT register. EL is Greece, XI is Northern Ireland. */
 const COVERED: Record<string, string> = { AT: 'Austria', BE: 'Belgium', BG: 'Bulgaria', CY: 'Cyprus', CZ: 'Czechia', DE: 'Germany', DK: 'Denmark', EE: 'Estonia', EL: 'Greece', ES: 'Spain', FI: 'Finland', FR: 'France', HR: 'Croatia', HU: 'Hungary', IE: 'Ireland', IT: 'Italy', LT: 'Lithuania', LU: 'Luxembourg', LV: 'Latvia', MT: 'Malta', NL: 'the Netherlands', PL: 'Poland', PT: 'Portugal', RO: 'Romania', SE: 'Sweden', SI: 'Slovenia', SK: 'Slovakia', XI: 'Northern Ireland' };
 
@@ -39,7 +42,7 @@ class RegisterDown extends Error {}
 
 const readVies = (country: string, number: string) => stamped(`vies ${country}${number}`, (v: Vat) => (v.valid ? 60 : 10) * 60_000, async (): Promise<Vat> => {
   for (let tries = 0; ; tries++) {
-    const b = await getJson<any>(`${VIES}/rest-api/ms/${country}/vat/${encodeURIComponent(number)}`, { timeoutMs: 20_000 });
+    const b = await getJson<any>(`${VIES}/rest-api/ms/${country}/vat/${encodeURIComponent(number)}`, { timeoutMs: PATIENCE });
     if (b.userError === 'VALID') return { valid: true, name: tidy(b.name), address: tidy(b.address) };
     if (b.userError === 'INVALID' || b.userError === 'INVALID_INPUT') return { valid: false };
     // The service writes isValid: false here too, but the number was never looked up.
@@ -48,23 +51,24 @@ const readVies = (country: string, number: string) => stamped(`vies ${country}${
   }
 });
 
-type Company = { lei: string; legal_name: string; status: string; address: string; register_number?: string };
-const company = (d: any): Company => {
-  const e = d.attributes.entity, a = e.legalAddress;
-  return { lei: d.id, legal_name: e.legalName.name, status: e.status, address: [...(a.addressLines ?? []), [a.postalCode, a.city].filter(Boolean).join(' '), a.country].filter(Boolean).join(', '), ...(e.registeredAs ? { register_number: e.registeredAs } : {}) };
-};
-/** The one company in the global LEI register with this name, or null when there is none or more than one. */
-async function findCompany(name: string, country?: string) {
-  const bare = parts(name).core.join(' ');
-  const ask = (q: string) => `${GLEIF}?${new URLSearchParams({ 'filter[entity.legalName]': q, ...(country ? { 'filter[entity.legalAddress.country]': country } : {}), 'page[size]': '50' })}`;
-  const url = ask(bare);
-  return stamped(`${url} ${name}`, 60 * 60_000, async () => {
-    const full = norm(name).replace(/\bag$/, 'aktiengesellschaft').replace(/\bltd$/, 'limited');
-    const lists = await Promise.all([...new Set([bare, full])].map((q) => getJson<any>(ask(q), { headers: { accept: 'application/vnd.api+json' } })));
-    const same = new Map<string, Company>(lists.flatMap((l) => l.data).map(company).filter((c: Company) => sameCompany(name, c.legal_name)).map((c: Company) => [c.lei, c]));
-    const live = [...same.values()].filter((c) => c.status === 'ACTIVE');
-    return { found: live.length === 1 ? live[0] : null, url };
-  });
+type Company = { legal_name: string; register_number: string; lei?: string; active: boolean; status: string; address?: string; name_match: string };
+type Lookup = { found: Company | null; note: string; register: string; source: Source };
+/** Asks the company register service, which knows short, former and shared names. */
+async function lookUp(name: string, country?: string): Promise<Lookup> {
+  const r = await within(PATIENCE, company.run({ company: name, ...(country ? { jurisdiction: countryByCode(country)?.name ?? country } : {}) })), f = r.fields as any;
+  const register = r.sources[0].name.startsWith('GLEIF') ? 'the global LEI register' : r.sources[0].name;
+  if (!f.legal_name) return { found: null, register, source: r.sources[0], note: f.similar ? ` Similar names there: ${f.similar.slice(0, 3).map((s: any) => s.legal_name).join('; ')}.` : '' };
+  // A longer name that starts the same way can be another company, so it is mentioned and not taken for the vendor.
+  if (f.name_match === 'closest') return { found: null, register, source: r.sources[0], note: ` The closest name there is ${f.legal_name}, number ${f.registration_id}${f.registered_address ? `, ${f.registered_address}` : ''}, which may be another company.` };
+  const how: Record<string, string> = {
+    'best known': ` It is the best-known company called ${name}, and others may share the name.`, 'short name': ` "${name}" is the short name people use for it.`,
+    'former name': ` "${name}" is its former name.`, 'trading name': ` "${name}" is a name it trades under.`,
+  };
+  return {
+    found: { legal_name: f.legal_name, register_number: f.registration_id, ...(f.lei ? { lei: f.lei } : {}), active: f.active, status: f.register_status, ...(f.registered_address ? { address: f.registered_address } : {}), name_match: f.name_match },
+    register, source: r.sources[0],
+    note: `${how[f.name_match] ?? ''}${f.same_name_count > 1 ? ` ${f.same_name_count} companies in that register share the name, so check the number.` : ''}`,
+  };
 }
 
 export const vendor: Service = {
@@ -82,28 +86,29 @@ export const vendor: Service = {
     const name = q.vendor;
     if (!name && !q.vat_number) throw new BadInput('Send `vendor`, `vat_number`, or both.');
     const leiAsked = /^[0-9A-Z]{18}\d{2}$/i.test(q.vat_number ?? '') ? q.vat_number.toUpperCase() : null;
-    const vat = q.vat_number && !leiAsked ? readVat(q.vat_number) : null;
+    let vat: ReturnType<typeof readVat> | null = null, unread: string | undefined;
+    if (q.vat_number && !leiAsked) try { vat = readVat(q.vat_number); } catch (e) { if (!name) throw e; unread = q.vat_number; }
     const covered = vat && COVERED[vat.country];
     const warn = (what: string) => (e: Error) => { console.warn(`source failed: ${what}: ${e.message}`); return e; };
     const place = vat ? ({ EL: 'GR', XI: 'GB' } as Record<string, string>)[vat.country] ?? vat.country : undefined;
     const [vies, reg] = await Promise.all([
-      covered ? readVies(vat.country, vat.number).catch(warn('VIES')) : null,
-      leiAsked ? stamped(`lei ${leiAsked}`, 60 * 60_000, async () => ({ found: ((await getJson<any>(`${GLEIF}?filter[lei]=${leiAsked}`, { headers: { accept: 'application/vnd.api+json' } })).data as any[]).map(company)[0] ?? null, url: `${GLEIF}/${leiAsked}` })).catch(warn('GLEIF'))
-        : name ? findCompany(name, place).catch(warn('GLEIF')) : null,
+      covered ? within(PATIENCE, readVies(vat!.country, vat!.number)).catch(warn('VIES')) : null,
+      leiAsked ?? name ? lookUp(leiAsked ?? name, leiAsked ? undefined : place).catch((e) => { if (e instanceof BadInput) return null; return warn('company register')(e); }) : null,
     ]);
     const viesDown = vies instanceof Error, regDown = reg instanceof Error;
     const wrongDigit = vat?.country === 'DE' && !germanDigitFits(vat.number);
     if (regDown && (viesDown || !vies) && !wrongDigit) throw new SourcesDown('The VAT and company registers could not be reached just now. Try again shortly.');
 
     const read = viesDown || !vies ? null : vies;
-    const found = regDown ? null : reg?.value.found ?? null;
+    const looked = regDown ? null : reg, found = looked?.found ?? null;
     const id = leiAsked ?? (vat ? vat.country + vat.number : undefined);
-    const valid = leiAsked && !regDown ? found?.status === 'ACTIVE' : read ? read.value.valid : wrongDigit ? false : undefined;
+    const valid = leiAsked && !regDown ? found?.active ?? false : read ? read.value.valid : wrongDigit ? false : undefined;
     const regName = leiAsked ? found?.legal_name : read?.value.name;
     const regAddress = leiAsked ? found?.address : read?.value.address;
     const agrees = name && regName ? namesAgree(name, regName) : null;
 
     const say: string[] = [];
+    if (unread) say.push(`"${unread}" is not a VAT number with a country code in front, such as IE6388047V, so no VAT number was checked.`);
     if (id && !leiAsked && !covered) say.push(`${id} is not in the EU's VAT register, which covers EU countries and Northern Ireland only, so it was not checked.${vat?.country === 'GB' ? ' UK numbers can be checked at https://www.gov.uk/check-uk-vat-number.' : ''}`);
     else if (valid === undefined && id) say.push(`${id} could not be checked: ${covered && vies instanceof RegisterDown ? `the VAT register of ${covered} is not answering` : 'the register is not answering'} just now. This does not mean the number is invalid.`);
     else if (valid === false) say.push(`${id} is not valid${read ? ` according to ${covered}'s VAT register` : leiAsked ? ': there is no active company with this LEI' : ': its check digit is wrong, so it cannot be a German VAT number'}.`);
@@ -112,31 +117,31 @@ export const vendor: Service = {
         : agrees === false ? `${id} is a valid number, but it is registered to ${regName}, not to ${name}.`
           : `${id} is valid and registered to ${regName}${regAddress ? `, ${regAddress}` : ''}.${agrees === null && name ? ` That name is in another alphabet, so it was not compared with ${name}.` : ''}`);
     }
-    if (found && !leiAsked) say.push(`The global LEI register lists ${found.legal_name}, ${found.address}.`);
-    else if (!id && name) say.push(`No VAT number was given, and ${name} was not found under exactly that name in the global LEI register.`);
+    if (found && !leiAsked) say.push(`${/^the /.test(looked!.register) ? 'The global LEI register' : `${looked!.register}${looked!.register.includes(',') ? ',' : ''}`} lists ${found.legal_name}, number ${found.register_number}${found.address ? `, ${found.address}` : ''}.${found.active ? '' : ` It is not active (${found.status}).`}${/not renewed/.test(found.status) ? ' Its entry was not renewed, so check that it still exists.' : ''}${looked!.note}`);
+    else if (!id && name && !regDown) say.push(`${unread ? '' : 'No VAT number was given, and '}${name} was not found in ${looked?.register ?? 'the company registers'}. That does not show that it does not exist.${looked?.note ?? ''}`);
 
     const screened = [...new Set([name, regName].filter((n): n is string => Boolean(n)))];
-    const hit = screened.flatMap((n) => screen(n).map((m) => ({ ...m, asked: n }))).filter((m) => m.score >= MATCH).sort((a, b) => b.score - a.score);
-    const lists = [...new Set(hit.map((m) => LISTS[m.list].short))];
-    if (hit.length) say.push(`Possible sanctions match: "${hit[0].asked}" is close to ${hit[0].name} on the ${lists.join(', ')} ${lists.length > 1 ? 'lists' : 'list'}. Check before paying.`);
+    const hits = screened.map((n) => ({ asked: n, ...possible(n) })).filter((s) => s.hits.length).sort((a, b) => b.hits[0].score - a.hits[0].score);
+    const lists = [...new Set(hits[0]?.party.map((m) => LISTS[m.list].short))];
+    if (hits.length) say.push(`Possible sanctions match: "${hits[0].asked}" is close to ${hits[0].hits[0].name} on the ${lists.join(', ')} ${lists.length > 1 ? 'lists' : 'list'}. Check before paying.`);
     else if (screened.length) say.push('No close match on the US, UK, EU or UN sanctions lists.');
 
     const sources: Source[] = [];
     if (read) sources.push({ name: 'European Commission VIES', url: `${VIES}/`, read_at: read.read_at });
-    if (reg && !regDown) sources.push({ name: 'GLEIF global LEI register', url: reg.value.url, read_at: reg.read_at });
+    if (reg && !regDown) sources.push(reg.source);
     if (screened.length) sources.push({ name: 'US, UK, EU and UN sanctions lists', url: LISTS.US.url, read_at: `${dates.UN}T00:00:00Z`, note: `list dates: US ${dates.US}, UK ${dates.UK}, EU ${dates.EU}, UN ${dates.UN}` });
     return {
       fields: {
         ...(name ? { vendor: name } : {}), ...(id ? { vat_number: id } : {}), ...(valid === undefined ? {} : { valid }),
         ...(regName ? { registered_name: regName } : {}), ...(regAddress ? { registered_address: regAddress } : {}),
-        ...(agrees === null ? {} : { name_matches: agrees }), ...(screened.length ? { sanctions_possible_match: hit.length > 0 } : {}),
+        ...(agrees === null ? {} : { name_matches: agrees }), ...(screened.length ? { sanctions_possible_match: hits.length > 0 } : {}),
         ...(found && !leiAsked ? { company_register: found } : {}),
-        ...(hit.length ? { sanctions_matches: hit.slice(0, 3).map((m) => ({ name: m.name, list: m.list_name, reference: m.reference, score: m.score })) } : {}),
+        ...(hits.length ? { sanctions_matches: hits[0].party.slice(0, 3).map((m) => ({ name: m.name, list: m.list_name, reference: m.reference, score: m.score })) } : {}),
       },
       answer: say.join(' '),
       as_of: read?.read_at ?? nowIso(),
       sources,
-      limits: [...(valid ? ['A valid VAT number shows that a business is registered, not that it is trustworthy or solvent.'] : []), ...(regDown ? ['The LEI register could not be reached, so it was not used.'] : [])],
+      limits: [...(valid ? ['A valid VAT number shows that a business is registered, not that it is trustworthy or solvent.'] : []), ...(regDown ? ['The company register could not be reached, so it was not used.'] : [])],
     };
   },
 };

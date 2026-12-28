@@ -4,9 +4,11 @@ import { parts, sameCompany } from '../kit/names.ts';
 import { findRegion, regionName } from '../kit/regions.ts';
 import { norm } from '../kit/text.ts';
 import { BadInput, SourcesDown, type Service, type Source } from '../kit/types.ts';
+import famous from '../../data/companies.json' with { type: 'json' };
 
 type Entry = {
-  legal_name: string; registration_id: string; lei?: string; active: boolean; status: string; country: string; region?: string;
+  /** In Latin letters when the register has it so, with the original beside it. */
+  legal_name: string; original?: string; registration_id: string; lei?: string; active: boolean; status: string; country: string; region?: string;
   address?: string; incorporated?: string; ended?: string;
   /** Something a reader must know before trusting the entry. */
   caution?: string;
@@ -67,7 +69,9 @@ const fromGleif = (d: any): Entry => {
   const lapsed = reg?.status === 'LAPSED' && reg.nextRenewalDate ? nearest(reg.nextRenewalDate) : undefined;
   const others = (want: (type: string) => boolean) => [...(e.otherNames ?? []), ...(e.transliteratedOtherNames ?? [])].filter((o: any) => want(String(o.type))).map((o: any) => o.name);
   const trades = (type: string) => /TRADING|OPERATING|BRAND/.test(type), gone = (type: string) => type === 'PREVIOUS_LEGAL_NAME';
-  return { legal_name: e.legalName.name, registration_id: e.registeredAs ?? d.id, lei: d.id, active: status === 'active', status, caution, lapsed, country: (e.jurisdiction ?? a.country).slice(0, 2), region, address: list(a.addressLines, [a.postalCode, a.city].filter(Boolean).join(' '), a.region && regionName(a.region), a.country), incorporated: e.creationDate ? day(nearest(e.creationDate)) : undefined, also: others((x) => !trades(x) && !gone(x)), trading: others(trades), former: others(gone) };
+  const latin = (n: string) => /[a-z]{2}/.test(norm(n)), also = others((x) => !trades(x) && !gone(x));
+  const english = latin(e.legalName.name) ? undefined : also.find(latin);
+  return { legal_name: english ?? e.legalName.name, ...(english ? { original: e.legalName.name } : {}), registration_id: e.registeredAs ?? d.id, lei: d.id, active: status === 'active', status, caution, lapsed, country: (e.jurisdiction ?? a.country).slice(0, 2), region, address: list(a.addressLines, [a.postalCode, a.city].filter(Boolean).join(' '), a.region && regionName(a.region), a.country), incorporated: e.creationDate ? day(nearest(e.creationDate)) : undefined, also: [e.legalName.name, ...also], trading: others(trades), former: others(gone) };
 };
 const askGleif = async (filter: Record<string, string>, timeoutMs = 6000): Promise<Entry[]> => (await getJson<any>(`${GLEIF}?${encode({ ...Object.fromEntries(Object.entries(filter).map(([k, v]) => [`filter[${k}]`, v])), 'page[size]': '100' })}`, { headers: { accept: 'application/vnd.api+json' }, timeoutMs })).data.map(fromGleif);
 
@@ -115,11 +119,35 @@ const KNOWN: { names: string[]; lei: string; country: string; kind: 'former name
   { names: ['Goldman Sachs'], lei: '784F5XWPLTWKTBV3E584', country: 'US', kind: 'short name' },
   { names: ['Citi'], lei: '6SHGI4ZSSLCXXQSBB395', country: 'US', kind: 'short name' },
   { names: ['KLM NV'], lei: '724500LQC3HN5O30LK18', country: 'NL', kind: 'short name' },
+  { names: ['Meta'], lei: 'BQ4BKCS1HXDV9HN80Z93', country: 'US', kind: 'short name' },
+  { names: ['Sony'], lei: '529900R5WX9N2OI2N910', country: 'JP', kind: 'short name' },
+  { names: ['Dell'], lei: '549300TJB5YBRUPOG437', country: 'US', kind: 'short name' },
+  { names: ['PayPal'], lei: '5493005X2GO78EFZ3E94', country: 'US', kind: 'short name' },
+  { names: ['Zurich', 'Zurich Insurance'], lei: '529900QVNRBND50TXP03', country: 'CH', kind: 'short name' },
+  { names: ['Rolls-Royce'], lei: '213800EC7997ZBLZJH69', country: 'GB', kind: 'short name' },
+  { names: ['Ford'], lei: '20S05OYHG0MQM4VUIC57', country: 'US', kind: 'short name' },
+  { names: ['Mercedes-Benz', 'Mercedes'], lei: '529900R27DL06UVNT076', country: 'DE', kind: 'short name' },
+  { names: ['Coca-Cola', 'Coke'], lei: 'UWJKFUJFZ02DKWI3RY53', country: 'US', kind: 'short name' },
+  { names: ['Disney', 'Walt Disney'], lei: '549300GZKULIZ0WOW665', country: 'US', kind: 'short name' },
+  { names: ['UPS'], lei: 'D01LMJZU09ULLNCY6Z23', country: 'US', kind: 'short name' },
+  { names: ['Foxconn', 'Hon Hai'], lei: '30030004CM3GSZXX7O56', country: 'TW', kind: 'short name' },
+  { names: ['OpenAI'], lei: '254900OPT2UAFWS7HF59', country: 'US', kind: 'short name' },
+  { names: ['Zoom'], lei: '549300T9GCHU0ODOM055', country: 'US', kind: 'short name' },
+  { names: ['Kraken'], lei: '254900IE1ULEZR01BF54', country: 'US', kind: 'short name' },
+  { names: ['IKEA'], lei: '5493008E81TB1MN1VT78', country: 'NL', kind: 'short name' },
 ];
 /** "Statoil" and "Statoil ASA" mean Equinor. "Statoil AS" was another company. */
 const wellKnown = (asked: string, country?: string) => {
   const a = parts(asked), core = a.core.filter((w) => !/^gro(?:up|ep)$/.test(w)).join('');
   return KNOWN.find((k) => (!country || k.country === country) && k.names.some((n) => parts(n).core.filter((w) => w !== 'groep').join('') === core && (!a.forms || a.forms === parts(n).forms)));
+};
+
+const COMPANIES = famous.companies as unknown as Record<string, [country: string, name: string]>;
+/** The well-known companies people mean by this name, best known first. The links are from Wikidata, checked against the LEI register. */
+const bestKnown = (asked: string, country?: string): string[] => {
+  const a = parts(asked), held = (famous.names as Record<string, string[]>)[a.core.join('')] ?? [];
+  const formFits = (name: string) => !a.forms || !/[a-z]{2}/.test(norm(name)) || parts(name).forms === a.forms;
+  return held.filter((lei) => (!country || COMPANIES[lei][0] === country) && formFits(COMPANIES[lei][1]));
 };
 
 /** Words a company often adds to the name people call it by. */
@@ -198,19 +226,22 @@ export const company: Service = {
       source = { name, url: page, read_at: r.read_at };
       return r.value;
     };
+    const sameForm = (e: Entry) => names.some((n) => parts(n).forms && parts(n).forms === parts(e.legal_name).forms);
     const best = (entries: Entry[]) => {
       const seen = new Set<string>();
       return entries.filter((e) => !seen.has(e.registration_id + e.legal_name) && seen.add(e.registration_id + e.legal_name))
         .map((e) => ({ e, near: id && !LEI.test(id) ? 5 : Math.max(...names.map((n) => closeness(n, e))) }))
-        .sort((a, b) => b.near - a.near || Number(b.e.region === place.region) - Number(a.e.region === place.region) || Number(b.e.active) - Number(a.e.active) || (b.e.size ?? 0) - (a.e.size ?? 0) || Number(!!a.e.lapsed) - Number(!!b.e.lapsed) || parts(a.e.legal_name).core.length - parts(b.e.legal_name).core.length);
+        .sort((a, b) => b.near - a.near || Number(b.e.region === place.region) - Number(a.e.region === place.region) || Number(sameForm(b.e)) - Number(sameForm(a.e)) || Number(b.e.active) - Number(a.e.active) || (b.e.size ?? 0) - (a.e.size ?? 0) || Number(!!a.e.lapsed) - Number(!!b.e.lapsed) || parts(a.e.legal_name).core.length - parts(b.e.legal_name).core.length);
     };
 
     const GLOBAL = ['GLEIF global LEI register', 'https://search.gleif.org'] as const;
-    let link = id ? undefined : names.map((n) => wellKnown(n, place.country)).find(Boolean);
+    // A national register is asked first, because it can put the largest company first and knows more about it.
+    const known = id || national ? [] : names.map((n) => bestKnown(n, place.country)).find((x) => x.length) ?? [];
+    let link: { lei: string; kind: 'former name' | 'short name' | 'best known' } | undefined = id ? undefined : names.map((n) => wellKnown(n, place.country)).find(Boolean) ?? (known.length ? { lei: known[0], kind: 'best known' } : undefined);
     if (link) {
       const { lei } = link;
       const read = () => within(8000, askGleif({ lei }, 8000));
-      try { rows = await from(...GLOBAL, lei, () => read().catch(read)); } catch { throw new SourcesDown('The company register could not be reached just now. Try again shortly.'); }
+      try { rows = (await from(...GLOBAL, lei, () => read().catch(read))).filter((e) => e.lei === lei); } catch { throw new SourcesDown('The company register could not be reached just now. Try again shortly.'); }
       if (!rows.length) { link = undefined; reached = false; }
     }
 
@@ -222,7 +253,13 @@ export const company: Service = {
         limits.push(`${national.name} could not be reached just now, so the global LEI register was used instead.`);
       }
     }
-    let ranked = link ? [{ e: rows[0], near: 5 }] : best(rows);
+    if (link?.kind === 'best known') {
+      const close = Math.max(...names.map((n) => closeness(n, rows[0])));
+      if (close === 3) link.kind = 'former name';
+      else if (close < 5) link.kind = 'short name';
+      else if (names.some((n) => parts(n).forms)) link = undefined;
+    }
+    let ranked = known.length && rows.length ? [{ e: rows[0], near: 5 }] : link ? [{ e: rows[0], near: 5 }] : best(rows);
     let elsewhere: Entry[] = [];
     const deadLikeness = (r?: (typeof ranked)[number]) => r?.near === 4 && !r.e.active;
     if (!ranked.length || ranked[0].near < 3 || (!id && deadLikeness(ranked[0]))) {
@@ -285,7 +322,8 @@ export const company: Service = {
     const notes = [
       found.caution && !found.active ? `The register also records ${found.caution}.` : '',
       found.lapsed && !found.active ? `Its entry was due for renewal on ${found.lapsed} and was not renewed, so later changes may be missing.` : '',
-      link ? `"${asked}" is ${link.kind === 'former name' ? 'its former name' : 'the short name people use for it'}. That link comes from this service's own list of well-known names; the facts are from the register.` : '',
+      link?.kind === 'best known' ? `It is the best-known company called ${asked}, and smaller ones may share the name.` : link ? `"${asked}" is ${link.kind === 'former name' ? 'its former name' : 'the short name people use for it'}. That link comes from this service's own list of well-known names; the facts are from the register.` : '',
+      known.length > 1 && link ? `${known.slice(1).map((l) => `${COMPANIES[l][1]} (${countryByCode(COMPANIES[l][0])?.name ?? COMPANIES[l][0]})`).join(' and ')} also ${known.length > 2 ? 'go' : 'goes'} by that name.` : '',
       former ? `It was formerly ${former}. Another company may have used a similar name, so check the number.` : '',
       trading ? `"${trading}" is a trading name it uses, not its legal name, so another company may be the one you mean.` : '',
       near === 1 || near === 4 ? `This is the closest registered name to "${asked}"; there is no exact match.` : '',
@@ -293,13 +331,14 @@ export const company: Service = {
       gone ? `${gone.legal_name} (${gone.registration_id}) also has that name and is no longer active (${gone.status}${gone.ended ? `, ${gone.ended}` : ''}).` : '',
       place.region && found.region !== place.region ? `It is registered in ${placeName(found)}, not in ${regionName(place.region)}.` : '',
     ].filter(Boolean);
-    const opening = !found.active ? `No, ${found.legal_name} is not active (${found.status}${found.ended ? `, ${found.ended}` : ''}) according to ${register}`
-      : found.lapsed ? `${found.legal_name} was last listed as active in ${register}, but its entry was due for renewal on ${found.lapsed} and was not renewed, so it may have closed or merged since${found.caution ? `. The register also records ${found.caution}` : ''}`
-        : `Yes, ${found.legal_name} is active according to ${register}${found.caution ? `, but the register records ${found.caution}` : ''}`;
+    const called = `${found.legal_name}${found.original ? ` (${found.original})` : ''}`;
+    const opening = !found.active ? `No, ${called} is not active (${found.status}${found.ended ? `, ${found.ended}` : ''}) according to ${register}`
+      : found.lapsed ? `${called} was last listed as active in ${register}, but its entry was due for renewal on ${found.lapsed} and was not renewed, so it may have closed or merged since${found.caution ? `. The register also records ${found.caution}` : ''}`
+        : `Yes, ${called} is active according to ${register}${found.caution ? `, but the register records ${found.caution}` : ''}`;
     const others = near < 5 ? ranked.slice(1).filter((r) => r.near >= 1).slice(0, 4).map((r) => r.e.legal_name) : [];
     return {
       fields: {
-        legal_name: found.legal_name, registration_id: found.registration_id, active: found.active, register_status: found.active && found.lapsed ? `${found.status} when last updated; entry not renewed since ${found.lapsed}` : found.status, jurisdiction: placeName(found),
+        legal_name: found.legal_name, ...(found.original ? { legal_name_original: found.original } : {}), registration_id: found.registration_id, active: found.active, register_status: found.active && found.lapsed ? `${found.status} when last updated; entry not renewed since ${found.lapsed}` : found.status, jurisdiction: placeName(found),
         ...(found.address ? { registered_address: found.address } : {}), ...(found.incorporated ? { incorporated: found.incorporated } : {}), ...(found.ended ? { ended: found.ended } : {}), ...(found.lei ? { lei: found.lei } : {}),
         name_match: link ? link.kind : near === 5 ? 'exact' : near === 3 ? 'former name' : near === 2 ? 'trading name' : 'closest', ...(former ? { former_name: former } : {}), ...(twins > 1 ? { same_name_count: twins } : {}), ...(others.length ? { other_close_names: others } : {}),
       },

@@ -72,8 +72,8 @@ test('a country that gives no name is said to give no name, and the name is not 
 });
 
 test('the company register entry is only used when the name is really the same', async (t) => {
-  stubFetch(t, { 'ec.europa.eu': vies({}), 'api.gleif.org': gleif(lei('Siemens Healthineers AG'), lei('Verein von Belegschaftsaktionären in der Siemens AG, e.V.')) });
-  assert.ok(!('company_register' in (await vendor.run({ vendor: 'Siemens AG', vat_number: 'DE129274202' })).fields));
+  stubFetch(t, { 'ec.europa.eu': vies({}), 'api.gleif.org': gleif(lei('Zorblax Healthineers AG'), lei('Verein von Belegschaftsaktionären in der Zorblax AG, e.V.')) });
+  assert.ok(!('company_register' in (await vendor.run({ vendor: 'Zorblax AG', vat_number: 'DE129274202' })).fields));
 });
 
 test('British and unknown countries are said to be outside this register', async (t) => {
@@ -99,4 +99,49 @@ test('a vendor without a VAT number is looked up by name, and nothing at all is 
   assert.ok(!('valid' in r.fields));
   assert.equal((r.fields.company_register as any).legal_name, 'SAP SE');
   await assert.rejects(vendor.run({}), BadInput);
+});
+
+const both = (rows: any[]) => (_: unknown, url: string) => { const id = new URL(url).searchParams.get('filter[lei]'); return { data: rows.filter((r) => !id || r.id === id) }; };
+
+test('of several companies with one name the right one is found, and the others are not hidden', async (t) => {
+  stubFetch(t, { 'api.gleif.org': both([lei('Siemens', 'ZA', 'ZA'), lei('Siemens Aktiengesellschaft')]) });
+  for (const name of ['Siemens AG', 'Siemens Aktiengesellschaft']) assert.equal((await vendor.run({ vendor: name })).fields.company_register && ((await vendor.run({ vendor: name })).fields.company_register as any).legal_name, 'Siemens Aktiengesellschaft', name);
+  forgetAll(); t.mock.restoreAll();
+  stubFetch(t, { 'api.gleif.org': both([lei('Amazon Limited Company', 'SA', 'SA'), lei('AMAZON.COM, INC.', 'ZXTILKJKG63JELOEG630', 'US')]) });
+  const r = await vendor.run({ vendor: 'Amazon' });
+  assert.equal((r.fields.company_register as any).legal_name, 'AMAZON.COM, INC.');
+  assert.match(r.answer, /"Amazon" is the short name/);
+  forgetAll(); t.mock.restoreAll();
+  stubFetch(t, { 'api.gleif.org': both([lei('Zorblax Ltd', 'A', 'GB'), lei('Zorblax GmbH', 'B', 'DE')]) });
+  const z = await vendor.run({ vendor: 'Zorblax' });
+  assert.match(z.answer, /2 companies .*share the name/);
+});
+
+test('a company that has closed is said to have closed', async (t) => {
+  const gone = lei('Zorblax GmbH'); gone.attributes.entity.status = 'INACTIVE';
+  stubFetch(t, { 'api.gleif.org': both([gone]) });
+  const r = await vendor.run({ vendor: 'Zorblax GmbH' });
+  assert.match(r.answer, /not active/i);
+  assert.equal((r.fields.company_register as any).active, false);
+});
+
+test('a VAT number that cannot be read does not stop the rest of the check', async (t) => {
+  stubFetch(t, { 'api.gleif.org': both([lei('Zorblax GmbH')]) });
+  for (const vat_number of ['not available', '6388047V', '12-3456789']) {
+    const r = await vendor.run({ vendor: 'Zorblax GmbH', vat_number });
+    assert.ok(!('valid' in r.fields) && !('vat_number' in r.fields));
+    assert.match(r.answer, new RegExp(`"${vat_number}" is not a VAT number with a country code`));
+    assert.equal((r.fields.company_register as any).legal_name, 'Zorblax GmbH');
+  }
+  await assert.rejects(vendor.run({ vat_number: 'hello' }), BadInput);
+});
+
+test('a VAT register that never answers does not use up the whole wait', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  stubFetch(t, { 'ec.europa.eu': 'hang', 'api.gleif.org': both([lei('Zorblax GmbH')]) });
+  const wait = vendor.run({ vendor: 'Zorblax GmbH', vat_number: 'DE129274202' });
+  for (let i = 0; i < 40; i++) { await new Promise((ok) => setImmediate(ok)); t.mock.timers.tick(300); }
+  const r = await Promise.race([wait, new Promise<null>((ok) => setImmediate(() => ok(null)))]);
+  assert.ok(r, 'no answer after 12 seconds');
+  assert.match(r.answer, /does not mean the number is invalid/);
 });

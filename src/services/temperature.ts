@@ -1,4 +1,5 @@
 import { cached, getJson, getText, stamped } from '../kit/fetch.ts';
+import { findAirport } from '../kit/airports.ts';
 import { findPlace, kmBetween, type Place } from '../kit/places.ts';
 import { SourcesDown, type Service, type Source } from '../kit/types.ts';
 import { nowIso } from '../kit/num.ts';
@@ -58,15 +59,18 @@ export const temperature: Service = {
   intent: 'WEATHER_CHECK_TEMPERATURE',
   title: 'Last Mile Temperature',
   description: 'Current air temperature in degrees Celsius for a city, airport or coordinates, from the Norwegian Meteorological Institute and checked against the nearest airport report.',
-  params: [{ name: 'location', type: 'string', required: true, description: 'City or place name (add the country or state if the name is common), a four-letter airport code, or latitude,longitude.', aliases: ['city', 'place', 'key', 'query', 'q'] }],
+  params: [{ name: 'location', type: 'string', required: true, description: 'City or place name (add the country or state if the name is common), an airport code or name, or latitude,longitude.', aliases: ['city', 'place', 'key', 'query', 'q'] }],
   example: { location: 'London' },
   mapping: { input: { location: { from: 'location' } }, output: { temperature_c: { path: 'temperature_c' } } },
   async run(q) {
     const text = q.location;
-    const p = findPlace(text);
-    if (!p && /^[A-Za-z]{4}$/.test(text)) { // city names come first: Kobe and Lima are also airport codes elsewhere
-      const own = await airportReports(`ids=${text.toUpperCase()}`).catch(() => []);
-      if (own.length) return reply(own[0], own[0].name);
+    const own = async (code: string) => (await airportReports(`ids=${code}`).catch(() => []))[0];
+    const airport = findAirport(text);
+    if (airport) { const r = await own(airport.code); if (r) return reply(r, r.name); }
+    const p = airport ? { name: `${airport.name} (${airport.code})`, country: airport.country, lat: airport.lat, lon: airport.lon } : findPlace(text);
+    if (!p && /^[A-Za-z]{4}$/.test(text)) { // a small airport that is not on our list
+      const r = await own(text.toUpperCase());
+      if (r) return reply(r, r.name);
     }
     if (!p) return { fields: { location: text }, answer: `No place called "${text}" was found, so no temperature is given. Try adding the country, or use latitude,longitude.`, sources: [{ name: 'GeoNames city list', url: 'https://www.geonames.org', read_at: nowIso() }] };
 

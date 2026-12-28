@@ -298,8 +298,8 @@ test('a register that never answers does not use up the whole wait', async (t) =
 });
 
 test('when a search by any name is slow, a search by legal name is tried', async (t) => {
-  stubFetch(t, { 'entity.names': 503, 'entity.legalName': { data: [lei('Siemens Aktiengesellschaft')] } });
-  assert.equal((await company.run({ company: 'Siemens AG', jurisdiction: 'Germany' })).fields.legal_name, 'Siemens Aktiengesellschaft');
+  stubFetch(t, { 'entity.names': 503, 'entity.legalName': { data: [lei('Zorblax Aktiengesellschaft')] } });
+  assert.equal((await company.run({ company: 'Zorblax AG', jurisdiction: 'Germany' })).fields.legal_name, 'Zorblax Aktiengesellschaft');
 });
 
 test('when the entry behind a well-known name cannot be read, no namesake takes its place', async (t) => {
@@ -328,4 +328,38 @@ test('when the national register shows only a dead near match, the global one is
   const other = { ...old, businessId: { value: '2' }, names: [{ name: 'Nordea Rahoitus Suomi Oy', type: '1' }], tradeRegisterStatus: '1', endDate: undefined };
   stubFetch(t, { 'avoindata.prh.fi': { companies: [old, other] }, 'api.gleif.org': gleif([lei('Nordea Bank Abp', { country: 'FI', number: '2858394-9' })]) });
   assert.equal((await company.run({ company: 'Nordea', jurisdiction: 'Finland' })).fields.registration_id, '2858394-9');
+});
+
+const NIKE = '787RXPR0UX0O0XUXPZ81';
+test('a bare well-known name means the well-known company, not a small one that is first in the list', async (t) => {
+  const rows = [lei('NIKE', { id: 'LUX', country: 'LU' }), lei('NIKE, INC.', { id: NIKE, country: 'US', region: 'US-OR', number: '060505-13' })];
+  stubFetch(t, { 'api.gleif.org': gleif(rows) });
+  const r = await company.run({ company: 'Nike' });
+  assert.equal(r.fields.legal_name, 'NIKE, INC.', r.answer);
+  assert.equal(r.fields.name_match, 'best known');
+  assert.match(r.answer, /best-known company called Nike/i);
+  assert.equal((await company.run({ company: 'Nike', jurisdiction: 'Luxembourg' })).fields.legal_name, 'NIKE', 'the country asked for decides');
+  assert.equal((await company.run({ company: 'Nike, Inc.' })).fields.name_match, 'exact');
+});
+
+test('of two companies with one name the one with the same legal form is meant', async (t) => {
+  stubFetch(t, { 'api.gleif.org': gleif([lei('Zorblax', { id: 'ZA', country: 'ZA' }), lei('Zorblax Aktiengesellschaft', { id: 'DE' })]) });
+  for (const name of ['Zorblax AG', 'Zorblax Aktiengesellschaft']) assert.equal((await company.run({ company: name })).fields.legal_name, 'Zorblax Aktiengesellschaft', name);
+});
+
+test('a second well-known company of the same name is mentioned', async (t) => {
+  stubFetch(t, { 'api.gleif.org': gleif([lei('Siemens Aktiengesellschaft', { id: 'W38RGI023J3WT1HWRP32' })]) });
+  const r = await company.run({ company: 'Siemens' });
+  assert.equal(r.fields.legal_name, 'Siemens Aktiengesellschaft');
+  assert.match(r.answer, /SIEMENS PLC \(United Kingdom\)/);
+});
+
+test('a legal name in another alphabet is given in English when the register has it', async (t) => {
+  const samsung = lei('삼성전자(주)', { id: '9884007ER46L6N7EI764', country: 'KR' });
+  (samsung.attributes.entity as any).otherNames = [{ name: 'SAMSUNG ELECTRONICS CO., LTD.', type: 'ALTERNATIVE_LANGUAGE_LEGAL_NAME' }];
+  stubFetch(t, { 'api.gleif.org': gleif([samsung]) });
+  const r = await company.run({ company: 'Samsung Electronics' });
+  assert.equal(r.fields.legal_name, 'SAMSUNG ELECTRONICS CO., LTD.');
+  assert.equal(r.fields.legal_name_original, '삼성전자(주)');
+  assert.match(r.answer, /SAMSUNG ELECTRONICS CO\., LTD\. \(삼성전자\(주\)\)/);
 });

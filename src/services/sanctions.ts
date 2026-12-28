@@ -165,6 +165,12 @@ function sameParty(a: number, b: number): boolean {
   return a === b || names(b).some((n) => mine.has(n));
 }
 
+/** Listings close enough to count, and among them those that share a name with the closest one. */
+export function possible(name: string): { all: Found[]; hits: Found[]; party: Found[] } {
+  const all = look(name), hits = all.filter((m) => m.score >= MATCH);
+  return { all, hits, party: hits.filter((m) => sameParty(hits[0].row, m.row)) };
+}
+
 export type Owner = { name: string; percent: number };
 /** Reads "Name 30%, Other Name 30%", or a JSON list of names and percentages. */
 export function parseOwners(text: string): Owner[] {
@@ -208,10 +214,8 @@ export const sanctions: Service = {
   async run(q): Promise<Reply> {
     const name = nameIn(q.name);
     if (!/[a-z]{2}/.test(norm(name))) throw new BadInput('Send the name in Latin letters, such as Igor Sechin.');
-    const all = look(name);
-    const hits = all.filter((m) => m.score >= MATCH);
     // Several people can share a name, so the lists named are those that hold the best match.
-    const party = hits.filter((m) => sameParty(hits[0].row, m.row)), others = hits.filter((m) => !party.includes(m));
+    const { all, hits, party } = possible(name), others = hits.filter((m) => !party.includes(m));
     const top = [...party, ...others].slice(0, 5);
     const lists = (Object.keys(LISTS) as List[]).filter((l) => party.some((m) => m.list === l));
     const best = all[0]?.score ?? 0;

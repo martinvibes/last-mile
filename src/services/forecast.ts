@@ -1,4 +1,4 @@
-import airports from '../../data/airports.json' with { type: 'json' };
+import { findAirport, type Airport } from '../kit/airports.ts';
 import { cached, getJson, getText, stamped } from '../kit/fetch.ts';
 import { nowIso } from '../kit/num.ts';
 import { findPlace, kmBetween, type Place } from '../kit/places.ts';
@@ -10,40 +10,6 @@ const MET = 'https://api.met.no/weatherapi/locationforecast/2.0/complete';
 const AVIATION = 'https://aviationweather.gov/api/data';
 const iso = (ms: number) => new Date(ms).toISOString().replace('.000', '');
 const one = (x: number) => Math.round(x * 10) / 10;
-
-// ---- Airports ----
-type Row = [icao: string, iata: string, site: string, country: string, lat: number, lon: number, priority: number];
-export type Airport = { code: string; name: string; country: string; lat: number; lon: number };
-const rows = airports as Row[];
-const asAirport = (r: Row): Airport => ({ code: r[0], name: `${r[2].replace('/', ' ').replace(/ (Intl|Arpt|Fld|Apt)\b.*$/, '')} airport`, country: r[3], lat: r[4], lon: r[5] });
-const FILLER = /\b(?:airport|aerodrome|airfield|intl|international|arpt|the|weather|at|in)\b/g;
-/** Names people use that the official list writes differently. */
-const KNOWN: Record<string, string> = { 'charles de gaulle': 'LFPG', 'paris charles de gaulle': 'LFPG', 'roissy': 'LFPG', 'john f kennedy': 'KJFK', 'murtala muhammed': 'DNMM', 'lagos murtala muhammed': 'DNMM', 'nnamdi azikiwe': 'DNAA', 'ohare': 'KORD', 'chicago ohare': 'KORD', 'dulles': 'KIAD', 'washington dulles': 'KIAD', 'reagan national': 'KDCA', 'barajas': 'LEMD', 'fiumicino': 'LIRF', 'malpensa': 'LIMC', 'sheremetyevo': 'UUEE', 'incheon': 'RKSI', 'narita': 'RJAA', 'chek lap kok': 'VHHH', 'pudong': 'ZSPD', 'indira gandhi': 'VIDP', 'kotoka': 'DGAA', 'jomo kenyatta': 'HKJK', 'or tambo': 'FAOR' };
-
-/** Finds an airport by code or name. A plain city name gives null, so cities get the city forecast. */
-export function findAirport(text: string): Airport | null {
-  const q = text.trim();
-  const says = /\b(?:airport|aerodrome|airfield|intl)\b/i.test(q);
-  const code = q.replace(/\s*\b(?:airport|aerodrome)\b\s*/i, '').trim();
-  const city = findPlace(code);
-  if (/^[A-Za-z]{3,4}$/.test(code) && (says || !city || (/^[A-Z]{3}$/.test(code) && norm(city.name.split(',')[0]) !== norm(code)))) {
-    const r = rows.find((x) => x[code.length === 4 ? 0 : 1] === code.toUpperCase());
-    if (r) return asAirport(r);
-  }
-  if (!says && findPlace(q)) return null;
-  const inside = /\(([A-Z]{3,4})\)/.exec(q); // "New York (JFK)"
-  if (inside) { const r = rows.find((x) => x[inside[1].length === 4 ? 0 : 1] === inside[1]); if (r) return asAirport(r); }
-  const name = norm(q).replace(FILLER, ' ').replace(/\s+/g, ' ').trim();
-  if (!name) return null;
-  const known = rows.find((x) => x[0] === KNOWN[name]);
-  if (known) return asAirport(known);
-  const words = name.split(' ');
-  const near = findPlace(name);
-  const hits = rows.filter((r) => { const site = norm(r[2]).split(' '); return words.every((w) => site.includes(w)); });
-  const local = near ? hits.filter((r) => kmBetween(near, { lat: r[4], lon: r[5] }) < 120) : hits;
-  const best = (local.length ? local : says && near ? rows.filter((r) => r[6] <= 5 && kmBetween(near, { lat: r[4], lon: r[5] }) < 60) : near ? [] : hits).sort((a, b) => a[6] - b[6])[0];
-  return best ? asAirport(best) : null;
-}
 
 // ---- Words for the sky ----
 export function sky(symbol: string): string {
@@ -152,8 +118,9 @@ export const forecast: Service = {
     output: Object.fromEntries(['location', 'when', 'temp_max_c', 'temp_min_c', 'precipitation_probability_pct', 'condition'].map((f) => [f, { path: f }])),
   },
   async run(q) {
-    const hours = q.window_hours ? Number(q.window_hours.replace(/\s*(h|hr|hrs|hours?)$/i, '')) : 24;
-    if (!Number.isInteger(hours) || hours < 1 || hours > 240) throw new BadInput('`window_hours` must be a whole number from 1 to 240.');
+    const span = /^(?:the\s+)?(?:next\s+|over\s+)?(\d+(?:\.\d+)?)\s*(h|hrs?|hours?|d|days?|w|weeks?)?$/i.exec(q.window_hours?.trim() ?? '24');
+    const hours = span ? Number(span[1]) * (/^d/i.test(span[2] ?? '') ? 24 : /^w/i.test(span[2] ?? '') ? 168 : 1) : NaN;
+    if (!Number.isInteger(hours) || hours < 1 || hours > 240) throw new BadInput('`window_hours` must be a whole number from 1 to 240, or something like 3 days.');
     const airport = findAirport(q.location);
     const place: Place | null = airport ? { name: `${airport.name} (${airport.code})`, country: airport.country, lat: airport.lat, lon: airport.lon } : findPlace(q.location);
     if (!place) return { fields: { location: q.location }, answer: `No place called "${q.location}" was found, so no forecast is given. Try adding the country, or use latitude,longitude.`, sources: [{ name: 'GeoNames city list', url: 'https://www.geonames.org', read_at: nowIso() }] };

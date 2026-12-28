@@ -34,10 +34,11 @@ function inArea(r: Row, area: string): boolean {
 }
 
 /** Names where the largest city with that exact spelling is not the one people mean. */
-const MEANT: Record<string, string> = {
+export const MEANT: Record<string, string> = {
   'st petersburg': 'Saint Petersburg, Russia', medina: 'Madinah, Saudi Arabia', hanover: 'Hannover, Germany', calcutta: 'Kolkata, India', bali: 'Denpasar, Indonesia', valencia: 'Valencia, Spain', odessa: 'Odesa, Ukraine',
   victoria: 'Victoria, British Columbia, Canada', bethlehem: 'Bethlehem, Palestine', la: 'Los Angeles, United States', hawaii: 'Honolulu, United States', pekin: 'Beijing, China', leon: 'León de los Aldama, Mexico', singapur: 'Singapore, Singapore',
-  newcastle: 'Newcastle upon Tyne, United Kingdom', goa: 'Panaji, India', nara: 'Nara-shi, Japan', halle: 'Halle (Saale), Germany', padova: 'Padua, Italy', dalat: 'Ðà Lạt, Vietnam', marsella: 'Marseille, France', 'puerto rico': 'San Juan, Puerto Rico',
+  newcastle: 'Newcastle upon Tyne, United Kingdom', goa: 'Panjim, India', panaji: 'Panjim, India', nara: 'Nara-shi, Japan', halle: 'Halle (Saale), Germany', padova: 'Padua, Italy', dalat: 'Ðà Lạt, Vietnam', marsella: 'Marseille, France', 'puerto rico': 'San Juan, Puerto Rico',
+  kerala: 'Thiruvananthapuram, India', kashmir: 'Srinagar, India', java: 'Jakarta, Indonesia', sumatra: 'Medan, Indonesia', majorca: 'Palma, Spain', mallorca: 'Palma, Spain', cornwall: 'Truro, United Kingdom', essex: 'Chelmsford, United Kingdom', devon: 'Exeter, United Kingdom', yorkshire: 'Leeds, United Kingdom', siberia: 'Novosibirsk, Russia', hessen: 'Frankfurt am Main, Germany',
 };
 const HOME_NATIONS: Record<string, string> = { scotland: 'Edinburgh', wales: 'Cardiff', 'northern ireland': 'Belfast' };
 
@@ -58,6 +59,28 @@ function pick(name: string, areas: string[]): Row | null {
   return null;
 }
 
+/** Regions by name. "Florida" is a town in Cuba too, but the state is what people mean. */
+const byRegion = new Map<string, { cc: string; code: string; name: string }[]>();
+for (const [key, name] of Object.entries(regions)) { const [cc, code] = [key.slice(0, 2), key.slice(3)], k = norm(name), a = byRegion.get(k); if (a) a.push({ cc, code, name }); else byRegion.set(k, [{ cc, code, name }]); }
+const STATES = new Set(['US', 'CA', 'AU']);
+/** Where the city or country of that name is meant and not the state. */
+const NOT_A_STATE = new Set(['new york', 'washington', 'georgia', 'victoria']);
+function largestIn(name: string, areas: string[]): { row: Row; region: string } | null {
+  const asked = norm(name), k = asked.replace(/^(?:state|province|region) of (?:the )?/, '').replace(/ (?:state|province|region)$/, '');
+  const country = areas.length === 1 ? findCountry(areas[0])?.iso2 : undefined;
+  if (areas.length && !country) return null;
+  if (!country && asked === k && NOT_A_STATE.has(k)) return null;
+  const named = (byRegion.get(k) ?? byRegion.get(asked) ?? []).filter((g) => !country || g.cc === country).sort((a, b) => Number(STATES.has(b.cc)) - Number(STATES.has(a.cc)));
+  const city = asked === k ? pick(name, areas) : null;
+  for (const g of named) {
+    // Quebec and Madrid are cities in the region of the same name, and a large city comes before a region elsewhere.
+    if (city && ((city[3] === g.cc && city[4] === g.code) || (!STATES.has(g.cc) && city[7] >= 100_000))) return null;
+    const row = (data.places as Row[]).find((r) => r[3] === g.cc && r[4] === g.code);
+    if (row) return { row, region: g.name };
+  }
+  return null;
+}
+
 /** Finds a place by coordinates or name. Returns null when it is not known. Never guesses. */
 export function findPlace(q: string): Place | null {
   const text = q.trim();
@@ -73,12 +96,13 @@ export function findPlace(q: string): Place | null {
   const meant = areas.length ? undefined : MEANT[norm(name)];
   if (meant) return findPlace(meant);
   const capital = areas.length ? null : capitalOf(name);
-  let r = capital ?? pick(name, areas);
+  const state = capital ? null : largestIn(name, areas);
+  let r = capital ?? state?.row ?? pick(name, areas);
   const words = name.split(/\s+/);
   for (let n = 1; !r && n < words.length; n++) r = pick(words.slice(0, -n).join(' '), [words.slice(-n).join(' '), ...areas]);
   if (!r) return null;
   const region = regions[`${r[3]}.${r[4]}`];
   const country = countryByCode(r[3])?.name ?? r[3];
   const sameName = byMain.get(norm(r[0]))!.length > 1;
-  return { name: [r[0], sameName && region && norm(region) !== norm(r[0]) ? region : '', country].filter(Boolean).join(', ') + (capital ? ' (the capital)' : ''), country: r[3], lat: r[5], lon: r[6] };
+  return { name: [r[0], sameName && region && norm(region) !== norm(r[0]) ? region : '', country].filter(Boolean).join(', ') + (capital ? ' (the capital)' : state ? ` (the largest city in ${state.region})` : ''), country: r[3], lat: r[5], lon: r[6] };
 }

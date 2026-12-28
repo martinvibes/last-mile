@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPlace, kmBetween } from '../src/kit/places.ts';
+import { MEANT, findPlace, kmBetween } from '../src/kit/places.ts';
 import { BadInput } from '../src/kit/types.ts';
 
 const near = (q: string, country: string, lat: number, lon: number) => {
@@ -66,4 +66,14 @@ test('a name people use for a big city is not given to a small town', () => {
 test('provinces, states and repeated names after the comma are understood', () => {
   const want = { 'Vancouver, BC': 'CA', 'Toronto, ON': 'CA', 'London, ON': 'CA', 'Sydney, NSW': 'AU', 'Melbourne, VIC': 'AU', 'Lagos, Lagos State, Nigeria': 'NG', 'Berlin, Berlin, Germany': 'DE', 'Montreal, QC, Canada': 'CA', 'Perth, WA': 'AU', 'Seattle, WA': 'US' };
   for (const [k, v] of Object.entries(want)) assert.equal(findPlace(k)?.country, v, k);
+});
+
+test('a state, province or region means its largest city, and the answer says so', () => {
+  const want = { Florida: 'Jacksonville', Texas: 'Houston', Arizona: 'Phoenix', Colorado: 'Denver', Virginia: 'Virginia Beach', Montana: 'Billings', California: 'Los Angeles', Ohio: 'Columbus', Ontario: 'Toronto', 'Florida, USA': 'Jacksonville', 'Georgia, USA': 'Atlanta', 'Washington State': 'Seattle', 'State of Texas': 'Houston', Queensland: 'Brisbane', Tasmania: 'Hobart', Bavaria: 'Munich', Tuscany: 'Florence' };
+  for (const [k, v] of Object.entries(want)) assert.match(findPlace(k)?.name ?? 'nothing', new RegExp(`^${v}.*largest city in`), `${k}: ${findPlace(k)?.name}`);
+  for (const [k, v] of Object.entries({ 'New York': 'New York', Washington: 'Washington', Quebec: 'Qu[eé]bec', Georgia: 'Tbilisi', Madrid: 'Madrid', Delhi: 'Delhi', Salzburg: 'Salzburg' })) { assert.match(findPlace(k)!.name, new RegExp(`^${v}`), k); assert.doesNotMatch(findPlace(k)!.name, /largest/, k); }
+});
+
+test('every name on the short list of meanings leads to a real place', () => {
+  for (const [k, v] of Object.entries(MEANT)) assert.ok(findPlace(k), `${k} → ${v}`);
 });

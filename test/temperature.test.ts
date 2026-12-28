@@ -64,3 +64,17 @@ test('a city whose name is also an airport code is read as the city', async (t) 
   stubFetch(t, { 'ids=KOBE': [metar('KOBE', 27.26, -80.85, 21)], 'ids=LIMA': [metar('LIMA', 45.08, 7.6, 3)], 'met.no': met(2.5, 2.5), bbox: [] });
   for (const location of ['Kobe', 'Lima']) assert.equal((await temperature.run({ location })).fields.temperature_c, 2.5, location);
 });
+
+test('an airport can be named by its three-letter code or its name', async (t) => {
+  const calls = stubFetch(t, { 'ids=KJFK': [metar('KJFK', 40.64, -73.78, 7)], 'ids=EGLL': [metar('EGLL', 51.47, -0.46, 9)], 'met.no': met(20, 20), bbox: [] });
+  assert.equal((await temperature.run({ location: 'JFK' })).fields.temperature_c, 7);
+  assert.equal((await temperature.run({ location: 'Heathrow Airport' })).fields.temperature_c, 9);
+  assert.ok(!calls.some((c) => c.includes('bbox')));
+});
+
+test('an airport without a report of its own gets the weather service value for that spot', async (t) => {
+  stubFetch(t, { 'ids=KJFK': [], 'met.no': met(20, 20), bbox: [] });
+  const r = await temperature.run({ location: 'JFK' });
+  assert.equal(r.fields.temperature_c, 20);
+  assert.match(r.answer, /John F|Kennedy|JFK|New York/i);
+});

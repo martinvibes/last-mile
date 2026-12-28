@@ -1,6 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { findAirport, forecast, inside, sky } from '../src/services/forecast.ts';
+import { findAirport } from '../src/kit/airports.ts';
+import { forecast, inside, sky } from '../src/services/forecast.ts';
 import { BadInput, SourcesDown } from '../src/kit/types.ts';
 import { forgetAll } from '../src/kit/fetch.ts';
 import { stubFetch } from './stub.ts';
@@ -80,6 +81,19 @@ test('airports are found by code or name, and cities are not mistaken for airpor
   assert.equal(findAirport('Lagos airport')?.code, 'DNMM');
   assert.equal(findAirport('Frankfurt airport')?.code, 'EDDF');
   for (const city of ['Berlin', 'London', 'Lima', 'Kobe', 'Paris', 'Oslo', 'Nice']) assert.equal(findAirport(city), null, city);
+});
+
+test('three capitals are an airport code, and a park or a state is never an airport', () => {
+  const want = { MAN: 'EGCC', ATH: 'LGAV', SAN: 'KSAN', WAW: 'EPWA', CAN: 'ZGGG', DAR: 'HTDA', LGW: 'EGKK' };
+  for (const [k, v] of Object.entries(want)) assert.equal(findAirport(k)?.code, v, k);
+  for (const k of ['Yosemite', 'Texas', 'Arizona', 'Florida', 'USA', 'UAE', 'Grand Canyon']) assert.equal(findAirport(k), null, k);
+  for (const [k, v] of Object.entries({ Heathrow: 'EGLL', Gatwick: 'EGKK', Schiphol: 'EHAM', 'Yosemite airport': 'KFAT', 'New York (JFK)': 'KJFK', Changi: 'WSSS', LaGuardia: 'KLGA' })) assert.equal(findAirport(k)?.code, v, k);
+});
+
+test('a window can be given in days or weeks', async (t) => {
+  stubFetch(t, { 'met.no': met() });
+  for (const [text, hours] of Object.entries({ '3 days': 72, '2 day': 48, '1 week': 168, 'next 48 hours': 48, '12 h': 12, '24.0': 24 })) assert.equal((await forecast.run({ location: 'Lagos', window_hours: text })).fields.window_hours, hours, text);
+  await assert.rejects(forecast.run({ location: 'Lagos', window_hours: '3 weeks' }), BadInput);
 });
 
 test('an airport adds its report, gusts, visibility and storms, with the official times', async (t) => {
