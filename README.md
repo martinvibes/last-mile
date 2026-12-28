@@ -14,9 +14,9 @@ Every service with a score below was asked 20 questions on its public address. E
 | --- | --- | --- | --- |
 | Crypto Price | `CRYPTO_PRICE_USD` | [20/20](evidence/2026-12-28-crypto-price.json) | CoinGecko |
 | Currency | `CURRENCY_EXCHANGE_CONVERT` | [20/20](evidence/2026-12-28-currency.json) | Fawazahmed0 currency-api (daily rates) |
-| Temperature | `WEATHER_CHECK_TEMPERATURE` | [20/20](evidence/2026-12-28-temperature.json) | Open-Meteo |
+| Temperature | `WEATHER_CHECK_TEMPERATURE` | [18/20](evidence/2026-12-28-temperature.json) | Open-Meteo |
 | CVE Lookup | `CVE_LOOKUP_CVSS` | [19/20](evidence/2026-12-28-cve.json) | Shodan CVEDB |
-| Certificate Check | `SSL_VERIFICATION_CERT` | [17/20](evidence/2026-12-28-ssl.json) | curl |
+| Certificate Check | `SSL_VERIFICATION_CERT` | [19/20](evidence/2026-12-28-ssl.json) | curl |
 | DNS Lookup | `DNS_RECORD_LOOKUP_GENERAL` | [20/20](evidence/2026-12-28-dns.json) | Quad9 through dig |
 | Unemployment Rate | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [20/20](evidence/2026-12-28-unemployment.json) | World Bank's live service |
 | Wallet Balance | `WALLET_BALANCE_CHECK_GENERAL` | [20/20](evidence/2026-12-28-wallet.json) | Other public nodes at the same block, Jupiter, blockchain.info |
@@ -24,11 +24,11 @@ Every service with a score below was asked 20 questions on its public address. E
 | Token Supply | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | [20/20](evidence/2026-12-28-token-supply.json) | Other public nodes at the same block, CoinPaprika, CoinGecko |
 | Sanctions Screening | `SANCTIONS_SCREENING_MATCH_GENERAL` | [20/20](evidence/2026-12-28-sanctions.json) | Answers fixed by hand, and OFAC's own live search page for each US match |
 | Vendor Check | `VENDOR_VERIFY_GENERAL` | [20/20](evidence/2026-12-28-vendor.json) | The Commission's separate SOAP service |
-| Weather Forecast | `WEATHER_FORECAST_GENERAL` | [19/20](evidence/2026-12-28-forecast.json) | Open-Meteo hourly forecast |
+| Weather Forecast | `WEATHER_FORECAST_GENERAL` | [20/20](evidence/2026-12-28-forecast.json) | Open-Meteo hourly forecast |
 | Contract Check | `SMART_CONTRACT_AUDIT_GENERAL` | [18/20](evidence/2026-12-28-contract-audit.json) | SmartBugs Curated contracts kept aside while the rules were written, GoPlus |
-| Email Security Check | `EMAIL_SECURITY_GENERAL` | [19/20](evidence/2026-12-28-email-security.json) | Quad9 through dig |
+| Email Security Check | `EMAIL_SECURITY_GENERAL` | [20/20](evidence/2026-12-28-email-security.json) | Quad9 through dig |
 | Vulnerability Triage | `VULNERABILITY_TRIAGE_GENERAL` | [18/20](evidence/2026-12-28-vuln-triage.json) | Shodan CVEDB |
-| Ethereum Validator Check | `VALIDATOR_PERFORMANCE_VERIFY_GENERAL` | [19/20](evidence/2026-12-28-validator.json) | QuickNode's public beacon node |
+| Ethereum Validator Check | `VALIDATOR_PERFORMANCE_VERIFY_GENERAL` | [20/20](evidence/2026-12-28-validator.json) | QuickNode's public beacon node |
 | Company Register Lookup | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | [20/20](evidence/2026-12-28-company.json) | Companies House (UK), the Australian Business Register, the global LEI register for national answers, and answers fixed by hand |
 | Invoice Reconciliation | `INVOICE_LEDGER_RECONCILE_GENERAL` | [20/20](evidence/2026-12-28-invoice.json) | Answers worked out by hand |
 | Purchase Order Check | `PURCHASE_ORDER_VERIFY_GENERAL` | [20/20](evidence/2026-12-28-purchase-order.json) | The US government's separate procurement feed (FPDS), and answers fixed by hand |
