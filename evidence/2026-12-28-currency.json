@@ -1,0 +1,306 @@
+{
+ "service": "currency",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-28T00:11:40.720Z",
+ "compared_with": "fawazahmed0 currency-api (daily rates)",
+ "rule": "within 0.5%",
+ "right": 19,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 791,
+ "slowest_ms": 1936,
+ "answers": [
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "EUR",
+    "amount": "100"
+   },
+   "status": 200,
+   "got": 93.47,
+   "expected": 93.236428,
+   "pass": true,
+   "ms": 1896,
+   "answer": "100 USD is 93.47 EUR at the current market rate, 1 USD = 0.934715 EUR."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "GBP",
+    "amount": "100"
+   },
+   "status": 200,
+   "got": 78.21,
+   "expected": 78.137763,
+   "pass": true,
+   "ms": 1894,
+   "answer": "100 USD is 78.21 GBP at the current market rate, 1 USD = 0.782142 GBP."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "JPY",
+    "amount": "100"
+   },
+   "status": 200,
+   "got": 16192.03,
+   "expected": 16191.669311999998,
+   "pass": true,
+   "ms": 1908,
+   "answer": "100 USD is 16,192.03 JPY at the rate published for 2026-12-28, 1 USD = 161.92 JPY."
+  },
+  {
+   "question": {
+    "from_currency": "EUR",
+    "to_currency": "USD",
+    "amount": "250"
+   },
+   "status": 200,
+   "got": 267.46,
+   "expected": 268.1355403276496,
+   "pass": true,
+   "ms": 1886,
+   "answer": "250 EUR is 267.46 USD at the current market rate, 1 EUR = 1.06984 USD."
+  },
+  {
+   "question": {
+    "from_currency": "GBP",
+    "to_currency": "EUR",
+    "amount": "1"
+   },
+   "status": 200,
+   "got": 1.2,
+   "expected": 1.1932313444908833,
+   "pass": false,
+   "ms": 1881,
+   "answer": "1 GBP is 1.2 EUR at the current market rate, 1 GBP = 1.19507 EUR."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "NGN",
+    "amount": "50"
+   },
+   "status": 200,
+   "got": 69784.92,
+   "expected": 69801.84215750001,
+   "pass": true,
+   "ms": 814,
+   "answer": "50 USD is 69,784.92 NGN at the rate published for 2026-12-28, 1 USD = 1,395.7 NGN."
+  },
+  {
+   "question": {
+    "from_currency": "NGN",
+    "to_currency": "USD",
+    "amount": "100000"
+   },
+   "status": 200,
+   "got": 71.65,
+   "expected": 71.63134733203835,
+   "pass": true,
+   "ms": 573,
+   "answer": "100,000 NGN is 71.65 USD at the rate published for 2026-12-28, 1 NGN = 0.000716487 USD."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "INR",
+    "amount": "75.5"
+   },
+   "status": 200,
+   "got": 7021.32,
+   "expected": 7014.76568086,
+   "pass": true,
+   "ms": 810,
+   "answer": "75.5 USD is 7,021.32 INR at the rate published for 2026-12-28, 1 USD = 92.9976 INR."
+  },
+  {
+   "question": {
+    "from_currency": "CHF",
+    "to_currency": "USD",
+    "amount": "1000"
+   },
+   "status": 200,
+   "got": 1159.23,
+   "expected": 1160.5439789939683,
+   "pass": true,
+   "ms": 806,
+   "answer": "1,000 CHF is 1,159.23 USD at the current market rate, 1 CHF = 1.15923 USD."
+  },
+  {
+   "question": {
+    "from_currency": "AUD",
+    "to_currency": "JPY",
+    "amount": "20"
+   },
+   "status": 200,
+   "got": 2108.21,
+   "expected": 2111.2725161553885,
+   "pass": true,
+   "ms": 791,
+   "answer": "20 AUD is 2,108.21 JPY at the rate published for 2026-12-28, 1 AUD = 105.41 JPY."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "CAD",
+    "amount": "0.5"
+   },
+   "status": 200,
+   "got": 0.717658,
+   "expected": 0.71728149,
+   "pass": true,
+   "ms": 1936,
+   "answer": "0.5 USD is 0.717658 CAD at the current market rate, 1 USD = 1.43532 CAD."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "PKR",
+    "amount": "10"
+   },
+   "status": 200,
+   "got": 2766.38,
+   "expected": 2760.0054234,
+   "pass": true,
+   "ms": 485,
+   "answer": "10 USD is 2,766.38 PKR at the rate published for 2026-12-28, 1 USD = 276.638 PKR."
+  },
+  {
+   "question": {
+    "from_currency": "CNY",
+    "to_currency": "USD",
+    "amount": "888"
+   },
+   "status": 200,
+   "got": 132.82,
+   "expected": 132.88595301917695,
+   "pass": true,
+   "ms": 531,
+   "answer": "888 CNY is 132.82 USD at the rate published for 2026-12-28, 1 CNY = 0.149573 USD."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "BRL",
+    "amount": "3"
+   },
+   "status": 200,
+   "got": 16.95,
+   "expected": 16.950202349999998,
+   "pass": true,
+   "ms": 530,
+   "answer": "3 USD is 16.95 BRL at the rate published for 2026-12-28, 1 USD = 5.64862 BRL."
+  },
+  {
+   "question": {
+    "from_currency": "ZAR",
+    "to_currency": "GBP",
+    "amount": "5000"
+   },
+   "status": 200,
+   "got": 220.36,
+   "expected": 220.50137795916243,
+   "pass": true,
+   "ms": 530,
+   "answer": "5,000 ZAR is 220.36 GBP at the rate published for 2026-12-28, 1 ZAR = 0.044071 GBP."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "KES",
+    "amount": "12"
+   },
+   "status": 200,
+   "got": 1560.24,
+   "expected": 1560.9502770000001,
+   "pass": true,
+   "ms": 602,
+   "answer": "12 USD is 1,560.24 KES at the rate published for 2026-12-28, 1 USD = 130.02 KES."
+  },
+  {
+   "question": {
+    "from_currency": "SGD",
+    "to_currency": "MYR",
+    "amount": "40"
+   },
+   "status": 200,
+   "got": 128.04,
+   "expected": 128.07290383297965,
+   "pass": true,
+   "ms": 557,
+   "answer": "40 SGD is 128.04 MYR at the rate published for 2026-12-28, 1 SGD = 3.20099 MYR."
+  },
+  {
+   "question": {
+    "from_currency": "usd",
+    "to_currency": "eur",
+    "amount": "1000000"
+   },
+   "status": 200,
+   "got": 934714.84,
+   "expected": 932364.28,
+   "pass": true,
+   "ms": 557,
+   "answer": "1,000,000 USD is 934,714.84 EUR at the current market rate, 1 USD = 0.934715 EUR."
+  },
+  {
+   "question": {
+    "from_currency": "SEK",
+    "to_currency": "NOK",
+    "amount": "99"
+   },
+   "status": 200,
+   "got": 93.89,
+   "expected": 93.93938349375013,
+   "pass": true,
+   "ms": 556,
+   "answer": "99 SEK is 93.89 NOK at the rate published for 2026-12-28, 1 SEK = 0.948364 NOK."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "AED",
+    "amount": "100"
+   },
+   "status": 200,
+   "got": 367.25,
+   "expected": 367.25,
+   "pass": true,
+   "ms": 552,
+   "answer": "100 USD is 367.25 AED at the rate published for 2026-12-28, 1 USD = 3.6725 AED."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "ZZZ",
+    "amount": "5"
+   },
+   "status": 400,
+   "said": "'ZZZ' is not a currency we recognise. Use a three-letter code such as USD, EUR or NGN.",
+   "pass": true
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "EUR",
+    "amount": "-5"
+   },
+   "status": 400,
+   "said": "'-5' is not an amount we can convert. Use a number from 0 to 1,000,000,000,000,000.",
+   "pass": true
+  },
+  {
+   "question": {
+    "from_currency": "USD"
+   },
+   "status": 400,
+   "said": "Missing 'to_currency': Currency to convert into, as a three-letter code such as EUR.",
+   "pass": true
+  }
+ ]
+}

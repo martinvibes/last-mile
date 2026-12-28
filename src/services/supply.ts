@@ -1,9 +1,9 @@
-import { cached, getJson } from '../kit/fetch.ts';
+import { cached, firstOf, getJson } from '../kit/fetch.ts';
 import { chainByKey, chains, CHAIN_NAMES, decodeText, evmChains, findChain, isAddress, isSolana, pickBlock, pretty, tryRead, units, withNode, type Chain } from '../kit/evm.ts';
 import { nowIso, plain } from '../kit/num.ts';
 import { isSolanaAddress, readMint, slotTime } from '../kit/solana.ts';
 import { coinAt, findCoin, isNative, type Coin } from '../kit/tokens.ts';
-import { BadInput, SourcesDown, type Reply, type Service } from '../kit/types.ts';
+import { BadInput, type Reply, type Service } from '../kit/types.ts';
 
 /** Splits text such as "USDC on Ethereum" or "0x… base" into a token and a chain. */
 export function splitToken(text: string): { token: string; chain: string | null } {
@@ -30,9 +30,19 @@ export function splitToken(text: string): { token: string; chain: string | null 
   return { token: tidy(s), chain: null };
 }
 
-type Market = { total_supply: number | null; circulating_supply: number | null; last_updated: string };
+type Market = { total_supply: number | null; circulating_supply?: number | null; last_updated: string };
 const marketUrl = (id: string) => `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${id}`;
-const market = (id: string, timeoutMs = 8000) => cached(`supply ${id}`, 10 * 60_000, async () => { const [m] = await getJson<Market[]>(marketUrl(id), { timeoutMs }); if (!m) throw new Error('no such coin'); return m; });
+const market = (id: string, timeoutMs = 8000) => cached(`supply ${id}`, 60 * 60_000, async () => { const [m] = await getJson<Market[]>(marketUrl(id), { timeoutMs }); if (!m) throw new Error('no such coin'); return m; });
+
+const PAPRIKA = 'https://api.coinpaprika.com/v1';
+/** The second market source. Its best-ranked coin with this symbol. */
+const paprika = (coin: Coin) => cached(`paprika ${coin.symbol}`, 60 * 60_000, async () => {
+  const { currencies } = await getJson<{ currencies: { id: string; symbol: string; rank: number }[] }>(`${PAPRIKA}/search/?q=${encodeURIComponent(coin.symbol)}&c=currencies&limit=20`);
+  const best = currencies.filter((c) => c.symbol === coin.symbol && c.rank > 0).sort((a, b) => a.rank - b.rank)[0];
+  if (!best) throw new Error('no such coin');
+  const url = `${PAPRIKA}/tickers/${best.id}`;
+  return { ...(await getJson<Market>(url)), url };
+});
 
 async function readOnChain(chain: Chain, address: string, asked?: string) {
   const { value, node } = await withNode(chain.key, async (call) => {
@@ -66,13 +76,16 @@ async function fromChain(chain: Chain, address: string, coin: Coin | null, asked
 }
 
 async function fromMarket(coin: Coin): Promise<Reply> {
-  const m = await market(coin.id).catch((e: Error) => { console.warn(`source failed: CoinGecko: ${e.message}`); throw new SourcesDown('CoinGecko could not be reached just now. Try again shortly.'); });
-  const sources = [{ name: 'CoinGecko', url: marketUrl(coin.id), read_at: nowIso() }];
-  if (m.total_supply === null) return { fields: { token_symbol: coin.symbol }, answer: `CoinGecko publishes no total supply for ${coin.name} (${coin.symbol}), so none is given.`, as_of: m.last_updated, sources };
+  const { value: m, name } = await firstOf<Market & { url: string }>([
+    { name: 'CoinGecko', run: async () => ({ ...(await market(coin.id)), url: marketUrl(coin.id) }) },
+    { name: 'CoinPaprika', run: () => paprika(coin) },
+  ]);
+  const sources = [{ name, url: m.url, read_at: nowIso() }];
+  if (m.total_supply === null) return { fields: { token_symbol: coin.symbol }, answer: `${name} publishes no total supply for ${coin.name} (${coin.symbol}), so none is given.`, as_of: m.last_updated, sources };
   return {
     fields: { total_supply: m.total_supply, token_symbol: coin.symbol, ...(m.circulating_supply ? { circulating_supply: m.circulating_supply } : {}) },
-    answer: `The total supply of ${coin.name} is ${plain(m.total_supply)} ${coin.symbol}, as reported by CoinGecko at ${m.last_updated}.`,
-    as_of: m.last_updated, sources, limits: [`${coin.name} is not issued by a token contract this service can read, so the figure is CoinGecko's, not our own reading.`],
+    answer: `The total supply of ${coin.name} is ${plain(m.total_supply)} ${coin.symbol}, as reported by ${name} at ${m.last_updated}.`,
+    as_of: m.last_updated, sources, limits: [`${coin.name} is not issued by a token contract this service can read, so the figure is ${name}'s, not our own reading.`],
   };
 }
 

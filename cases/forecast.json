@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q":{"location":"London"},"at":[51.51,-0.13]},
+  {"q":{"location":"Berlin, Germany","window_hours":"48"},"at":[52.52,13.41]},
+  {"q":{"location":"Lagos"},"at":[6.45,3.39]},
+  {"q":{"location":"New York"},"at":[40.71,-74.01]},
+  {"q":{"location":"Tokyo","window_hours":"72"},"at":[35.69,139.69]},
+  {"q":{"location":"Sydney"},"at":[-33.87,151.21]},
+  {"q":{"location":"Oslo","window_hours":"24"},"at":[59.91,10.75]},
+  {"q":{"location":"Cairo"},"at":[30.04,31.24]},
+  {"q":{"location":"Mumbai","window_hours":"12"},"at":[19.08,72.88]},
+  {"q":{"location":"Sao Paulo"},"at":[-23.55,-46.63]},
+  {"q":{"location":"Nairobi","window_hours":"36"},"at":[-1.29,36.82]},
+  {"q":{"location":"Paris"},"at":[48.86,2.35]},
+  {"q":{"location":"Singapore"},"at":[1.35,103.82]},
+  {"q":{"location":"Chicago, Illinois"},"at":[41.88,-87.63]},
+  {"q":{"location":"KJFK"},"at":[40.64,-73.76]},
+  {"q":{"location":"Heathrow Airport","window_hours":"24"},"at":[51.47,-0.45]},
+  {"q":{"location":"DXB"},"at":[25.25,55.36]},
+  {"q":{"location":"Frankfurt airport"},"at":[50.03,8.57]},
+  {"q":{"location":"40.42,-3.70"},"at":[40.42,-3.70]},
+  {"q":{"location":"Toronto","window_hours":"96"},"at":[43.65,-79.38]}
+ ],
+ "failures": [
+  {"q":{"location":"Zzyzxqwv"},"status":[200],"absent":"temp_max_c","says":"no place called"},
+  {"q":{"location":"London","window_hours":"500"},"status":[400],"absent":"temp_max_c","says":"1 to 240"},
+  {"q":{"location":"95.0,10.0"},"status":[400],"absent":"temp_max_c","says":"latitude|coordinates"}
+ ]
+}

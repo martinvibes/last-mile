@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { splitToken, supply } from '../src/services/supply.ts';
 import { selector } from '../src/kit/evm.ts';
 import { forgetAll } from '../src/kit/fetch.ts';
+import { findCoin } from '../src/kit/tokens.ts';
 import { rpcStub, stubFetch } from './stub.ts';
 
 beforeEach(() => forgetAll());
@@ -69,3 +70,13 @@ test('when CoinGecko counts fewer tokens than the contract, other chains are not
   assert.match(r.answer, /CoinGecko reports 880.*burned/);
   assert.doesNotMatch(r.answer, /every chain/);
 });
+
+test('when CoinGecko cannot be reached, CoinPaprika answers and is named', async (t) => {
+  stubFetch(t, { coingecko: 429, '/search': { currencies: [{ id: 'fake-bnb', symbol: 'BNB', rank: 900 }, { id: 'bnb-binance-coin', symbol: 'BNB', rank: 5 }] }, '/tickers/bnb-binance-coin': { total_supply: 131507789, last_updated: '2026-12-28T00:08:05Z' } });
+  const r = await supply.run({ token: 'BNB' });
+  assert.equal(r.fields.total_supply, 131507789);
+  assert.match(r.answer, /CoinPaprika/);
+  assert.match(r.sources[0].name, /CoinPaprika/);
+});
+
+test('wrapped and staked tokens are known on their chains', () => { for (const [s, c] of [['WBTC', 'ethereum'], ['stETH', 'ethereum'], ['cbBTC', 'base'], ['WMATIC', 'polygon']]) assert.ok(findCoin(s, c)?.at[c], s); });

@@ -1,0 +1,260 @@
+{
+ "service": "crypto-price",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-28T00:11:39.323Z",
+ "compared_with": "CoinGecko",
+ "rule": "within 1%",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 611,
+ "slowest_ms": 1417,
+ "answers": [
+  {
+   "question": {
+    "symbol": "BTC"
+   },
+   "status": 200,
+   "got": 49068.075,
+   "expected": 49114,
+   "pass": true,
+   "ms": 1396,
+   "answer": "BTC is $49,068.075 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "ETH"
+   },
+   "status": 200,
+   "got": 1573.135,
+   "expected": 1575.18,
+   "pass": true,
+   "ms": 842,
+   "answer": "ETH is $1,573.135 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "SOL"
+   },
+   "status": 200,
+   "got": 59.5175,
+   "expected": 59.6,
+   "pass": true,
+   "ms": 1417,
+   "answer": "SOL is $59.5175 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "BNB"
+   },
+   "status": 200,
+   "got": 463.6575,
+   "expected": 463.99,
+   "pass": true,
+   "ms": 1366,
+   "answer": "BNB is $463.6575 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "XRP"
+   },
+   "status": 200,
+   "got": 0.7859425,
+   "expected": 0.786611,
+   "pass": true,
+   "ms": 816,
+   "answer": "XRP is $0.785943 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "Bitcoin"
+   },
+   "status": 200,
+   "got": 49068.075,
+   "expected": 49114,
+   "pass": true,
+   "ms": 365,
+   "answer": "BTC is $49,068.075 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "eth/usd"
+   },
+   "status": 200,
+   "got": 1573.16,
+   "expected": 1575.18,
+   "pass": true,
+   "ms": 398,
+   "answer": "ETH is $1,573.16 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "$SOL"
+   },
+   "status": 200,
+   "got": 59.5175,
+   "expected": 59.6,
+   "pass": true,
+   "ms": 272,
+   "answer": "SOL is $59.5175 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "ADA"
+   },
+   "status": 200,
+   "got": 0.1234445,
+   "expected": 0.123624,
+   "pass": true,
+   "ms": 485,
+   "answer": "ADA is $0.123445 right now, the middle price across Kraken, Coinbase, Bitstamp."
+  },
+  {
+   "question": {
+    "symbol": "DOGE"
+   },
+   "status": 200,
+   "got": 0.04795925,
+   "expected": 0.04801904,
+   "pass": true,
+   "ms": 611,
+   "answer": "DOGE is $0.0479593 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "LINK"
+   },
+   "status": 200,
+   "got": 7.6552,
+   "expected": 7.67,
+   "pass": true,
+   "ms": 691,
+   "answer": "LINK is $7.6552 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "LTC"
+   },
+   "status": 200,
+   "got": 41.77225,
+   "expected": 41.79,
+   "pass": true,
+   "ms": 531,
+   "answer": "LTC is $41.77225 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "DOT"
+   },
+   "status": 200,
+   "got": 0.52995,
+   "expected": 0.530411,
+   "pass": true,
+   "ms": 426,
+   "answer": "DOT is $0.52995 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "AVAX"
+   },
+   "status": 200,
+   "got": 5.689225,
+   "expected": 5.69,
+   "pass": true,
+   "ms": 298,
+   "answer": "AVAX is $5.689225 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "SHIB"
+   },
+   "status": 200,
+   "got": 0.00000314,
+   "expected": 0.00000314,
+   "pass": true,
+   "ms": 547,
+   "answer": "SHIB is $0.00000314 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "UNI"
+   },
+   "status": 200,
+   "got": 4.534375,
+   "expected": 4.54,
+   "pass": true,
+   "ms": 612,
+   "answer": "UNI is $4.534375 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "USDC"
+   },
+   "status": 200,
+   "got": 0.9997725,
+   "expected": 0.999691,
+   "pass": true,
+   "ms": 621,
+   "answer": "USDC is $0.999773 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "XLM"
+   },
+   "status": 200,
+   "got": 0.112784,
+   "expected": 0.112986,
+   "pass": true,
+   "ms": 534,
+   "answer": "XLM is $0.112784 right now, the middle price across Kraken, Coinbase, Bitstamp."
+  },
+  {
+   "question": {
+    "symbol": "AAVE"
+   },
+   "status": 200,
+   "got": 93.8955,
+   "expected": 94.09,
+   "pass": true,
+   "ms": 649,
+   "answer": "AAVE is $93.8955 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  },
+  {
+   "question": {
+    "symbol": "BTCUSDT"
+   },
+   "status": 200,
+   "got": 49068.075,
+   "expected": 49114,
+   "pass": true,
+   "ms": 286,
+   "answer": "BTC is $49,068.075 right now, the middle price across Kraken, Coinbase, Bitstamp, Gemini."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "symbol": "NOTACOIN9"
+   },
+   "status": 200,
+   "said": "No US dollar price was found for NOTACOIN9 on Kraken, Coinbase, Bitstamp, Gemini, CoinGecko.",
+   "pass": true
+  },
+  {
+   "question": {},
+   "status": 400,
+   "said": "Missing 'symbol': Coin symbol, for example BTC, ETH, SOL, BNB or XRP. Send the symbol only, without a currency pair.",
+   "pass": true
+  },
+  {
+   "question": {
+    "symbol": "!!!"
+   },
+   "status": 400,
+   "said": "Give a coin symbol such as BTC, ETH or SOL.",
+   "pass": true
+  }
+ ]
+}

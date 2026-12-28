@@ -128,7 +128,7 @@ export const currency: Service = {
     }
 
     const exact = amount * rate;
-    const converted_amount = exact >= 1 ? Number(exact.toFixed(2)) : sig(exact, 6);
+    const converted_amount = exact >= 1000 ? Number(exact.toFixed(2)) : sig(exact, 6); // cents alone would lose accuracy on small amounts
     if (chosen !== live) limits.push(`This is a daily reference rate (${chosen.date}), not a live quote.`);
     limits.push('Banks and card companies add their own margin.');
     const isLive = chosen === live;

@@ -71,7 +71,7 @@ const checks: Record<string, Check> = {
     judge: async (d, c) => {
       if (d.chain === 'Bitcoin') return near(d.balance, (await json(`https://blockchain.info/q/addressbalance/${c.q.address}`)) / 1e8, 0.001);
       if (d.chain === 'Solana' && !d.token_contract) return near(d.balance, (await node('Solana', 'getBalance', [d.address])).value / 1e9, 0.001);
-      if (d.chain === 'Solana') return near(d.balance, (await node('Solana', 'getTokenAccountsByOwner', [d.address, { mint: d.token_contract }, { encoding: 'jsonParsed' }])).value.reduce((s: number, a: any) => s + a.account.data.parsed.info.tokenAmount.uiAmount, 0), 0.001);
+      if (d.chain === 'Solana') return near(d.balance, (await Promise.all(c.ref!.split(' ').map((a) => node('Solana', 'getTokenAccountBalance', [a])))).reduce((s: number, a: any) => s + a.value.uiAmount, 0), 0.001);
       if (!d.token_contract) return exactly(BigInt(await node(d.chain, 'eth_getBalance', [d.address, atBlock(d.block)])), 18n, d.balance_exact);
       return exactly(await callToken(d, `0x70a08231${d.address.slice(2).toLowerCase().padStart(64, '0')}`), await callToken(d, '0x313ce567'), d.balance_exact);
     },
@@ -85,11 +85,43 @@ const checks: Record<string, Check> = {
     },
   },
   'token-supply': {
-    field: 'total_supply', against: 'other public nodes at the same block (Tenderly, BNB Chain, PublicNode); CoinPaprika for coins without a contract', rule: 'exactly the same, to the last digit (Solana and CoinPaprika: within 1%)',
+    field: 'total_supply', against: 'other public nodes at the same block (Tenderly, BNB Chain, PublicNode, Tatum); CoinPaprika for coins without a contract, or CoinGecko when the service used CoinPaprika', rule: 'exactly the same, to the last digit (Solana and CoinPaprika: within 1%)',
     judge: async (d, c) => {
-      if (c.ref) return near(d.total_supply, (await json(`https://api.coinpaprika.com/v1/tickers/${c.ref}`)).total_supply, 0.01);
+      if (c.ref) return near(d.total_supply, /CoinPaprika/.test(d.answer) ? (await json(`https://api.coingecko.com/api/v3/coins/${c.ref.split('|')[1]}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false`)).market_data.total_supply : (await json(`https://api.coinpaprika.com/v1/tickers/${c.ref.split('|')[0]}`)).total_supply, 0.01);
       if (d.chain === 'Solana') return near(d.total_supply, (await node('Solana', 'getTokenSupply', [d.contract])).value.uiAmount, 0.01);
       return exactly(await callToken(d, '0x18160ddd'), await callToken(d, '0x313ce567'), d.total_supply_exact);
+    },
+  },
+  forecast: {
+    field: 'temp_max_c', against: 'Open-Meteo hourly forecast', rule: 'within 3 °C over the same hours, at coordinates written by hand',
+    judge: async (d, c) => {
+      const h = (await json(`https://api.open-meteo.com/v1/forecast?hourly=temperature_2m&timeformat=unixtime&forecast_days=12&latitude=${c.at![0]}&longitude=${c.at![1]}`)).hourly;
+      const [from, to] = d.when.split(' to ').map((x: string) => Date.parse(x) / 1000);
+      const want = Math.max(...h.temperature_2m.filter((_: number, i: number) => h.time[i] >= from && h.time[i] <= to));
+      return { expected: want, ok: typeof d.temp_max_c === 'number' && Math.abs(d.temp_max_c - want) <= 3 };
+    },
+  },
+  sanctions: {
+    field: 'matched', against: "answers fixed by hand, and OFAC's own live search page for each US match", rule: "same verdict, and OFAC's page for our reference number shows the name asked for",
+    judge: async (d, c) => {
+      const us = d.matches.find((m: any) => /SDN\)|non-SDN/.test(m.list));
+      if (!c.expect || !us) return { expected: c.expect, ok: d.matched === c.expect };
+      const page = (await (await fetch(`https://sanctionssearch.ofac.treas.gov/Details.aspx?id=${us.reference}`, { signal: AbortSignal.timeout(25_000) })).text()).toLowerCase();
+      const word = us.name.toLowerCase().split(/[^a-z]+/).sort((a: string, b: string) => b.length - a.length)[0];
+      return { expected: `${c.expect}, with "${word}" on OFAC's page ${us.reference}`, ok: d.matched === c.expect && page.includes(word) };
+    },
+  },
+  vendor: {
+    field: 'valid', against: "the Commission's separate SOAP service", rule: 'same verdict and same registered name; if the national register is down for both, no verdict',
+    judge: async (d, c) => {
+      const [, country, number] = /^(..)(.*)$/.exec(c.q.vat_number.replace(/\W/g, '').replace(/^GR/, 'EL'))!;
+      const ask = async () => (await fetch('https://ec.europa.eu/taxation_customs/vies/services/checkVatService', { method: 'POST', headers: { 'content-type': 'text/xml' }, body: `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:u="urn:ec.europa.eu:taxud:vies:services:checkVat:types"><soapenv:Body><u:checkVat><u:countryCode>${country}</u:countryCode><u:vatNumber>${number}</u:vatNumber></u:checkVat></soapenv:Body></soapenv:Envelope>`, signal: AbortSignal.timeout(20_000) })).text();
+      let xml = await ask();
+      if (/faultstring/.test(xml)) xml = await ask();
+      const valid = /<ns2:valid>(\w+)</.exec(xml)?.[1];
+      const name = /<ns2:name>([^<]*)</.exec(xml)?.[1]?.replace(/&amp;/g, '&').replace(/\|\|/g, ' / ').replace(/\s+/g, ' ').trim();
+      if (!valid) return { expected: `no verdict: ${/<faultstring>([^<]*)/.exec(xml)?.[1]}`, ok: d.valid === undefined };
+      return { expected: `${valid}${name && name !== '---' ? `, ${name}` : ''}`, ok: String(d.valid) === valid && (d.registered_name ?? '---') === (name || '---') };
     },
   },
   unemployment: {
@@ -104,7 +136,7 @@ const checks: Record<string, Check> = {
 /** Nodes the services never use, asked with calls written out by hand. */
 const OTHER_NODES: Record<string, string> = { Ethereum: 'mainnet', Base: 'base', 'OP Mainnet': 'optimism', Polygon: 'polygon', 'Ethereum Sepolia': 'sepolia', 'Avalanche C-Chain': 'avalanche' };
 async function node(chain: string, method: string, params: unknown[], tries = 2): Promise<any> {
-  const url = OTHER_NODES[chain] ? `https://${OTHER_NODES[chain]}.gateway.tenderly.co` : chain === 'BNB Smart Chain' ? 'https://bsc-dataseed1.binance.org' : chain === 'Solana' ? 'https://solana-rpc.publicnode.com' : chain === 'Solana devnet' ? 'https://api.devnet.solana.com' : '';
+  const url = OTHER_NODES[chain] ? `https://${OTHER_NODES[chain]}.gateway.tenderly.co` : chain === 'BNB Smart Chain' ? 'https://bsc-dataseed1.binance.org' : chain === 'Solana' ? 'https://solana-mainnet.gateway.tatum.io' : chain === 'Solana devnet' ? 'https://api.devnet.solana.com' : '';
   if (!url) throw new Error(`no comparison node for ${chain}`);
   try {
     const r: any = await (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(8000) })).json();
@@ -142,6 +174,7 @@ async function accept(id: string, base: string) {
   const answers = await pool(cases, 5, async (c) => {
     try {
       const a = await ask(base, id, c.q);
+      if (a.status !== 200) return { question: c.q, status: a.status, pass: false, ms: a.ms, answer: a.body.error ?? a.body.answer };
       const v = await check.judge(a.body, c, ready);
       return { question: c.q, status: a.status, got: a.body[check.field] ?? null, expected: v.expected, pass: a.status === 200 && v.ok && Boolean(a.body.answer), ms: a.ms, answer: a.body.answer ?? a.body.error };
     } catch (e) { return { question: c.q, pass: false, ms: 0, problem: (e as Error).message }; }

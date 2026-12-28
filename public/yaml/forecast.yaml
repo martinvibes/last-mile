@@ -1,0 +1,57 @@
+version: '1'
+kind: miner
+slug: last-mile-forecast
+protocol: generic
+name: Last Mile Weather Forecast
+description: High, low, sky and precipitation for the next 1 to 240 hours, for a city, airport or coordinates. For airports it adds wind gusts, visibility, thunderstorms and official SIGMET warnings, each with its report time.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /forecast
+    external_path: /v1/forecast
+    method: GET
+    description: High, low, sky and precipitation for the next 1 to 240 hours, for a city, airport or coordinates. For airports it adds wind gusts, visibility, thunderstorms and official SIGMET warnings, each with its report time.
+    intents:
+      - WEATHER_FORECAST_GENERAL
+    params:
+      query:
+        required:
+          - name: location
+            type: string
+            intents:
+              - '*'
+            description: City or place (add the country or state if the name is common), airport code or name, or latitude,longitude.
+        optional:
+          - name: window_hours
+            type: integer
+            intents:
+              - '*'
+            description: How many hours ahead, 1 to 240. 24 if left out.
+intent_mapping:
+  WEATHER_FORECAST_GENERAL:
+    endpoint: /forecast
+    input:
+      location:
+        from: location
+      window_hours:
+        from: window_hours
+        how: Whole hours from now. Leave out when the question names no period.
+    output:
+      location:
+        path: location
+      when:
+        path: when
+      temp_max_c:
+        path: temp_max_c
+      temp_min_c:
+        path: temp_min_c
+      precipitation_probability_pct:
+        path: precipitation_probability_pct
+      condition:
+        path: condition
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - WEATHER_FORECAST_GENERAL

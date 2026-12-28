@@ -62,3 +62,16 @@ test('a hash without 0x works; something that is not a hash is refused; other ch
   await assert.rejects(transaction.run({ tx_hash: '0x1234', chain: 'ethereum' }), BadInput);
   assert.match((await transaction.run({ tx_hash: H, chain: 'dogecoin' })).answer, /not supported/);
 });
+
+test('a chain that could not be read is named, not counted as "not there"', async (t) => {
+  stubFetch(t, { 'mainnet.base.org': node(null), base: node(null), 'ethereum-rpc': 500, 'eth.drpc': 500, '1rpc.io/eth': 500, http: node(null) });
+  const r = await transaction.run({ tx_hash: H, chain: 'base' });
+  assert.equal(r.fields.status, 'not_found');
+  assert.match(r.answer, /could not be checked on Ethereum/i);
+  assert.doesNotMatch(r.answer, /other supported chains either/);
+});
+
+test('another chain gets a second node before it is said not to have the transaction', async (t) => {
+  stubFetch(t, { 'base': node(null), 'ethereum-rpc': node(null), 'eth.drpc': node(mined), http: node(null) });
+  assert.match((await transaction.run({ tx_hash: H, chain: 'base' })).answer, /does exist on Ethereum/);
+});

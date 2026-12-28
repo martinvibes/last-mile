@@ -18,7 +18,7 @@
   {"q":{"address":"0x28C6c06298d514Db089934071355E5743bf21d60","chain":"eth","token":"0x6B175474E89094C44Da98b954EedeAC495271d0F"}},
   {"q":{"address":"0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b","chain":"sepolia","token":"0xcc194e1a843B658526D0D5C431f670028582Ae17"}},
   {"q":{"address":"9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM","chain":"solana"}},
-  {"q":{"address":"9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM","chain":"solana","token":"USDC"}},
+  {"q":{"address":"9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM","chain":"solana","token":"USDC"},"ref":"3hNzYSQs2ziFhnXYzxNqQ1HGnW8pQs9Gf4KfoRErfw9i FGETo8T8wMcN2wCjav8VK6eh3dLk63evNDPxzLSJra8B"},
   {"q":{"address":"34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo","chain":"bitcoin"}}
  ],
  "failures": [

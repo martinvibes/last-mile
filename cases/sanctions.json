@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q":{"name":"Vladimir Putin"},"expect":true},
+  {"q":{"name":"Igor Sechin"},"expect":true},
+  {"q":{"name":"Joseph Kony"},"expect":true},
+  {"q":{"name":"Sberbank"},"expect":true},
+  {"q":{"name":"Rosneft"},"expect":true},
+  {"q":{"name":"Ramzan Kadyrov"},"expect":true},
+  {"q":{"name":"Kim Jong Un"},"expect":true},
+  {"q":{"name":"Bank Melli Iran"},"expect":true},
+  {"q":{"name":"Lazarus Group"},"expect":true},
+  {"q":{"name":"Garantex"},"expect":true},
+  {"q":{"name":"Mahan Air"},"expect":true},
+  {"q":{"name":"Vladmir Putin"},"expect":true},
+  {"q":{"name":"Siemens AG"},"expect":false},
+  {"q":{"name":"Apple Inc"},"expect":false},
+  {"q":{"name":"Marie Curie"},"expect":false},
+  {"q":{"name":"Toyota Motor Corporation"},"expect":false},
+  {"q":{"name":"Dangote Cement"},"expect":false},
+  {"q":{"name":"Greta Thunberg"},"expect":false},
+  {"q":{"name":"Unilever PLC"},"expect":false},
+  {"q":{"name":"Bank of America"},"expect":false}
+ ],
+ "failures": [
+  {"q":{"name":"???"},"status":[400],"absent":"matched","says":"Latin letters"},
+  {"q":{"name":"Example Ltd","owners":"Jane Doe 80%, John Roe 40%"},"status":[400],"absent":"matched","says":"more than 100"},
+  {"q":{"name":"Example Ltd","owners":"nobody"},"status":[400],"absent":"matched","says":"percentage"}
+ ]
+}

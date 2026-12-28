@@ -20,12 +20,16 @@ async function tokenTransfers(call: Call, logs: any[]) {
 
 async function onEvm(chain: Chain, hash: string): Promise<Reply> {
   const source = (node: string, note?: string) => [{ name: `${chain.name} node (${new URL(node).hostname})`, url: `${chain.explorer}/tx/${hash}`, read_at: nowIso(), ...(note ? { note } : {}) }];
-  let found = await withNode(chain.key, getTx(hash));
-  if (!found.value) found = await withNode(chain.key, getTx(hash), 1).catch(() => found); // a second node, before saying it does not exist
+  const lookUp = async (key: string) => {
+    const first = await withNode(key, getTx(hash));
+    return first.value ? first : withNode(key, getTx(hash), 1).catch(() => first); // a second node, before saying it does not exist
+  };
+  const found = await lookUp(chain.key);
   const tx = found.value;
   if (!tx) {
-    const elsewhere = (await Promise.all(evmChains.filter((c) => c.key !== chain.key).map((c) => withNode(c.key, getTx(hash)).then((r) => (r.value ? c.name : ''), () => '')))).filter(Boolean);
-    return { fields: { tx_hash: hash, status: 'not_found', chain: chain.name }, answer: `No transaction ${hash} was found on ${chain.name}.${elsewhere.length ? ` It does exist on ${elsewhere.join(' and ')}.` : ' It was not found on the other supported chains either.'}`, as_of: nowIso(), sources: source(found.node) };
+    const others = await Promise.all(evmChains.filter((c) => c.key !== chain.key).map((c) => lookUp(c.key).then((r) => ({ name: c.name, state: r.value ? 'there' : 'absent' }), () => ({ name: c.name, state: 'unread' }))));
+    const [elsewhere, unread] = ['there', 'unread'].map((s) => others.filter((o) => o.state === s).map((o) => o.name));
+    return { fields: { tx_hash: hash, status: 'not_found', chain: chain.name }, answer: `No transaction ${hash} was found on ${chain.name}.${elsewhere.length ? ` It does exist on ${elsewhere.join(' and ')}.` : unread.length ? ` It could not be checked on ${unread.join(', ')}, and was not found on the other supported chains.` : ' It was not found on the other supported chains either.'}`, as_of: nowIso(), sources: source(found.node) };
   }
   const value = units(BigInt(tx.value), 18);
   const base = { tx_hash: hash, from: tx.from, ...(tx.to ? { to: tx.to } : {}), value_eth: Number(value), value_exact: value, native_symbol: chain.coin, chain: chain.name };

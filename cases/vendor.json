@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q":{"vendor":"Google Ireland Limited","vat_number":"IE6388047V"}},
+  {"q":{"vendor":"Eni SpA","vat_number":"IT00905811006"}},
+  {"q":{"vendor":"Albert Heijn","vat_number":"NL002230884B01"}},
+  {"q":{"vendor":"Telefonica SA","vat_number":"ESA28015865"}},
+  {"q":{"vendor":"Acme Widgets Ltd","vat_number":"IE6388047V"}},
+  {"q":{"vendor":"Google Ireland Limited","vat_number":"IE6388047X"}},
+  {"q":{"vendor":"Sodimas","vat_number":"FR40303265045"}},
+  {"q":{"vendor":"OTE","vat_number":"EL094019245"}},
+  {"q":{"vendor":"OTE","vat_number":"GR 094019245"}},
+  {"q":{"vendor":"Bullseye Country Sport","vat_number":"XI110305878"}},
+  {"q":{"vendor":"LEGO","vat_number":"DK47458714"}},
+  {"q":{"vendor":"Nokia","vat_number":"FI01120389"}},
+  {"q":{"vendor":"IKEA of Sweden","vat_number":"SE556074756901"}},
+  {"q":{"vendor":"OMV","vat_number":"ATU14189108"}},
+  {"q":{"vendor":"Orlen","vat_number":"PL7740001454"}},
+  {"q":{"vendor":"Galp","vat_number":"PT504499777"}},
+  {"q":{"vendor":"Skoda Auto","vat_number":"CZ00177041"}},
+  {"q":{"vendor":"MOL","vat_number":"HU10625790"}},
+  {"q":{"vendor":"Anheuser-Busch InBev","vat_number":"BE0417497106"}},
+  {"q":{"vendor":"Nobody Ltd","vat_number":"BE0417497107"}}
+ ],
+ "failures": [
+  {"q":{"vendor":"Google","vat_number":"6388047V"},"status":[400],"absent":"valid","says":"two-letter country code"},
+  {"q":{"vendor":"Tesco PLC","vat_number":"GB220430231"},"status":[200],"absent":"valid","says":"not checked"},
+  {"q":{"vat_number":"hello"},"status":[400],"absent":"valid","says":"country code"}
+ ]
+}

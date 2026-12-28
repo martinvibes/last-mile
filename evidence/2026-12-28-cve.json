@@ -1,0 +1,262 @@
+{
+ "service": "cve",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-28T00:11:52.782Z",
+ "compared_with": "Shodan CVEDB",
+ "rule": "same v3 score, or none in both",
+ "right": 19,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 2385,
+ "slowest_ms": 3367,
+ "answers": [
+  {
+   "question": {
+    "cve_id": "CVE-2021-44228"
+   },
+   "status": 200,
+   "got": 10,
+   "expected": 10,
+   "pass": true,
+   "ms": 3367,
+   "answer": "The CVSS v3.1 base score of CVE-2021-44228 is 10 (critical), scored by NVD. Apache Log4j2 2.0-beta9 through 2.15.0 (excluding security releases 2.12.2, 2.12.3, and 2.3.1) JNDI features used in configuration, log messages, and parameters do not protect against attacker controlled LDAP and other JNDI related endpoints. An attacker who can control log messages or log message parameters can execute arbitrary code loaded from LDAP servers when message lookup substitution is…"
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2024-3094"
+   },
+   "status": 200,
+   "got": 10,
+   "expected": 10,
+   "pass": true,
+   "ms": 3350,
+   "answer": "The CVSS v3.1 base score of CVE-2024-3094 is 10 (critical), scored by NVD. Malicious code was discovered in the upstream tarballs of xz, starting with version 5.6.0. Through a series of complex obfuscations, the liblzma build process extracts a prebuilt object file from a disguised test file existing in the source code, which is then used to modify specific functions in the liblzma code. This results in a modified liblzma library that can be used by any software linked…"
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2014-0160"
+   },
+   "status": 200,
+   "got": 7.5,
+   "expected": 7.5,
+   "pass": true,
+   "ms": 3353,
+   "answer": "The CVSS v3.1 base score of CVE-2014-0160 is 7.5 (high), scored by NVD. The (1) TLS and (2) DTLS implementations in OpenSSL 1.0.1 before 1.0.1g do not properly handle Heartbeat Extension packets, which allows remote attackers to obtain sensitive information from process memory via crafted packets that trigger a buffer over-read, as demonstrated by reading private keys, related to d1_both.c and t1_lib.c, aka the Heartbleed bug."
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2017-0144"
+   },
+   "status": 200,
+   "got": 8.8,
+   "expected": 8.8,
+   "pass": true,
+   "ms": 1003,
+   "answer": "The CVSS v3.1 base score of CVE-2017-0144 is 8.8 (high), scored by NVD. The SMBv1 server in Microsoft Windows Vista SP2; Windows Server 2008 SP2 and R2 SP1; Windows 7 SP1; Windows 8.1; Windows Server 2012 Gold and R2; Windows RT 8.1; and Windows 10 Gold, 1511, and 1607; and Windows Server 2016 allows remote attackers to execute arbitrary code via crafted packets, aka \"Windows SMB Remote Code Execution Vulnerability.\" This vulnerability is different from those…"
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2023-4863"
+   },
+   "status": 200,
+   "got": 8.8,
+   "expected": 8.8,
+   "pass": true,
+   "ms": 796,
+   "answer": "The CVSS v3.1 base score of CVE-2023-4863 is 8.8 (high), scored by NVD. Heap buffer overflow in libwebp in Google Chrome prior to 116.0.5845.187 and libwebp 1.3.2 allowed a remote attacker to perform an out of bounds memory write via a crafted HTML page. (Chromium security severity: Critical)"
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2022-22965"
+   },
+   "status": 200,
+   "got": 9.8,
+   "expected": 9.8,
+   "pass": true,
+   "ms": 440,
+   "answer": "The CVSS v3.1 base score of CVE-2022-22965 is 9.8 (critical), scored by NVD. A Spring MVC or Spring WebFlux application running on JDK 9+ may be vulnerable to remote code execution (RCE) via data binding. The specific exploit requires the application to run on Tomcat as a WAR deployment. If the application is deployed as a Spring Boot executable jar, i.e. the default, it is not vulnerable to the exploit. However, the nature of the vulnerability is more general, and there…"
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2021-34527"
+   },
+   "status": 200,
+   "got": 8.8,
+   "expected": 8.8,
+   "pass": true,
+   "ms": 2497,
+   "answer": "The CVSS v3.1 base score of CVE-2021-34527 is 8.8 (high), scored by NVD. A remote code execution vulnerability exists when the Windows Print Spooler service improperly performs privileged file operations. An attacker who successfully exploited this vulnerability could run arbitrary code with SYSTEM privileges. An attacker could then install programs; view, change, or delete data; or create new accounts with full user rights. UPDATE July 7, 2021: The security update…"
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2020-1472"
+   },
+   "status": 200,
+   "got": 10,
+   "expected": 5.5,
+   "pass": false,
+   "ms": 413,
+   "answer": "The CVSS v3.1 base score of CVE-2020-1472 is 10 (critical), scored by NVD. microsoft scored it 5.5. An elevation of privilege vulnerability exists when an attacker establishes a vulnerable Netlogon secure channel connection to a domain controller, using the Netlogon Remote Protocol (MS-NRPC). An attacker who successfully exploited the vulnerability could run a specially crafted application on a device on the network. To exploit the vulnerability, an unauthenticated attacker would be required to…"
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2019-0708"
+   },
+   "status": 200,
+   "got": 9.8,
+   "expected": 9.8,
+   "pass": true,
+   "ms": 2357,
+   "answer": "The CVSS v3.1 base score of CVE-2019-0708 is 9.8 (critical), scored by NVD. A remote code execution vulnerability exists in Remote Desktop Services formerly known as Terminal Services when an unauthenticated attacker connects to the target system using RDP and sends specially crafted requests, aka 'Remote Desktop Services Remote Code Execution Vulnerability'."
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2018-7600"
+   },
+   "status": 200,
+   "got": 9.8,
+   "expected": 9.8,
+   "pass": true,
+   "ms": 372,
+   "answer": "The CVSS v3.1 base score of CVE-2018-7600 is 9.8 (critical), scored by NVD. Drupal before 7.58, 8.x before 8.3.9, 8.4.x before 8.4.6, and 8.5.x before 8.5.1 allows remote attackers to execute arbitrary code because of an issue affecting multiple subsystems with default or common module configurations."
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2023-44487"
+   },
+   "status": 200,
+   "got": 7.5,
+   "expected": 7.5,
+   "pass": true,
+   "ms": 426,
+   "answer": "The CVSS v3.1 base score of CVE-2023-44487 is 7.5 (high), scored by NVD. The HTTP/2 protocol allows a denial of service (server resource consumption) because request cancellation can reset many streams quickly, as exploited in the wild in August through October 2023."
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2024-6387"
+   },
+   "status": 200,
+   "got": 8.1,
+   "expected": 8.1,
+   "pass": true,
+   "ms": 2763,
+   "answer": "The CVSS v3.1 base score of CVE-2024-6387 is 8.1 (high), scored by NVD. A security regression (CVE-2006-5051) was discovered in OpenSSH's server (sshd). There is a race condition which can lead sshd to handle some signals in an unsafe manner. An unauthenticated, remote attacker may be able to trigger it by failing to authenticate within a set time period."
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2016-5195"
+   },
+   "status": 200,
+   "got": 7,
+   "expected": 7,
+   "pass": true,
+   "ms": 2838,
+   "answer": "The CVSS v3.1 base score of CVE-2016-5195 is 7 (high), scored by NVD. Race condition in mm/gup.c in the Linux kernel 2.x through 4.x before 4.8.3 allows local users to gain privileges by leveraging incorrect handling of a copy-on-write (COW) feature to write to a read-only memory mapping, as exploited in the wild in October 2016, aka \"Dirty COW.\""
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2021-3156"
+   },
+   "status": 200,
+   "got": 7.8,
+   "expected": 7.8,
+   "pass": true,
+   "ms": 2729,
+   "answer": "The CVSS v3.1 base score of CVE-2021-3156 is 7.8 (high), scored by NVD. Sudo before 1.9.5p2 contains an off-by-one error that can result in a heap-based buffer overflow, which allows privilege escalation to root via \"sudoedit -s\" and a command-line argument that ends with a single backslash character."
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2022-0847"
+   },
+   "status": 200,
+   "got": 7.8,
+   "expected": 7.8,
+   "pass": true,
+   "ms": 408,
+   "answer": "The CVSS v3.1 base score of CVE-2022-0847 is 7.8 (high), scored by NVD. A flaw was found in the way the \"flags\" member of the new pipe buffer structure was lacking proper initialization in copy_page_to_iter_pipe and push_pipe functions in the Linux kernel and could thus contain stale values. An unprivileged local user could use this flaw to write to pages in the page cache backed by read only files and as such escalate their privileges on the system."
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2023-34362"
+   },
+   "status": 200,
+   "got": 9.8,
+   "expected": 9.8,
+   "pass": true,
+   "ms": 2633,
+   "answer": "The CVSS v3.1 base score of CVE-2023-34362 is 9.8 (critical), scored by NVD. In Progress MOVEit Transfer before 2021.0.6 (13.0.6), 2021.1.4 (13.1.4), 2022.0.4 (14.0.4), 2022.1.5 (14.1.5), and 2023.0.1 (15.0.1), a SQL injection vulnerability has been found in the MOVEit Transfer web application that could allow an unauthenticated attacker to gain access to MOVEit Transfer's database. Depending on the database engine being used (MySQL, Microsoft SQL Server, or Azure SQL),…"
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2020-0601"
+   },
+   "status": 200,
+   "got": 8.1,
+   "expected": 8.1,
+   "pass": true,
+   "ms": 398,
+   "answer": "The CVSS v3.1 base score of CVE-2020-0601 is 8.1 (high), scored by NVD. A spoofing vulnerability exists in the way Windows CryptoAPI (Crypt32.dll) validates Elliptic Curve Cryptography (ECC) certificates.An attacker could exploit the vulnerability by using a spoofed code-signing certificate to sign a malicious executable, making it appear the file was from a trusted, legitimate source, aka 'Windows CryptoAPI Spoofing Vulnerability'."
+  },
+  {
+   "question": {
+    "cve_id": "cve 2019 19781"
+   },
+   "status": 200,
+   "got": 9.8,
+   "expected": 9.8,
+   "pass": true,
+   "ms": 2544,
+   "answer": "The CVSS v3.1 base score of CVE-2019-19781 is 9.8 (critical), scored by NVD. An issue was discovered in Citrix Application Delivery Controller (ADC) and Gateway 10.5, 11.1, 12.0, 12.1, and 13.0. They allow Directory Traversal."
+  },
+  {
+   "question": {
+    "cve_id": "What is the CVSS v3 base score of CVE-2017-5638?"
+   },
+   "status": 200,
+   "got": 9.8,
+   "expected": 9.8,
+   "pass": true,
+   "ms": 508,
+   "answer": "The CVSS v3.1 base score of CVE-2017-5638 is 9.8 (critical), scored by NVD. The Jakarta Multipart parser in Apache Struts 2 2.3.x before 2.3.32 and 2.5.x before 2.5.10.1 has incorrect exception handling and error-message generation during file-upload attempts, which allows remote attackers to execute arbitrary commands via a crafted Content-Type, Content-Disposition, or Content-Length HTTP header, as exploited in the wild in March 2017 with a Content-Type header…"
+  },
+  {
+   "question": {
+    "cve_id": "CVE-1999-0001"
+   },
+   "status": 200,
+   "got": null,
+   "expected": null,
+   "pass": true,
+   "ms": 2385,
+   "answer": "CVE-1999-0001 has no CVSS v3 score; its older v2 score is 5, which is on a different scale. ip_input.c in BSD-derived TCP/IP implementations allows remote attackers to cause a denial of service (crash or hang) via crafted packets."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "cve_id": "CVE-2099-99999"
+   },
+   "status": 200,
+   "said": "CVE-2099-99999 was not found in the NVD or at CVE.org, so it has no score.",
+   "pass": true
+  },
+  {
+   "question": {
+    "cve_id": "log4shell"
+   },
+   "status": 400,
+   "said": "\"log4shell\" does not contain a CVE id. Send something like CVE-2021-44228.",
+   "pass": true
+  },
+  {
+   "question": {
+    "cve_id": "CVE-2023-9999999"
+   },
+   "status": 200,
+   "said": "CVE-2023-9999999 was not found in the NVD or at CVE.org, so it has no score.",
+   "pass": true
+  }
+ ]
+}

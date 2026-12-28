@@ -26,16 +26,16 @@ test('amounts with commas, signs and words are understood', () => {
 test('uses the live market rate for major currencies and shows the official one', async (t) => {
   stubFetch(t, ok);
   const r = await currency.run({ from_currency: 'USD', to_currency: 'EUR', amount: '100' });
-  assert.equal(r.fields.converted_amount, 93.46);
+  assert.equal(r.fields.converted_amount, 93.4579);
   assert.equal(r.fields.rate, 0.934579);
-  assert.match(r.answer, /100 USD.*93\.46 EUR/);
+  assert.match(r.answer, /100 USD.*93\.4579 EUR/);
   assert.ok((r.checks as { official_rate: number }).official_rate);
 });
 
 test('a live rate far from the official one is not used', async (t) => {
   stubFetch(t, { ...ok, kraken: { error: [], result: { ZEURZUSD: { b: ['2'], a: ['2'] } } } });
   const r = await currency.run({ from_currency: 'EUR', to_currency: 'USD' });
-  assert.equal(r.fields.converted_amount, 1.07);
+  assert.equal(r.fields.converted_amount, 1.06952);
   assert.match((r.limits ?? []).join(' '), /market/i);
 });
 

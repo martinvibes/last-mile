@@ -1,0 +1,295 @@
+{
+ "service": "wallet",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-28T00:11:43.754Z",
+ "compared_with": "other public nodes at the same block (Tenderly, BNB Chain, PublicNode), and blockchain.info",
+ "rule": "exactly the same, to the last digit (Solana and Bitcoin: within 0.1%)",
+ "right": 19,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 638,
+ "slowest_ms": 2950,
+ "answers": [
+  {
+   "question": {
+    "address": "vitalik.eth",
+    "chain": "ethereum"
+   },
+   "status": 200,
+   "got": 5.993277369643463,
+   "expected": "5993277369643463469 units with 18 decimals",
+   "pass": true,
+   "ms": 2301,
+   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 5.993277369643463469 ETH on Ethereum at block 26725159 (2026-12-28T00:10:59Z)."
+  },
+  {
+   "question": {
+    "address": "vitalik.eth",
+    "chain": "base"
+   },
+   "status": 200,
+   "got": 3.1677533986556954,
+   "expected": "3167753398655695268 units with 18 decimals",
+   "pass": true,
+   "ms": 2243,
+   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 3.167753398655695268 ETH on Base at block 76131599 (2026-12-28T00:11:35Z)."
+  },
+  {
+   "question": {
+    "address": "vitalik.eth",
+    "chain": "optimism",
+    "token": "ETH"
+   },
+   "status": 200,
+   "got": 0.18107959187634753,
+   "expected": "181079591876347535 units with 18 decimals",
+   "pass": true,
+   "ms": 2950,
+   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 0.181079591876347535 ETH on OP Mainnet at block 161408957 (2026-12-28T00:11:31Z)."
+  },
+  {
+   "question": {
+    "address": "vitalik.eth",
+    "chain": "ethereum",
+    "token": "USDC"
+   },
+   "status": 200,
+   "got": 55.400364,
+   "expected": "55400364 units with 6 decimals",
+   "pass": true,
+   "ms": 2226,
+   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 55.400364 USDC on Ethereum at block 26725159 (2026-12-28T00:10:59Z)."
+  },
+  {
+   "question": {
+    "address": "vitalik.eth",
+    "chain": "ethereum",
+    "token": "DAI"
+   },
+   "status": 200,
+   "got": 14.372082162212001,
+   "expected": "14372082162212001768 units with 18 decimals",
+   "pass": true,
+   "ms": 2328,
+   "answer": "0xd8da6bf26964af9d7eed9e03e53415d37aa96045 holds 14.372082162212001768 DAI on Ethereum at block 26725159 (2026-12-28T00:10:59Z)."
+  },
+  {
+   "question": {
+    "address": "0xF977814e90dA44bFA03b6295A0616a897441aceC",
+    "chain": "ethereum"
+   },
+   "status": 200,
+   "got": 541971.0652104378,
+   "expected": "541971065210437768642878 units with 18 decimals",
+   "pass": true,
+   "ms": 376,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 541,971.065210437768642878 ETH on Ethereum at block 26725160 (2026-12-28T00:11:11Z)."
+  },
+  {
+   "question": {
+    "address": "0xF977814e90dA44bFA03b6295A0616a897441aceC",
+    "chain": "ethereum",
+    "token": "USDT"
+   },
+   "status": 200,
+   "got": 15163048323.842981,
+   "expected": "15163048323842982 units with 6 decimals",
+   "pass": true,
+   "ms": 343,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 15,163,048,323.842982 USDT on Ethereum at block 26725160 (2026-12-28T00:11:11Z)."
+  },
+  {
+   "question": {
+    "address": "0xF977814e90dA44bFA03b6295A0616a897441aceC",
+    "chain": "bsc",
+    "token": "USDT"
+   },
+   "status": 200,
+   "got": 200000317.33785808,
+   "expected": "200000317337858066547003791 units with 18 decimals",
+   "pass": true,
+   "ms": 638,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 200,000,317.337858066547003791 USDT on BNB Smart Chain at block 141886091 (2026-12-28T00:11:36Z)."
+  },
+  {
+   "question": {
+    "address": "0xF977814e90dA44bFA03b6295A0616a897441aceC",
+    "chain": "bsc"
+   },
+   "status": 200,
+   "got": 9003365.836090064,
+   "expected": "9003365836090064106647456 units with 18 decimals",
+   "pass": true,
+   "ms": 362,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 9,003,365.836090064106647456 BNB on BNB Smart Chain at block 141886091 (2026-12-28T00:11:36Z)."
+  },
+  {
+   "question": {
+    "address": "0xF977814e90dA44bFA03b6295A0616a897441aceC",
+    "chain": "polygon"
+   },
+   "status": 200,
+   "got": 0.2155590590313691,
+   "expected": "215559059031369086 units with 18 decimals",
+   "pass": true,
+   "ms": 688,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 0.215559059031369086 POL on Polygon at block 99807441 (2026-12-28T00:11:34Z)."
+  },
+  {
+   "question": {
+    "address": "0xF977814e90dA44bFA03b6295A0616a897441aceC",
+    "chain": "avalanche"
+   },
+   "status": 200,
+   "got": 0.2883985169143726,
+   "expected": "288398516914372602 units with 18 decimals",
+   "pass": true,
+   "ms": 488,
+   "answer": "0xF977814e90dA44bFA03b6295A0616a897441aceC holds 0.288398516914372602 AVAX on Avalanche C-Chain at block 104253050 (2026-12-28T00:11:35Z)."
+  },
+  {
+   "question": {
+    "address": "0x000000000000000000000000000000000000dEaD",
+    "chain": "ethereum",
+    "token": "SHIB"
+   },
+   "status": 200,
+   "got": 49792029438.55388,
+   "expected": "49792029438553875979298226265 units with 18 decimals",
+   "pass": true,
+   "ms": 363,
+   "answer": "0x000000000000000000000000000000000000dEaD holds 49,792,029,438.553875979298226265 SHIB on Ethereum at block 26725160 (2026-12-28T00:11:11Z)."
+  },
+  {
+   "question": {
+    "address": "0x000000000000000000000000000000000000dEaD",
+    "chain": "ethereum",
+    "token": "UNI"
+   },
+   "status": 200,
+   "got": 116379734.57028443,
+   "expected": "116379734570284419384868879 units with 18 decimals",
+   "pass": true,
+   "ms": 1191,
+   "answer": "0x000000000000000000000000000000000000dEaD holds 116,379,734.570284419384868879 UNI on Ethereum at block 26725160 (2026-12-28T00:11:11Z)."
+  },
+  {
+   "question": {
+    "address": "0x000000000000000000000000000000000000dEaD",
+    "chain": "base",
+    "token": "USDC"
+   },
+   "status": 200,
+   "got": 26297.97114,
+   "expected": "26297971140 units with 6 decimals",
+   "pass": true,
+   "ms": 1355,
+   "answer": "0x000000000000000000000000000000000000dEaD holds 26,297.97114 USDC on Base at block 76131615 (2026-12-28T00:11:38Z)."
+  },
+  {
+   "question": {
+    "address": "0x000000000000000000000000000000000000dEaD",
+    "chain": "polygon",
+    "token": "POL"
+   },
+   "status": 200,
+   "got": 26100.3488590079,
+   "expected": "26100348859007899675812 units with 18 decimals",
+   "pass": true,
+   "ms": 636,
+   "answer": "0x000000000000000000000000000000000000dEaD holds 26,100.348859007899675812 POL on Polygon at block 99807442 (2026-12-28T00:11:35Z)."
+  },
+  {
+   "question": {
+    "address": "0x28C6c06298d514Db089934071355E5743bf21d60",
+    "chain": "eth",
+    "token": "0x6B175474E89094C44Da98b954EedeAC495271d0F"
+   },
+   "status": 200,
+   "got": 3.0006218286975015,
+   "expected": "3000621828697501620 units with 18 decimals",
+   "pass": true,
+   "ms": 636,
+   "answer": "0x28C6c06298d514Db089934071355E5743bf21d60 holds 3.00062182869750162 DAI on Ethereum at block 26725160 (2026-12-28T00:11:11Z). The issuer of USDC and USDT has blocklisted this address."
+  },
+  {
+   "question": {
+    "address": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+    "chain": "sepolia",
+    "token": "0xcc194e1a843B658526D0D5C431f670028582Ae17"
+   },
+   "status": 200,
+   "got": 4873.791634,
+   "expected": "4873791634 units with 6 decimals",
+   "pass": true,
+   "ms": 445,
+   "answer": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b holds 4,873.791634 USDC on Ethereum Sepolia at block 12426449 (2026-12-28T00:11:12Z)."
+  },
+  {
+   "question": {
+    "address": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+    "chain": "solana"
+   },
+   "status": 200,
+   "got": 9000003.444332307,
+   "expected": 9000003.444332307,
+   "pass": true,
+   "ms": 636,
+   "answer": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM holds 9,000,003.444332308 SOL on Solana at slot 486791983 (2026-12-28T00:11:39Z)."
+  },
+  {
+   "question": {
+    "address": "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+    "chain": "solana",
+    "token": "USDC"
+   },
+   "pass": false,
+   "ms": 0,
+   "problem": "comparison node for Solana: Indexed requests require a personal token. Get one at: https://www.allnodes.com/publicnode"
+  },
+  {
+   "question": {
+    "address": "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo",
+    "chain": "bitcoin"
+   },
+   "status": 200,
+   "got": 0.03974393,
+   "expected": 0.03974393,
+   "pass": true,
+   "ms": 918,
+   "answer": "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo holds 0.03974393 BTC on Bitcoin, counting confirmed transactions (2026-12-28T00:11:41Z)."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "address": "vitalik.eth",
+    "chain": "ethereum",
+    "token": "NOTATOKEN99"
+   },
+   "status": 200,
+   "said": "No token called \"NOTATOKEN99\" is known on Ethereum, so no balance is given. Send the token's contract address instead.",
+   "pass": true
+  },
+  {
+   "question": {
+    "address": "0x123",
+    "chain": "ethereum"
+   },
+   "status": 400,
+   "said": "\"0x123\" is not a valid Ethereum address. It should be 0x and 40 characters.",
+   "pass": true
+  },
+  {
+   "question": {
+    "address": "vitalik.eth",
+    "chain": "moonchain"
+   },
+   "status": 200,
+   "said": "The chain \"moonchain\" is not supported, so no balance is given. Supported: Ethereum, Base, Arbitrum One, OP Mainnet, Polygon, BNB Smart Chain, Avalanche C-Chain, Ethereum Sepolia, Solana, Solana devnet, Bitcoin.",
+   "pass": true
+  }
+ ]
+}
