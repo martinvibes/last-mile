@@ -24,16 +24,24 @@ export const isSolana = (c: Chain): boolean => c.id === 0;
 export const CHAIN_NAMES = chains.map((c) => c.name).join(', ');
 
 const others: Record<string, string> = {
-  eth: 'ethereum', mainnet: 'ethereum', 'eth mainnet': 'ethereum', 'ethereum mainnet': 'ethereum', 'ethereum l1': 'ethereum', erc20: 'ethereum', 'base mainnet': 'base', arb: 'arbitrum', 'arbitrum one': 'arbitrum', arbitrum: 'arbitrum',
-  op: 'optimism', optimism: 'optimism', 'op mainnet': 'optimism', 'optimism mainnet': 'optimism', matic: 'polygon', pol: 'polygon', 'polygon pos': 'polygon', 'polygon mainnet': 'polygon', bnb: 'bsc', 'bnb chain': 'bsc', 'bnb smart chain': 'bsc', 'binance smart chain': 'bsc', bep20: 'bsc',
-  avax: 'avalanche', 'avalanche c chain': 'avalanche', 'ethereum sepolia': 'sepolia', 'sepolia testnet': 'sepolia', sol: 'solana', spl: 'solana', 'solana mainnet': 'solana', 'solana mainnet beta': 'solana', 'solana devnet': 'solana-devnet', devnet: 'solana-devnet',
+  eth: 'ethereum', mainnet: 'ethereum', erc20: 'ethereum', arb: 'arbitrum', op: 'optimism', matic: 'polygon', pol: 'polygon', 'polygon pos': 'polygon',
+  bnb: 'bsc', binance: 'bsc', 'bnb smart': 'bsc', 'binance smart': 'bsc', bep20: 'bsc', avax: 'avalanche', 'avalanche c': 'avalanche', 'avax c': 'avalanche',
+  'ethereum sepolia': 'sepolia', 'eth sepolia': 'sepolia', 'sepolia testnet': 'sepolia', sol: 'solana', spl: 'solana', 'solana mainnet beta': 'solana', 'solana devnet': 'solana-devnet', devnet: 'solana-devnet',
 };
 
 /** Finds a chain by name, short name or chain number. */
 export function findChain(text: string): Chain | null {
-  const k = norm(text).replace(/^eip155 /, '').replace(/ (chain|network|blockchain)$/, '');
-  if (!k) return null;
-  return byKey.get(k) ?? byKey.get(others[k] ?? '') ?? byKey.get(others[norm(text)] ?? '') ?? chains.find((c) => c.id && String(c.id) === k) ?? chains.find((c) => norm(c.name) === k) ?? null;
+  let k = norm(text).replace(/^(eip155|the) /, '');
+  for (let before = ''; k && k !== before;) {
+    const hit = byKey.get(k) ?? byKey.get(others[k] ?? '') ?? chains.find((c) => (c.id && String(c.id) === k) || norm(c.name) === k);
+    if (hit) return hit;
+    before = k;
+    k = k.replace(/ (mainnet|chain|network|blockchain|l1|l2|layer 1|layer 2)$/, '');
+  }
+  const [, name, aside] = /^([^()]+)\(([^()]+)\)\s*$/.exec(text) ?? []; // "Polygon (MATIC)"
+  if (!name || /test|dev|sepolia|goerli|holesky|hoodi|amoy|fuji|nova/i.test(aside)) return null;
+  const [main, other] = [findChain(name), findChain(aside)];
+  return other && other !== main ? null : main;
 }
 
 /** The contract refused the call. Another node would say the same. */
@@ -98,14 +106,24 @@ export function namehash(name: string): string {
   return `0x${node.toString('hex')}`;
 }
 
-/** The address behind an ENS name, or null when the name has none. */
-export async function resolveEns(name: string): Promise<string | null> {
-  const node = namehash(name.toLowerCase());
-  const { value } = await withNode('ethereum', async (call) => {
-    const resolver = asAddress(await read(call, '0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e', 'resolver(bytes32)', [node], 'latest'));
-    if (resolver === ZERO) return null;
-    const a = await tryRead(call, resolver, 'addr(bytes32)', [node], 'latest');
-    return a && asAddress(a) !== ZERO ? asAddress(a) : null;
+const REGISTRY = { ethereum: '0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e', base: '0xB94704422c2a1E396835A571837Aa5AE53285a95' };
+/** The address behind an ENS name. Null when the name has none, 'offchain' when its owner keeps it on a server of their own. */
+export async function resolveEns(name: string): Promise<string | null | 'offchain'> {
+  const text = name.toLowerCase(), node = namehash(text);
+  const where = text.endsWith('.base.eth') ? 'base' : 'ethereum'; // Base keeps its names on Base
+  const { value } = await withNode(where, async (call) => {
+    const resolverOf = async (n: string) => asAddress(await read(call, REGISTRY[where], 'resolver(bytes32)', [namehash(n)], 'latest'));
+    const resolver = await resolverOf(text);
+    if (resolver !== ZERO) {
+      const a = await tryRead(call, resolver, 'addr(bytes32)', [node], 'latest');
+      return a === null ? 'offchain' : asAddress(a) === ZERO ? null : asAddress(a);
+    }
+    const parent = text.split('.').slice(1).join('.');
+    const above = where === 'ethereum' && parent.includes('.') ? await resolverOf(parent) : ZERO;
+    if (above === ZERO) return null;
+    // A parent may answer for all names below it (ENSIP-10).
+    const all = await call<string>('eth_call', [{ to: above, data: `${selector('supportsInterface(bytes4)')}9061b923${'0'.repeat(56)}` }, 'latest']).catch(() => '0x');
+    return all !== '0x' && BigInt(all) === 1n ? 'offchain' : null;
   });
   return value;
 }
@@ -114,13 +132,14 @@ export type Block = { hex: string; number: number; time: string };
 /** A block to read at: the one asked for, or a very recent one that every node already has. */
 export async function pickBlock(call: Call, asked?: string): Promise<Block> {
   let n: number;
-  if (asked) {
-    n = Number(asked.replace(/[,_\s#]/g, ''));
+  const text = (asked ?? '').replace(/\b(the|at|block|number|height)\b/gi, '').replace(/[,_\s#:]/g, '');
+  if (text && !/^(latest|newest|current|now|head|last|mostrecent|pending|safe|finali[sz]ed)$/i.test(text)) {
+    n = Number(text);
     if (!Number.isInteger(n) || n < 0) throw new BadInput(`"${asked}" is not a block number.`);
   } else {
     n = Number(await call<string>('eth_blockNumber', [])) - 2;
   }
   const b = await call('eth_getBlockByNumber', [`0x${n.toString(16)}`, false]);
-  if (!b) throw asked ? new BadInput(`Block ${n} does not exist yet.`) : new Error('block not found');
+  if (!b) throw text ? new BadInput(`Block ${n} does not exist yet.`) : new Error('block not found');
   return { hex: `0x${n.toString(16)}`, number: n, time: new Date(Number(b.timestamp) * 1000).toISOString().replace('.000', '') };
 }

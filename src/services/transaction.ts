@@ -1,21 +1,52 @@
 import { asAddress, CHAIN_NAMES, decodeText, evmChains, findChain, isSolana, pretty, tryRead, units, withNode, type Call, type Chain } from '../kit/evm.ts';
 import { nowIso } from '../kit/num.ts';
 import { isSolanaAddress, LAMPORTS } from '../kit/solana.ts';
+import { coinAt } from '../kit/tokens.ts';
 import { BadInput, type Reply, type Service } from '../kit/types.ts';
 
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+const ERC1155_ONE = '0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62';
+const ERC1155_MANY = '0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb';
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString().replace('.000', '');
 const getTx = (hash: string) => (call: Call) => call('eth_getTransactionByHash', [hash]);
 
-/** ERC-20 transfers written in the receipt, with names and decimals from each contract. */
-async function tokenTransfers(call: Call, logs: any[]) {
-  const moves = logs.filter((l) => l.topics[0] === TRANSFER && l.topics.length === 3);
-  const contracts = [...new Set(moves.map((l) => l.address as string))].slice(0, 5);
-  const about = new Map(await Promise.all(contracts.map(async (c) => {
-    const [d, s] = await Promise.all([tryRead(call, c, 'decimals()', [], 'latest'), tryRead(call, c, 'symbol()', [], 'latest')].map((p) => p.catch(() => null)));
-    return [c, d === null ? null : { decimals: Number(d), symbol: s ? decodeText(s) : c }] as const;
+type Move = { contract: string; from: string; to: string; amount: bigint; id?: bigint };
+/** The token transfers one log entry records: ERC-20, ERC-721, and single or batch ERC-1155. */
+function movesIn({ address: contract, topics: [kind, a, b, c], data }: any): Move[] {
+  const w = ((data ?? '').slice(2).match(/.{64}/g) ?? []).map((x: string) => BigInt(`0x${x}`)) as bigint[];
+  if (kind === TRANSFER && c) return [{ contract, from: asAddress(a), to: asAddress(b), id: BigInt(c), amount: 1n }];
+  if (kind === TRANSFER && b && w.length) return [{ contract, from: asAddress(a), to: asAddress(b), amount: w[0] }];
+  if (!c) return [];
+  if (kind === ERC1155_ONE && w.length > 1) return [{ contract, from: asAddress(b), to: asAddress(c), id: w[0], amount: w[1] }];
+  if (kind !== ERC1155_MANY || w.length < 2) return [];
+  const list = (offset: bigint) => { const i = Number(offset) / 32; return w.slice(i + 1, i + 1 + Number(w[i] ?? 0n)); };
+  const amounts = list(w[1]);
+  return list(w[0]).map((id, i) => ({ contract, from: asAddress(b), to: asAddress(c), id, amount: amounts[i] ?? 0n }));
+}
+
+/** All transfers in the receipt: how many, and ten of them with names and decimals from each contract. The sender's own come first. */
+async function tokenTransfers(call: Call, logs: any[], sender: string) {
+  const all = logs.flatMap(movesIn);
+  const own = (m: Move) => m.from === sender.toLowerCase() || m.to === sender.toLowerCase();
+  const shown = [...all.filter(own), ...all.filter((m) => !own(m))].slice(0, 10);
+  const about = new Map(await Promise.all([...new Set(shown.map((m) => m.contract))].map(async (c) => {
+    const [d, s] = await Promise.all([shown.some((m) => m.contract === c && m.id === undefined) ? tryRead(call, c, 'decimals()', [], 'latest') : null, tryRead(call, c, 'symbol()', [], 'latest')].map((p) => Promise.resolve(p).catch(() => null)));
+    return [c, { decimals: d === null ? null : Number(d), symbol: (s && decodeText(s)) || c }] as const;
   })));
-  return moves.flatMap((l) => { const t = about.get(l.address); return t ? [{ token: t.symbol, amount: units(BigInt(l.data), t.decimals), from: asAddress(l.topics[1]), to: asAddress(l.topics[2]), contract: l.address }] : []; }).slice(0, 10);
+  return { count: all.length, list: shown.map(({ contract, from, to, amount, id }) => {
+    const { decimals, symbol: token } = about.get(contract)!;
+    return id !== undefined ? { token, token_id: String(id), amount: String(amount), from, to, contract } : { token, ...(decimals === null ? { amount_raw: String(amount) } : { amount: units(amount, decimals) }), from, to, contract };
+  }) };
+}
+type Shown = Awaited<ReturnType<typeof tokenTransfers>>['list'][number];
+const named = (m: Shown): string => ('token_id' in m ? `${m.amount === '1' ? '' : `${m.amount} of `}${m.token} #${m.token_id}` : 'amount' in m ? `${pretty(m.amount!)} ${m.token}` : `${m.token} (amount ${m.amount_raw} in its smallest unit)`);
+
+/** Receipts from before October 2017 may carry no status. Another node may know it; otherwise the gas shows it, or it stays open. */
+async function outcome(chain: Chain, tx: any, receipt: any): Promise<'confirmed' | 'reverted' | undefined> {
+  const status = receipt.status ?? (await withNode(chain.key, (call) => call('eth_getTransactionReceipt', [tx.hash]), 1).then((r) => r.value?.status, () => undefined));
+  if (status !== undefined && status !== null) return BigInt(status) ? 'confirmed' : 'reverted';
+  const used = Number(receipt.gasUsed);
+  return receipt.logs?.length || used < Number(tx.gas) || used === 21000 ? 'confirmed' : undefined; // a failure then burned all gas and left no logs
 }
 
 async function onEvm(chain: Chain, hash: string): Promise<Reply> {
@@ -38,15 +69,15 @@ async function onEvm(chain: Chain, hash: string): Promise<Reply> {
   const { value: r, node } = await withNode(chain.key, async (call) => {
     const [receipt, block, latest] = await Promise.all([call('eth_getTransactionReceipt', [hash]), call('eth_getBlockByNumber', [tx.blockNumber, false]), call<string>('eth_blockNumber', [])]);
     if (!receipt || !block) throw new Error('receipt not available yet');
-    return { receipt, time: iso(Number(block.timestamp)), confirmations: Math.max(0, Number(latest) - Number(tx.blockNumber)), moves: await tokenTransfers(call, receipt.logs ?? []) };
+    return { receipt, time: iso(Number(block.timestamp)), confirmations: Math.max(0, Number(latest) - Number(tx.blockNumber)), moves: await tokenTransfers(call, receipt.logs ?? [], tx.from) };
   });
-  const status = r.receipt.status === '0x0' ? 'reverted' : 'confirmed';
+  const status = await outcome(chain, { ...tx, hash }, r.receipt);
   const number = Number(tx.blockNumber);
   const fee = r.receipt.gasUsed && r.receipt.effectiveGasPrice ? units(BigInt(r.receipt.gasUsed) * BigInt(r.receipt.effectiveGasPrice), 18) : null;
-  const moved = r.moves.slice(0, 2).map((m) => `${pretty(m.amount)} ${m.token} from ${m.from} to ${m.to}`).join(', and ');
+  const moved = r.moves.list.slice(0, 2).map((m) => `${named(m)} from ${m.from} to ${m.to}`).join(', and ');
   return {
-    fields: { ...base, status, block_number: number, ...(r.receipt.contractAddress ? { contract_created: r.receipt.contractAddress } : {}), block_time: r.time, ...(fee ? { fee_exact: fee } : {}), ...(r.moves.length ? { token_transfers: r.moves } : {}) },
-    answer: `Transaction ${hash} ${status === 'confirmed' ? 'was confirmed' : 'failed and was reverted'} on ${chain.name} in block ${number} at ${r.time}. It ${status === 'confirmed' ? 'sent' : 'tried to send'} ${pretty(value)} ${chain.coin} from ${tx.from} to ${tx.to ?? `a new contract, ${r.receipt.contractAddress}`}.${moved ? ` Token transfers inside it: ${moved}${r.moves.length > 2 ? `, and ${r.moves.length - 2} more` : ''}.` : ''}`,
+    fields: { ...base, ...(status ? { status } : {}), block_number: number, ...(r.receipt.contractAddress ? { contract_created: r.receipt.contractAddress } : {}), block_time: r.time, ...(fee ? { fee_exact: fee } : {}), ...(r.moves.count ? { token_transfer_count: r.moves.count, token_transfers: r.moves.list } : {}) },
+    answer: `Transaction ${hash} ${status === 'confirmed' ? 'was confirmed' : status ? 'failed and was reverted' : 'was mined'} on ${chain.name} in block ${number} at ${r.time}.${status ? '' : ' Its receipt is from before October 2017 and does not say whether it succeeded. It used up all its gas, as failed ones did.'} It ${status === 'confirmed' ? 'sent' : 'tried to send'} ${pretty(value)} ${chain.coin} from ${tx.from} to ${tx.to ?? `a new contract, ${r.receipt.contractAddress}`}.${moved ? ` Token transfers inside it: ${moved}${r.moves.count > 2 ? `, and ${r.moves.count - 2} more` : ''}.` : ''}`,
     as_of: nowIso(), sources: source(node, `block ${number}`), checks: { confirmations: r.confirmations },
   };
 }
@@ -57,7 +88,7 @@ async function onSolana(chain: Chain, text: string): Promise<Reply> {
   const { value: r, node } = await withNode(chain.key, async (call) => {
     const list: any[] = byAddress ? await call('getSignaturesForAddress', [text, { limit: 10 }]) : [{ signature: text }];
     const signature = list[0]?.signature;
-    const tx = signature ? await call('getTransaction', [signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }]) : null;
+    const tx = signature ? await call('getTransaction', [signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }]) : null;
     return { list, signature, tx };
   });
   const source = (s: string) => [{ name: `${chain.name} node (${new URL(node).hostname})`, url: `${chain.explorer}/tx/${s}${cluster}`, read_at: nowIso(), ...(r.tx ? { note: `slot ${r.tx.slot}` } : {}) }];
@@ -73,11 +104,14 @@ async function onSolana(chain: Chain, text: string): Promise<Reply> {
   const decimals = new Map([...(meta.preTokenBalances ?? []), ...(meta.postTokenBalances ?? [])].map((b: any) => [b.mint, b.uiTokenAmount.decimals]));
   const moves = [...new Set([...before.keys(), ...after.keys()])].map((k) => { const [owner, mint] = k.split(' '); const d = (after.get(k) ?? 0n) - (before.get(k) ?? 0n); return { owner, mint, change: (d < 0n ? '-' : '') + units(d < 0n ? -d : d, decimals.get(mint)) }; }).filter((m) => m.change !== '0');
   const signer = t.message.accountKeys.find((k: any) => k.signer)?.pubkey;
+  const changes = (meta.postBalances ?? []).map((b: number, i: number) => BigInt(b) - BigInt(meta.preBalances[i]) + (i ? 0n : BigInt(meta.fee))) as bigint[]; // the first account pays the fee
+  const net = changes[0] ?? 0n;
+  const change_sol = units(net < 0n ? -net : net, LAMPORTS);
   const to = sends.length === 1 ? sends[0].destination : undefined;
   const status = meta.err ? 'reverted' : 'confirmed';
   return {
-    fields: { tx_hash: r.signature, status, from: signer, ...(to ? { to } : {}), block_number: slot, chain: chain.name, amount_native: Number(sol), native_symbol: 'SOL', block_time: blockTime ? iso(blockTime) : undefined, ...(moves.length ? { token_balance_changes: moves.slice(0, 10) } : {}), ...(byAddress ? { looked_up_by_address: text, transactions_found: r.list.map((x) => x.signature) } : {}) },
-    answer: `${byAddress ? `The latest transaction mentioning ${text} is ${r.signature}. It` : `Transaction ${r.signature}`} ${status === 'confirmed' ? 'was confirmed' : 'failed'} on ${chain.name} in slot ${slot}${blockTime ? ` at ${iso(blockTime)}` : ''}. ${total ? `It moved ${pretty(sol)} SOL${to ? ` from ${sends[0].source} to ${to}` : ` in ${sends.length} transfers`}.` : 'It moved no SOL apart from fees.'} ${moves.length ? `Token balances changed: ${moves.slice(0, 3).map((m) => `${m.change} of ${m.mint} for ${m.owner}`).join('; ')}.` : 'No token balances changed.'}`,
+    fields: { tx_hash: r.signature, status, from: signer, ...(to ? { to } : {}), block_number: slot, chain: chain.name, ...(total || !net ? { amount_native: Number(sol) } : {}), native_symbol: 'SOL', ...(net ? { signer_sol_change: (net < 0n ? '-' : '') + change_sol } : {}), block_time: blockTime ? iso(blockTime) : undefined, ...(moves.length ? { token_balance_changes: moves.slice(0, 10) } : {}), ...(byAddress ? { looked_up_by_address: text, transactions_found: r.list.map((x) => x.signature) } : {}) },
+    answer: `${byAddress ? `The latest transaction mentioning ${text} is ${r.signature}. It` : `Transaction ${r.signature}`} ${status === 'confirmed' ? 'was confirmed' : 'failed'} on ${chain.name} in slot ${slot}${blockTime ? ` at ${iso(blockTime)}` : ''}. ${total ? `It ${meta.err ? 'tried to move' : 'moved'} ${pretty(sol)} SOL${to ? ` from ${sends[0].source} to ${to}` : ` in ${sends.length} transfers`}.` : changes.some(Boolean) ? '' : 'It moved no SOL apart from fees.'}${net && !(to && sends[0].source === signer && -net === total) ? ` Its signer ${signer} ended with ${pretty(change_sol)} SOL ${net < 0n ? 'less' : 'more'}, not counting the fee.` : ''} ${moves.length ? `Token balances changed: ${moves.slice(0, 3).map((m) => `${m.change.startsWith('-') ? '' : '+'}${pretty(m.change)} ${coinAt(m.mint)?.symbol ?? `of ${m.mint}`} for ${m.owner}`).join('; ')}.` : 'No token balances changed.'}`.replace(/ {2,}/g, ' '),
     as_of: nowIso(), sources: source(r.signature), limits: ['block_number is the Solana slot.'],
   };
 }
@@ -99,12 +133,13 @@ export const transaction: Service = {
   async run(q) {
     const chain = findChain(q.chain);
     if (!chain) return { fields: { tx_hash: q.tx_hash, requested_chain: q.chain }, answer: `The chain "${q.chain}" is not supported, so this transaction was not looked up. Supported: ${CHAIN_NAMES}.`, sources: [] };
-    const text = q.tx_hash.replace(/^https?:\/\/.*\//, '').replace(/\?.*$/, '').trim();
     if (isSolana(chain)) {
-      if (!/^[1-9A-HJ-NP-Za-km-z]{32,90}$/.test(text)) throw new BadInput(`"${q.tx_hash}" is not a Solana transaction signature.`);
+      const text = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,90}(?![A-Za-z0-9])/.exec(q.tx_hash)?.[0]; // it may come inside a link or a sentence
+      if (!text) throw new BadInput(`"${q.tx_hash}" is not a Solana transaction signature.`);
       return onSolana(chain, text);
     }
-    if (!/^(0x)?[0-9a-fA-F]{64}$/.test(text)) throw new BadInput(`"${q.tx_hash}" is not a transaction hash. It should be 0x and 64 characters.`);
-    return onEvm(chain, `0x${text.replace(/^0x/i, '').toLowerCase()}`);
+    const text = /(?<![A-Za-z0-9])(?:0x)?([0-9a-fA-F]{64})(?![A-Za-z0-9])/i.exec(q.tx_hash)?.[1];
+    if (!text) throw new BadInput(`"${q.tx_hash}" is not a transaction hash. It should be 0x and 64 characters.`);
+    return onEvm(chain, `0x${text.toLowerCase()}`);
   },
 };

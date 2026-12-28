@@ -108,20 +108,24 @@ export const wallet: Service = {
   },
   async run(q) {
     const token = (q.token ?? '').trim();
-    if (/^(bitcoin|btc)( mainnet)?$/i.test(q.chain)) {
-      if (!/^(bc1[a-z0-9]{20,87}|[13][1-9A-HJ-NP-Za-km-z]{24,34})$/.test(q.address)) throw new BadInput(`"${q.address}" is not a Bitcoin address.`);
-      return onBitcoin(q.address);
+    if (/^(bitcoin|btc)( (mainnet|network|blockchain))?$/i.test(q.chain)) {
+      const a = /(?<![A-Za-z0-9])(bc1[a-z0-9]{20,87}|BC1[A-Z0-9]{20,87}|[13][1-9A-HJ-NP-Za-km-z]{24,34})(?![A-Za-z0-9])/.exec(q.address)?.[0];
+      if (!a) throw new BadInput(`"${q.address}" is not a Bitcoin address.`);
+      return onBitcoin(a.startsWith('BC1') ? a.toLowerCase() : a);
     }
     const chain = findChain(q.chain);
     if (!chain) return { fields: { address: q.address, requested_chain: q.chain }, answer: `The chain "${q.chain}" is not supported, so no balance is given. Supported: ${CHAIN_NAMES}, Bitcoin.`, sources: [] };
     if (isSolana(chain)) {
-      if (!isSolanaAddress(q.address)) throw new BadInput(`"${q.address}" is not a Solana address.`);
-      return onSolana(chain, q.address, token);
+      const a = /(?<![A-Za-z0-9])[1-9A-HJ-NP-Za-km-z]{32,44}(?![A-Za-z0-9])/.exec(q.address)?.[0] ?? '';
+      if (!isSolanaAddress(a)) throw new BadInput(`"${q.address}" is not a Solana address.`);
+      return onSolana(chain, a, token);
     }
     const note: string[] = [];
-    let address = q.address;
+    // The address may come inside a link or a sentence.
+    let address = /(?<![A-Za-z0-9])0x[0-9a-fA-F]{40}(?![A-Za-z0-9])/.exec(q.address)?.[0] ?? /(?<![\w.-])[\w-]+(\.[\w-]+)*\.eth(?![\w.-])/i.exec(q.address)?.[0] ?? q.address;
     if (/^[^\s.]+(\.[^\s.]+)+$/.test(address)) {
       const found = await resolveEns(address);
+      if (found === 'offchain') return { fields: { address, chain: chain.name }, answer: `The name ${address} keeps its address on a server outside the blockchain, which could not be read, so no balance is given. Send the 0x address instead.`, sources: [{ name: 'ENS registry on Ethereum', url: `https://app.ens.domains/${address}`, read_at: nowIso() }] };
       if (!found) return { fields: { address, chain: chain.name }, answer: `The ENS name ${address} does not point to an address, so no balance is given.`, sources: [{ name: 'ENS registry on Ethereum', url: `https://app.ens.domains/${address}`, read_at: nowIso() }] };
       note.push(`${address} pointed to ${found} when read.`);
       address = found;

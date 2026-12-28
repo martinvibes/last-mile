@@ -1,6 +1,6 @@
 import { getJson, HttpError, stamped } from '../kit/fetch.ts';
 import { nowIso, plain, sig } from '../kit/num.ts';
-import { findCoin } from '../kit/tokens.ts';
+import { findCoin, oldSymbol } from '../kit/tokens.ts';
 import { BadInput, SourcesDown, type Service } from '../kit/types.ts';
 
 const ENDS_IN_USD = new Set(['FDUSD', 'TUSD', 'BUSD', 'PYUSD', 'GUSD', 'LUSD', 'SUSD', 'RLUSD', 'CRVUSD', 'FRXUSD', 'USDUSD', 'AUSD', 'USD', 'SYRUPUSDC', 'SYRUPUSDT']);
@@ -91,7 +91,8 @@ export const cryptoPrice: Service = {
   async run(q) {
     const symbol = parseSymbol(q.symbol);
     if (FIAT.has(symbol) && !findCoin(symbol)) return { fields: { symbol }, answer: `${symbol} is an ordinary currency, not a crypto asset, so no crypto price is given.`, sources: [] };
-    const results = await Promise.all(EXCHANGES.map((x) => ask(x, symbol)));
+    const old = oldSymbol(symbol);
+    const results = await Promise.all(EXCHANGES.map(async (x) => { const r = await ask(x, symbol); return old && r.price === null && !r.down ? ask(x, old) : r; }));
     const priced = () => results.filter((r): r is Result & { price: number } => r.price !== null);
     if (priced().length < 2 || !combine(priced())) results.push(await ask(COINGECKO, symbol)); // a third opinion
     const found = priced();
@@ -118,7 +119,7 @@ export const cryptoPrice: Service = {
     if (spread > 2) limits.push(`The sources disagree by ${spread.toFixed(1)}%, so treat this price with care.`);
     return {
       fields: { symbol, price_usd },
-      answer: `${symbol} is $${plain(price_usd)} right now, ${used.length === 1 ? `according to ${used[0].name}` : `the middle price across ${used.map((r) => r.name).join(', ')}`}.`,
+      answer: `${symbol}${old ? ` (formerly ${old})` : ''} is $${plain(price_usd)} right now, ${used.length === 1 ? `according to ${used[0].name}` : `the middle price across ${used.map((r) => r.name).join(', ')}`}.`,
       as_of: read_at,
       sources: used.map((r) => ({ name: r.name, url: r.url, read_at: r.read_at, note: `$${plain(sig(r.price, 8))}` })),
       checks: { quotes: Object.fromEntries(found.map((r) => [r.name, sig(r.price, 8)])), spread_pct: Number(spread.toFixed(3)), dropped_as_outliers: c.dropped },

@@ -84,3 +84,10 @@ test('wrapped and staked tokens are known on their chains', () => { for (const [
 test('a token issued on several chains defaults to Ethereum when that is where it lives', () => {
   for (const symbol of ['WBTC', 'WETH', 'CBBTC']) assert.equal(Object.keys(findCoin(symbol)!.at)[0], 'ethereum', symbol);
 });
+
+test('without a chain, a small wrapped copy on Ethereum is not taken for the whole coin', async (t) => {
+  const routes = { publicnode: chain({ 'totalSupply()': w(9_000_000n * 10n ** 9n), 'decimals()': w(9), 'symbol()': sym('TON') }), coingecko: [{ id: 'the-open-network', symbol: 'gram', name: 'Gram', total_supply: 5.3e9, last_updated: '2026-12-28T00:00:00Z' }] };
+  stubFetch(t, routes);
+  assert.equal((await supply.run({ token: 'TON' })).fields.total_supply, 5.3e9);
+  assert.equal((await supply.run({ token: 'TON on Ethereum' })).fields.total_supply, 9_000_000);
+});

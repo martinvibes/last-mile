@@ -78,7 +78,7 @@ const checks: Record<string, Check> = {
   transaction: {
     field: 'block_number', against: 'other public nodes (Tenderly, BNB Chain, PublicNode)', rule: 'same block, status, sender and amount',
     judge: async (d, c) => {
-      if (/solana/i.test(c.q.chain)) { const t = await node(d.chain, 'getTransaction', [c.q.tx_hash, { maxSupportedTransactionVersion: 0 }]); return { expected: t.slot, ok: d.block_number === t.slot && d.status === (t.meta.err ? 'reverted' : 'confirmed') }; }
+      if (/solana/i.test(c.q.chain)) { const t = await node(d.chain, 'getTransaction', [c.q.tx_hash, { maxSupportedTransactionVersion: 1 }]); return { expected: t.slot, ok: d.block_number === t.slot && d.status === (t.meta.err ? 'reverted' : 'confirmed') }; }
       const [t, r] = await Promise.all([node(d.chain, 'eth_getTransactionByHash', [c.q.tx_hash]), node(d.chain, 'eth_getTransactionReceipt', [c.q.tx_hash])]);
       return { expected: Number(t.blockNumber), ok: d.block_number === Number(t.blockNumber) && d.status === (r.status === '0x0' ? 'reverted' : 'confirmed') && d.from === t.from && exactly(BigInt(t.value), 18n, d.value_exact).ok };
     },

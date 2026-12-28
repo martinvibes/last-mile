@@ -15,7 +15,7 @@ test('every common way to write bitcoin gives BTC', () => {
 });
 
 test('names, stablecoins and short symbols are kept whole', () => {
-  const want = { Ethereum: 'ETH', 'Bitcoin Cash': 'BCH', USDT: 'USDT', usdc: 'USDC', FDUSD: 'FDUSD', 'Shiba Inu': 'SHIB', TON: 'TON', S: 'S', dogecoin: 'DOGE', 'USDC/USD': 'USDC' };
+  const want = { Ethereum: 'ETH', 'Bitcoin Cash': 'BCH', USDT: 'USDT', usdc: 'USDC', FDUSD: 'FDUSD', 'Shiba Inu': 'SHIB', TON: 'GRAM', S: 'S', dogecoin: 'DOGE', 'USDC/USD': 'USDC' };
   for (const [k, v] of Object.entries(want)) assert.equal(parseSymbol(k), v, k);
 });
 
@@ -103,4 +103,12 @@ test('CoinGecko is asked for the exact coin, not for whatever shares its symbol'
   const calls = stubFetch(t, { kraken: 'down', coinbase: 404, bitstamp: 404, gemini: 404, coingecko: { pepe: { usd: 7 } } });
   await cryptoPrice.run({ symbol: 'PEPE' });
   assert.ok(calls.some((c) => c.includes('ids=pepe')));
+});
+
+test('a renamed coin is asked for under its new symbol, then its old one, and both are named', async (t) => {
+  const calls = stubFetch(t, { 'pair=GRAMUSD': { error: ['EQuery:Unknown asset pair'] }, 'pair=TONUSD': { error: [], result: { X: { a: ['0.71'], b: ['0.71'] } } }, 'prices/GRAM-USD': 404, 'prices/TON-USD': { data: { amount: '0.71' } }, bitstamp: { bid: '0.71', ask: '0.71' }, gemini: 404 });
+  const r = await cryptoPrice.run({ symbol: 'TON' });
+  assert.deepEqual([r.fields.symbol, r.fields.price_usd], ['GRAM', 0.71]);
+  assert.match(r.answer, /^GRAM \(formerly TON\) is \$0\.71 .*Kraken, Coinbase, Bitstamp/);
+  assert.ok(calls.some((c) => c.includes('TONUSD')));
 });

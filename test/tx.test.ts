@@ -75,3 +75,73 @@ test('another chain gets a second node before it is said not to have the transac
   stubFetch(t, { 'base': node(null), 'ethereum-rpc': node(null), 'eth.drpc': node(mined), http: node(null) });
   assert.match((await transaction.run({ tx_hash: H, chain: 'base' })).answer, /does exist on Ethereum/);
 });
+
+const wide = (n: number | bigint | string) => (typeof n === 'string' ? n.slice(2) : n.toString(16)).padStart(64, '0');
+const topic = (a: string) => `0x${wide(a)}`;
+const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+const reads = (receipt: object, symbol = 'KITTY') => (b: any) => b.method !== 'eth_call' ? node({ ...mined, value: '0x0' }, receipt)(b)
+  : b.params[0].data === '0x313ce567' && symbol === 'KITTY' ? { error: { code: 3, message: 'execution reverted' } }
+  : { result: b.params[0].data === '0x313ce567' ? `0x${wide(6)}` : `0x${Buffer.from(symbol).toString('hex').padEnd(64, '0')}` };
+const NFT = `0x${'33'.repeat(20)}`;
+
+test('NFT transfers are read, in both kinds of NFT contract', async (t) => {
+  const logs = [
+    { address: NFT, topics: [TRANSFER, topic(A), topic(B), `0x${wide(4321)}`], data: '0x' },
+    { address: NFT, topics: ['0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62', topic(A), topic(A), topic(B)], data: `0x${wide(77)}${wide(3)}` },
+    { address: NFT, topics: ['0x4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb', topic(A), topic(A), topic(B)], data: `0x${wide(64)}${wide(160)}${wide(2)}${wide(5)}${wide(6)}${wide(2)}${wide(1)}${wide(9)}` },
+  ];
+  stubFetch(t, { http: reads({ status: '0x1', blockNumber: '0xf0', logs }) });
+  const r = await transaction.run({ tx_hash: H, chain: 'ethereum' });
+  assert.deepEqual((r.fields.token_transfers as any[]).map((m) => [m.token, m.token_id, m.amount]), [['KITTY', '4321', '1'], ['KITTY', '77', '3'], ['KITTY', '5', '1'], ['KITTY', '6', '9']]);
+  assert.match(r.answer, /KITTY #4321 from 0x1111/);
+});
+
+test('every token transfer is counted, though only ten are listed', async (t) => {
+  const log = { address: NFT, topics: [TRANSFER, topic(A), topic(B)], data: `0x${wide(5000000)}` };
+  stubFetch(t, { http: reads({ status: '0x1', blockNumber: '0xf0', logs: Array(45).fill(log) }, 'USDC') });
+  const r = await transaction.run({ tx_hash: H, chain: 'ethereum' });
+  assert.equal(r.fields.token_transfer_count, 45);
+  assert.equal((r.fields.token_transfers as any[]).length, 10);
+  assert.match(r.answer, /and 43 more/);
+});
+
+test('a receipt from before 2017 has no status, so success is worked out or left open, never assumed', async (t) => {
+  const old = { blockNumber: '0xf0', logs: [], root: '0x5e', gasUsed: '0x186a0' };
+  const run = async (first: object, tx: object, second: object = first) => { t.mock.restoreAll(); forgetAll(); stubFetch(t, { 'ethereum-rpc': node({ ...mined, ...tx }, first), http: node({ ...mined, ...tx }, second) }); return transaction.run({ tx_hash: H, chain: 'ethereum' }); };
+  assert.equal((await run(old, { gas: '0x186a0', input: '0x3ccfd60b' }, { ...old, status: '0x0' })).fields.status, 'reverted', 'another node knows');
+  assert.equal((await run(old, { gas: '0x30d40', input: '0x3ccfd60b' })).fields.status, 'confirmed', 'gas was left over, so it did not fail');
+  const open = await run(old, { gas: '0x186a0', input: '0x3ccfd60b' });
+  assert.equal('status' in open.fields, false);
+  assert.match(open.answer, /in block 240.*does not say whether it succeeded/i);
+  assert.equal((await run({ ...old, gasUsed: '0x5208' }, { gas: '0x5208', input: '0x' })).fields.status, 'confirmed', 'a plain payment');
+});
+
+test('a hash is found inside a link or a sentence', async (t) => {
+  const calls = stubFetch(t, { http: node(mined, { status: '0x1', blockNumber: '0xf0', logs: [] }) });
+  for (const s of [`https://etherscan.io/tx/${H}#eventlog`, `https://etherscan.io/tx/${H}/`, `status of ${H}`, `${H}?`, H.toUpperCase().replace('0X', '0x')]) assert.equal((await transaction.run({ tx_hash: s, chain: 'ethereum' })).fields.tx_hash, H, s);
+  assert.ok(calls.length);
+});
+
+const SIG = '2nFNpeaBo32rxpJYV2aRpvPBojAFKvh725Aeoonoitadwa4g41ThBas51juJHb2JEi5hizXYzSSa8Y7VDpqHRJPe';
+const OWNER = 'GBXtickacTmG5NL5kGszuZrvpd5yMU5r1yDNeuf4ERdT';
+const solana = (meta: object, version: number | string = 0) => rpcStub({
+  getTransaction: ([, o]) => { if (typeof version === 'number' && version > o.maxSupportedTransactionVersion) throw new Error(`Transaction version (${version}) is not supported by the requesting client`); return { slot: 486923086, blockTime: 1798445053, version, meta: { err: null, fee: 5000, innerInstructions: [], preTokenBalances: [], postTokenBalances: [], ...meta }, transaction: { signatures: [SIG], message: { accountKeys: [{ pubkey: OWNER, signer: true }, { pubkey: 'tickUcsEQegChaAuo9VYQQztB4ZGApY6ZT4FkULWY6N', signer: false }], instructions: [] } } }; },
+});
+
+test('a Solana transaction of the newest version is read', async (t) => {
+  stubFetch(t, { http: solana({ preBalances: [100000, 5], postBalances: [95000, 5] }, 1) });
+  const r = await transaction.run({ tx_hash: `https://solscan.io/tx/${SIG}`, chain: 'solana' });
+  assert.deepEqual([r.fields.status, r.fields.tx_hash], ['confirmed', SIG]);
+  assert.match(r.answer, /moved no SOL apart from fees/);
+});
+
+test('a Solana swap says how much SOL its signer gained or paid', async (t) => {
+  const usdc = (amount: string) => [{ owner: OWNER, mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', uiTokenAmount: { amount, decimals: 6 } }];
+  stubFetch(t, { http: solana({ preBalances: [5000000000, 5], postBalances: [2999995000, 2000000005], preTokenBalances: usdc('0'), postTokenBalances: usdc('250500000') }) });
+  const r = await transaction.run({ tx_hash: SIG, chain: 'solana' });
+  assert.equal(r.fields.signer_sol_change, '-2');
+  assert.match(r.answer, /GBXt\w+ ended with 2 SOL less, not counting the fee/);
+  assert.doesNotMatch(r.answer, /moved no SOL/);
+  assert.doesNotMatch(r.answer, /  /);
+  assert.match(r.answer, /\+250\.5 USDC/);
+});

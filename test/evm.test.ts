@@ -22,6 +22,11 @@ test('chain names are read in common spellings', () => {
   for (const s of ['dogecoin', 'narnia', '']) assert.equal(findChain(s), null, s);
 });
 
+test('a chain is known with "mainnet", its coin in brackets or "L2" added, and a test network is never taken for the main one', () => {
+  for (const [s, k] of [['BSC mainnet', 'bsc'], ['Arbitrum mainnet', 'arbitrum'], ['Avalanche mainnet', 'avalanche'], ['Avalanche C-Chain mainnet', 'avalanche'], ['Binance', 'bsc'], ['Polygon (MATIC)', 'polygon'], ['Base L2', 'base'], ['Ethereum (ERC-20)', 'ethereum'], ['BNB Chain (BEP-20)', 'bsc'], ['Ethereum (Sepolia)', 'sepolia'], ['base-mainnet', 'base'], ['the Ethereum blockchain', 'ethereum'], ['Arbitrum One (L2)', 'arbitrum']]) assert.equal(findChain(s)?.key, k, s);
+  for (const s of ['BSC testnet', 'Base Sepolia', 'Base (Sepolia)', 'Polygon Amoy', 'Arbitrum Nova', 'Polygon zkEVM', 'Ethereum Classic', 'opBNB', 'Avalanche Fuji', 'Arbitrum (testnet)']) assert.equal(findChain(s), null, s);
+});
+
 test('amounts keep every digit', () => {
   assert.equal(units(1n, 18), '0.000000000000000001');
   assert.equal(units(1234567890n, 6), '1234.56789');

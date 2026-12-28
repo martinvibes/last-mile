@@ -14,6 +14,7 @@ export const EXTRA: Record<string, Record<string, string>> = {
   base: { USDT: '0xfde4c96c8593536e31f229ea8f37b2ada2699bb2', WETH: '0x4200000000000000000000000000000000000006', DAI: '0x50c5725949a6f0c72e6c4a641f24049a917db0cb', CBBTC: '0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf' },
   avalanche: { WAVAX: '0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7' },
   ethereum: {
+    MATIC: '0x7d1afa7b718fb893db30a3abc0cfc608aacfebb0', // the old token, still on Ethereum beside POL
     WETH: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', WBTC: '0x2260fac5e5542a773aa44fbcfedf7c193bc2c599', STETH: '0xae7ab96520de3a18e5e111b5eaab095312d7fe84', WSTETH: '0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0', MKR: '0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2', CBBTC: '0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf',
     CBETH: '0xbe9895146f7af43049ca1c1ae358b0541ea49704', RETH: '0xae78736cd615f374d3085123a210448e74fc6393', WEETH: '0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee', BAL: '0xba100000625a3754423978a60c9317c58a424e3d', BLUR: '0x5283d291dbcf85356a21ba090e6db59121208b44', SUSDE: '0x9d39a5de30e57443bff2a8307a4256c8797a3497',
   },
@@ -33,16 +34,23 @@ const byAddress = new Map(coins.flatMap((c) => Object.values(c.at).map((a) => [a
 /** Everyday names that differ from the ones CoinGecko uses. */
 const NAMES: Record<string, string> = {
   bitcoin: 'BTC', xbt: 'BTC', ethereum: 'ETH', ether: 'ETH', solana: 'SOL', 'binance coin': 'BNB', binancecoin: 'BNB', ripple: 'XRP',
-  cardano: 'ADA', dogecoin: 'DOGE', tron: 'TRX', toncoin: 'TON', avalanche: 'AVAX', chainlink: 'LINK', polkadot: 'DOT', polygon: 'POL',
-  matic: 'POL', litecoin: 'LTC', 'bitcoin cash': 'BCH', 'shiba inu': 'SHIB', stellar: 'XLM', uniswap: 'UNI', monero: 'XMR', tether: 'USDT',
+  cardano: 'ADA', dogecoin: 'DOGE', tron: 'TRX', toncoin: 'GRAM', 'the open network': 'GRAM', avalanche: 'AVAX', chainlink: 'LINK', polkadot: 'DOT', polygon: 'POL',
+  litecoin: 'LTC', 'bitcoin cash': 'BCH', 'shiba inu': 'SHIB', stellar: 'XLM', uniswap: 'UNI', monero: 'XMR', tether: 'USDT',
   'usd coin': 'USDC', aptos: 'APT', cosmos: 'ATOM', arbitrum: 'ARB', optimism: 'OP', hedera: 'HBAR', 'internet computer': 'ICP',
   filecoin: 'FIL', 'ethereum classic': 'ETC', near: 'NEAR', 'near protocol': 'NEAR', maker: 'MKR', zcash: 'ZEC', tezos: 'XTZ',
 };
 
+/** Coins that changed their symbol one for one, new symbol first. Some exchanges still list the old one. */
+const RENAMED: Record<string, string> = { GRAM: 'TON', POL: 'MATIC', RENDER: 'RNDR', A: 'EOS', XNO: 'NANO', KAIA: 'KLAY' };
+export const oldSymbol = (symbol: string): string | undefined => RENAMED[symbol];
+const newSymbol = (symbol: string) => Object.keys(RENAMED).find((k) => RENAMED[k] === symbol);
+
 /** The largest coin with this symbol, name or CoinGecko id; on one chain if given. */
 export function findCoin(q: string, chain?: string): Coin | null {
   const text = q.trim().replace(/^\$/, '');
-  const known = NAMES[text.toLowerCase()];
+  const checked = chain && EXTRA[chain]?.[text.toUpperCase()];
+  if (checked) return coinAt(checked);
+  const known = NAMES[text.toLowerCase()] ?? newSymbol(text.toUpperCase());
   const all = [...(known ? bySymbol.get(known) ?? [] : []), ...(bySymbol.get(text.toUpperCase()) ?? []), ...(byName.get(norm(text)) ?? []), byId.get(text.toLowerCase())].filter((c) => c !== undefined);
   return (chain ? all.find((c) => c.at[chain]) : all[0]) ?? null;
 }

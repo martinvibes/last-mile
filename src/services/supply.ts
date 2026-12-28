@@ -85,7 +85,7 @@ async function fromMarket(coin: Coin): Promise<Reply> {
   return {
     fields: { total_supply: m.total_supply, token_symbol: coin.symbol, ...(m.circulating_supply ? { circulating_supply: m.circulating_supply } : {}) },
     answer: `The total supply of ${coin.name} is ${plain(m.total_supply)} ${coin.symbol}, as reported by ${name} at ${m.last_updated}.`,
-    as_of: m.last_updated, sources, limits: [`${coin.name} is not issued by a token contract this service can read, so the figure is ${name}'s, not our own reading.`],
+    as_of: m.last_updated, sources, limits: [`Most of ${coin.name} is not in a token contract this service can read, so the figure is ${name}'s, not our own reading.`],
   };
 }
 
@@ -124,7 +124,12 @@ export const supply: Service = {
     if (main) return fromMarket(main);
     const coin = findCoin(token, chain?.key) ?? (chain ? null : findCoin(token));
     const home = chain?.key ?? (coin ? Object.keys(coin.at)[0] : undefined);
-    if (coin && home && coin.at[home]) return (await fromChain(chainByKey(home), coin.at[home], coin, q.block)) ?? fromMarket(coin);
+    if (coin && home && coin.at[home]) {
+      const r = await fromChain(chainByKey(home), coin.at[home], coin, q.block);
+      const all = r?.checks?.coingecko_total_supply_all_chains as number | undefined;
+      const copy = !chain && all && Number(r!.fields.total_supply) < all / 10; // Toncoin on Ethereum is a sliver of all Toncoin
+      return r && !copy ? r : fromMarket(coin);
+    }
     const own = coin ?? findCoin(token);
     if (own && !Object.keys(own.at).length) return fromMarket(own);
     return { fields: { token }, answer: `No token called "${token}" is known${chain ? ` on ${chain.name}` : ''}, so no supply is given. Send its contract address and chain.`, as_of: nowIso(), sources: list };

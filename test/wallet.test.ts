@@ -2,7 +2,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { findCoin } from '../src/kit/tokens.ts';
 import { wallet } from '../src/services/wallet.ts';
-import { selector } from '../src/kit/evm.ts';
+import { namehash, selector } from '../src/kit/evm.ts';
 import { BadInput, SourcesDown } from '../src/kit/types.ts';
 import { forgetAll } from '../src/kit/fetch.ts';
 import { rpcStub, stubFetch } from './stub.ts';
@@ -86,4 +86,41 @@ test('a bitcoin address is read from a second explorer when the first is down', 
   const r = await wallet.run({ address: '34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo', chain: 'bitcoin' });
   assert.equal(r.fields.balance, 1.5);
   assert.match(r.sources[0].url, /blockstream/);
+});
+
+test('old names of renamed coins find the coin people mean', () => {
+  assert.equal(findCoin('MATIC')?.symbol, 'POL');
+  assert.equal(findCoin('MATIC', 'ethereum')?.at.ethereum, '0x7d1afa7b718fb893db30a3abc0cfc608aacfebb0', 'the old token still exists there');
+  for (const s of ['TON', 'Toncoin', 'the open network']) assert.equal(findCoin(s)?.id, 'the-open-network', s);
+  assert.equal(findCoin('Tokamak Network')?.id, 'tokamak-network');
+  for (const [s, id] of [['RNDR', 'render-token'], ['EOS', 'vaulta'], ['NANO', 'nano'], ['KLAY', 'kaia']]) assert.equal(findCoin(s)?.id, id, s);
+});
+
+test('a link to an address, an ENS name on Base, and a bitcoin address in capitals are understood', async (t) => {
+  const J = '0x2211d1d0020daea8039e46cf1367962070d77da9', pad = (a: string) => `0x${a.slice(2).padStart(64, '0')}`;
+  const base = chain({ 'resolver(bytes32)': pad(`0x${'c6'.repeat(20)}`), 'addr(bytes32)': pad(J) }, 10n ** 18n);
+  stubFetch(t, { 'ethereum-rpc': chain({}, 7n), base, 'mempool.space': { chain_stats: { funded_txo_sum: 150000000, spent_txo_sum: 0 } }, http: 500 });
+  assert.equal((await wallet.run({ address: `https://etherscan.io/address/${V}#tokentxns`, chain: 'ethereum' })).fields.balance_exact, '0.000000000000000007');
+  const r = await wallet.run({ address: 'jesse.base.eth', chain: 'base' });
+  assert.deepEqual([r.fields.address, r.fields.balance], [J, 1]);
+  const b = await wallet.run({ address: 'BC1QAR0SRRR7XFKVY5L643LYDNW9RE59GTZZWF5MDQ', chain: 'bitcoin' });
+  assert.deepEqual([b.fields.address, b.fields.balance], ['bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq', 1.5]);
+});
+
+test('a name whose address is kept off the chain is not called empty', async (t) => {
+  const word = (h: string) => `0x${h.padStart(64, '0')}`;
+  const registry = (holder: string, wildcard: boolean) => rpcStub({ eth_call: ([{ data }]) => {
+    if (data.startsWith(selector('resolver(bytes32)'))) return word(data.endsWith(namehash(holder).slice(2)) ? 'c6'.repeat(20) : '');
+    if (data.startsWith(selector('supportsInterface(bytes4)'))) return word(wildcard ? '1' : '0');
+    throw new Error('execution reverted');
+  } });
+  const ask = async (holder: string, wildcard: boolean) => { t.mock.restoreAll(); forgetAll(); stubFetch(t, { 'ethereum-rpc': registry(holder, wildcard), http: 500 }); return (await wallet.run({ address: 'someone.cb.id', chain: 'ethereum' })).answer; };
+  for (const a of [await ask('someone.cb.id', false), await ask('cb.id', true)]) { assert.match(a, /could not be read/); assert.doesNotMatch(a, /does not point to an address/); }
+  for (const a of [await ask('cb.id', false), await ask('else.eth', true)]) assert.match(a, /does not point to an address/);
+});
+
+test('block "latest" is the newest block', async (t) => {
+  stubFetch(t, { publicnode: chain({}, 5n) });
+  for (const block of ['latest', 'Latest block', 'now']) assert.equal((await wallet.run({ address: V, chain: 'ethereum', block })).fields.block, 998, block);
+  assert.equal((await wallet.run({ address: V, chain: 'ethereum', block: 'block 900' })).fields.block, 900);
 });
