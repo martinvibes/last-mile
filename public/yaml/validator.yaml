@@ -22,6 +22,74 @@ endpoints:
             intents:
               - '*'
             description: Ethereum mainnet validator index, such as 206.
+input_schema:
+  type: object
+  required:
+    - validator_index
+  properties:
+    validator_index:
+      type: integer
+      description: Ethereum mainnet validator index, such as 206.
+output_schema:
+  type: object
+  properties:
+    effective_balance:
+      type: integer
+      description: Effective balance in gwei.
+    unit:
+      type: string
+      description: Unit of effective_balance.
+    validator_index:
+      type: integer
+      description: Validator index.
+    effective_balance_eth:
+      type: number
+      description: Effective balance in ETH.
+    balance_gwei:
+      type: integer
+      description: Actual balance in gwei.
+    status:
+      type: string
+      description: State on the beacon chain.
+    slashed:
+      type: boolean
+      description: Whether it was slashed.
+    active_since:
+      type: string
+      description: Date it became active.
+    exit_date:
+      type: string
+      description: Date it left.
+    public_key:
+      type: string
+      description: Public key.
+    recent_performance:
+      type: object
+      description: Duties done in recent epochs.
+    slot:
+      type: integer
+      description: Slot it was read at.
+    epoch:
+      type: integer
+      description: Epoch it was read at.
+    found:
+      type: boolean
+      description: False when there is no such validator.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   VALIDATOR_PERFORMANCE_VERIFY_GENERAL:
     endpoint: /validator

@@ -27,6 +27,48 @@ endpoints:
             intents:
               - '*'
             description: The result to judge.
+input_schema:
+  type: object
+  required:
+    - task
+    - result
+  properties:
+    task:
+      type: string
+      description: The task that was set.
+    result:
+      type: string
+      description: The result to judge.
+output_schema:
+  type: object
+  properties:
+    verdict:
+      type: string
+      description: satisfies, partially_satisfies or fails.
+    score:
+      type: number
+      description: Score from 0 to 10.
+    reason:
+      type: string
+      description: Why.
+    requirements:
+      type: array
+      description: Each requirement with its evidence.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   TASK_EXECUTION_QUALITY_GENERAL:
     endpoint: /task-check

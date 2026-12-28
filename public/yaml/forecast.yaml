@@ -28,6 +28,74 @@ endpoints:
             intents:
               - '*'
             description: How many hours ahead, 1 to 240. 24 if left out.
+input_schema:
+  type: object
+  required:
+    - location
+  properties:
+    location:
+      type: string
+      description: City or place (add the country or state if the name is common), airport code or name, or latitude,longitude.
+    window_hours:
+      type: integer
+      description: How many hours ahead, 1 to 240. 24 if left out.
+output_schema:
+  type: object
+  properties:
+    location:
+      type: string
+      description: The place.
+    when:
+      type: string
+      description: Period covered, UTC.
+    temp_max_c:
+      type: number
+      description: Highest temperature, degrees Celsius.
+    temp_min_c:
+      type: number
+      description: Lowest temperature, degrees Celsius.
+    precipitation_probability_pct:
+      type: number
+      description: Chance of rain or snow, percent.
+    condition:
+      type: string
+      description: Main weather in words.
+    precipitation_mm:
+      type: number
+      description: Expected rain or melted snow in millimetres.
+    max_wind_kmh:
+      type: number
+      description: Strongest wind, km/h.
+    max_gust_kmh:
+      type: number
+      description: Strongest gust, km/h.
+    window_hours:
+      type: integer
+      description: Length of the period in hours.
+    latitude:
+      type: number
+      description: Latitude in degrees.
+    longitude:
+      type: number
+      description: Longitude in degrees.
+    airport:
+      type: object
+      description: Current report and forecast from the airport, when one was asked for.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   WEATHER_FORECAST_GENERAL:
     endpoint: /forecast

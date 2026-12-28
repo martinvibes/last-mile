@@ -43,6 +43,90 @@ endpoints:
             intents:
               - '*'
             description: The largest difference to accept, as an amount in the same currency or a percentage of the invoice, such as 1%. Zero when left out.
+input_schema:
+  type: object
+  required:
+    - invoice
+    - ledger
+  properties:
+    invoice:
+      type: string
+      description: The invoice with its amounts, as text or JSON, such as "INV-1001, total $1,250.00".
+    ledger:
+      type: string
+      description: The ledger entries with their amounts, as text, JSON or a table with a header row.
+    purchase_order:
+      type: string
+      description: The purchase order lines, for a three-way match.
+    receipt:
+      type: string
+      description: The goods received, for a three-way match.
+    tolerance:
+      type: string
+      description: The largest difference to accept, as an amount in the same currency or a percentage of the invoice, such as 1%. Zero when left out.
+output_schema:
+  type: object
+  properties:
+    reconciled:
+      type: boolean
+      description: Whether the invoice and the ledger agree.
+    discrepancy:
+      type: number
+      description: Size of the difference.
+    explanation:
+      type: string
+      description: What agrees and what does not.
+    invoice_ref:
+      type: string
+      description: Invoice number.
+    invoice_amount:
+      type: number
+      description: Amount on the invoice.
+    ledger_amount:
+      type: number
+      description: Amount in the ledger.
+    currency:
+      type: string
+      description: Currency of both.
+    invoice_currency:
+      type: string
+      description: Currency of the invoice, when they differ.
+    ledger_currency:
+      type: string
+      description: Currency of the ledger, when they differ.
+    paid:
+      type: number
+      description: Amount already paid.
+    outstanding:
+      type: number
+      description: Amount still owed.
+    mismatched_invoices:
+      type: array
+      description: Invoices that differ.
+    mismatched_lines:
+      type: array
+      description: Lines that differ.
+    invoice_errors:
+      type: array
+      description: Sums on the invoice that are wrong.
+    status:
+      type: string
+      description: Set to insufficient information when the figures are missing.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   INVOICE_LEDGER_RECONCILE_GENERAL:
     endpoint: /invoice

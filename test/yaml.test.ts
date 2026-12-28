@@ -5,10 +5,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { load } from 'js-yaml';
 import { yamlFor } from '../scripts/build-yaml.ts';
 import { services } from '../src/services/index.ts';
+import { allReturns } from '../src/services/returns.ts';
 
 // Telegraph rejects a whole file over one unknown key, so every level is checked.
 const only = (o: object, keys: string[], where: string) => assert.deepEqual(Object.keys(o).filter((k) => !keys.includes(k)), [], where);
-const locked: Record<string, { hash: string }> = existsSync('registry.json') ? JSON.parse(readFileSync('registry.json', 'utf8')) : {};
+const locked: Record<string, { hash: string; state: string }> = existsSync('registry.json') ? JSON.parse(readFileSync('registry.json', 'utf8')) : {};
 
 test('each task type and each name is used once', () => {
   assert.equal(new Set(services.map((s) => s.intent)).size, services.length);
@@ -19,7 +20,7 @@ for (const s of services) {
   const file = `public/yaml/${s.id}.yaml`;
   test(`${s.id}: the setup file follows Telegraph's rules`, () => {
     const y = load(readFileSync(file, 'utf8')) as any;
-    only(y, ['version', 'kind', 'slug', 'protocol', 'name', 'description', 'base_url', 'auth', 'endpoints', 'intent_mapping', 'semantics'], 'top level');
+    only(y, ['version', 'kind', 'slug', 'protocol', 'name', 'description', 'base_url', 'auth', 'endpoints', 'input_schema', 'output_schema', 'intent_mapping', 'semantics'], 'top level');
     assert.equal(y.version, '1');
     assert.equal(y.kind, 'miner');
     assert.match(y.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/);
@@ -43,6 +44,12 @@ for (const s of services) {
       assert.ok(p.description.length > 10);
     }
     assert.deepEqual(named.map((p: any) => p.name).sort(), s.params.map((p) => p.name).sort());
+    // The node refused our first file for lacking these two, though the guide calls them optional.
+    assert.deepEqual(y.input_schema, { type: 'object', required: s.params.filter((p) => p.required).map((p) => p.name), properties: Object.fromEntries(s.params.map((p) => [p.name, { type: p.type, description: p.description }])) });
+    assert.equal(y.output_schema.type, 'object');
+    assert.deepEqual(Object.keys(y.output_schema.properties), Object.keys(allReturns(s.id)));
+    for (const [k, v] of Object.entries(y.output_schema.properties) as [string, any][]) { only(v, ['type', 'description'], k); assert.ok(['string', 'number', 'integer', 'boolean', 'object', 'array'].includes(v.type)); assert.ok(v.description.length > 3); }
+    for (const v of Object.values(s.mapping?.output ?? {})) assert.ok(y.output_schema.properties[v.path], `${v.path} is mapped but not declared`);
     if (!s.mapping) return assert.equal(y.intent_mapping, undefined);
     const m = y.intent_mapping[s.intent];
     only(y.intent_mapping, [s.intent], 'intent_mapping');
@@ -55,7 +62,7 @@ for (const s of services) {
 
   test(`${s.id}: the setup file is up to date, or unchanged since it was registered`, () => {
     const text = readFileSync(file, 'utf8');
-    if (locked[s.id]) assert.equal(`0x${createHash('sha256').update(text).digest('hex')}`, locked[s.id].hash);
+    if (locked[s.id] && locked[s.id].state !== 'rejected') assert.equal(`0x${createHash('sha256').update(text).digest('hex')}`, locked[s.id].hash);
     else assert.equal(text, yamlFor(s));
   });
 }

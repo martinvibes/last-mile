@@ -33,6 +33,54 @@ endpoints:
             intents:
               - '*'
             description: Amount to convert, in the source currency. 0 or more. Defaults to 1.
+input_schema:
+  type: object
+  required:
+    - from_currency
+    - to_currency
+  properties:
+    from_currency:
+      type: string
+      description: Currency to convert from, as a three-letter code such as USD.
+    to_currency:
+      type: string
+      description: Currency to convert into, as a three-letter code such as EUR.
+    amount:
+      type: number
+      description: Amount to convert, in the source currency. 0 or more. Defaults to 1.
+output_schema:
+  type: object
+  properties:
+    converted_amount:
+      type: number
+      description: The amount in the target currency.
+    from_currency:
+      type: string
+      description: Source currency code.
+    to_currency:
+      type: string
+      description: Target currency code.
+    amount:
+      type: number
+      description: The amount that was converted.
+    rate:
+      type: number
+      description: Units of the target currency for one unit of the source currency.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   CURRENCY_EXCHANGE_CONVERT:
     endpoint: /currency

@@ -43,6 +43,78 @@ endpoints:
             intents:
               - '*'
             description: Send yes to also list recent transfers of the token.
+input_schema:
+  type: object
+  required:
+    - address
+    - chain
+  properties:
+    address:
+      type: string
+      description: Wallet address, or an ENS name such as vitalik.eth.
+    chain:
+      type: string
+      description: Chain name, such as ethereum, base, arbitrum, polygon, bsc, solana or bitcoin.
+    token:
+      type: string
+      description: Token symbol or contract address. Leave out for the chain's own coin.
+    block:
+      type: string
+      description: A recent block number to read at. Leave out for the latest.
+    transfers:
+      type: string
+      description: Send yes to also list recent transfers of the token.
+output_schema:
+  type: object
+  properties:
+    address:
+      type: string
+      description: Address that was read.
+    chain:
+      type: string
+      description: Blockchain.
+    balance:
+      type: number
+      description: Balance in whole units of the token.
+    token_symbol:
+      type: string
+      description: Token or native coin.
+    balance_exact:
+      type: string
+      description: The balance with every digit.
+    token_contract:
+      type: string
+      description: Contract or mint of the token.
+    token_accounts:
+      type: integer
+      description: Solana token accounts added up.
+    block:
+      type: integer
+      description: Block the balance was read at.
+    slot:
+      type: integer
+      description: Solana slot the balance was read at.
+    token:
+      type: string
+      description: Token that could not be read.
+    requested_chain:
+      type: string
+      description: Blockchain asked for, when it is not covered.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   WALLET_BALANCE_CHECK_GENERAL:
     endpoint: /wallet

@@ -22,6 +22,38 @@ endpoints:
             intents:
               - '*'
             description: Coin symbol, for example BTC, ETH, SOL, BNB or XRP. Send the symbol only, without a currency pair.
+input_schema:
+  type: object
+  required:
+    - symbol
+  properties:
+    symbol:
+      type: string
+      description: Coin symbol, for example BTC, ETH, SOL, BNB or XRP. Send the symbol only, without a currency pair.
+output_schema:
+  type: object
+  properties:
+    price_usd:
+      type: number
+      description: Current price of one unit in US dollars.
+    symbol:
+      type: string
+      description: Ticker symbol of the asset.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   CRYPTO_PRICE_USD:
     endpoint: /crypto-price

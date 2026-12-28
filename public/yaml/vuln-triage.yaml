@@ -22,6 +22,71 @@ endpoints:
             intents:
               - '*'
             description: CVE id, such as CVE-2021-44228. Up to 10, separated by commas, to rank them.
+input_schema:
+  type: object
+  required:
+    - cve_id
+  properties:
+    cve_id:
+      type: string
+      description: CVE id, such as CVE-2021-44228. Up to 10, separated by commas, to rank them.
+output_schema:
+  type: object
+  properties:
+    cve_id:
+      type: string
+      description: The CVE id.
+    cvss_base_score:
+      type: number
+      description: CVSS base score, 0 to 10.
+    cvss_version:
+      type: string
+      description: CVSS version of the score.
+    severity:
+      type: string
+      description: Severity word for the score.
+    vector:
+      type: string
+      description: CVSS vector.
+    priority:
+      type: string
+      description: patch-now, soon or later.
+    in_cisa_kev:
+      type: boolean
+      description: Whether CISA lists it as exploited.
+    cisa_kev:
+      type: object
+      description: The CISA entry.
+    epss:
+      type: number
+      description: Chance of exploitation in the next 30 days, 0 to 1.
+    epss_percentile:
+      type: number
+      description: Share of CVEs with the same or a lower chance, 0 to 1.
+    epss_date:
+      type: string
+      description: Date of the EPSS figure.
+    found:
+      type: boolean
+      description: False when the CVE is not on record.
+    ranking:
+      type: array
+      description: Several CVEs in order of urgency.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   VULNERABILITY_TRIAGE_GENERAL:
     endpoint: /vuln-triage

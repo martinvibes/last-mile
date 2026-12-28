@@ -1,0 +1,89 @@
+import { costOf, createBudget, type Budget, type Usage } from './budget.ts';
+
+export type Tool = { name: string; description: string; input_schema: Record<string, unknown>; run(input: Record<string, unknown>): Promise<string> };
+export type Call = { name: string; input: Record<string, unknown>; ok: boolean; output: string };
+export type Stopped = 'no key' | 'budget' | 'time' | 'refused' | 'error';
+export type Outcome<T> = { value?: T; calls: Call[]; stopped?: Stopped };
+type Job = {
+  system: string; prompt: string; schema: Record<string, unknown>; tools: Tool[]; deadline: number;
+  budget?: Budget; effort?: 'low' | 'medium' | 'high';
+  /** How many times it may ask for tools before it has to answer. */
+  rounds?: number;
+};
+type Item = { type: string; name?: string; call_id?: string; arguments?: string; content?: { type: string; text?: string }[] };
+type Reply = { status: string; incomplete_details?: { reason?: string } | null; output: Item[]; usage: Usage };
+
+const ENDPOINT = 'https://api.openai.com/v1/responses';
+const MODEL = 'gpt-6.2-sol';
+/** Two dollars a day for the boss and the checker together: about 60 jobs in each three-hour round. */
+const shared = createBudget({ perDay: 2 });
+
+/** One request to OpenAI's Responses API, with one more try when the connection drops or the server is busy. */
+async function send(body: object, apiKey: string, deadline: number): Promise<Reply> {
+  for (let attempt = 0; ; attempt++) {
+    const again = attempt === 0 && deadline - Date.now() > 10_000;
+    let r: Response;
+    try {
+      r = await fetch(ENDPOINT, { method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())) });
+      if (r.ok) return await r.json() as Reply;
+    } catch (e) {
+      if (!again || (e as Error).name === 'TimeoutError') throw e;
+      continue;
+    }
+    // Only the code is kept: the message can repeat part of the key.
+    const code = ((await r.json().catch(() => ({}))) as { error?: { code?: string } }).error?.code ?? '';
+    if (!again || code === 'insufficient_quota' || (r.status !== 429 && r.status < 500)) throw new Error(`HTTP ${r.status} ${code}`);
+    await new Promise((done) => setTimeout(done, 500));
+  }
+}
+
+/** Lets the model use the tools, then returns its final JSON. Never throws: `stopped` says why there is no value. */
+export async function think<T>({ system, prompt, schema, tools, deadline, budget = shared, effort = 'medium', rounds = 4 }: Job): Promise<Outcome<T>> {
+  const calls: Call[] = [];
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return { calls, stopped: 'no key' };
+  const input: object[] = [{ role: 'developer', content: system }, { role: 'user', content: prompt }];
+  const run = async (use: Item): Promise<Call> => {
+    const name = use.name ?? '', tool = tools.find((t) => t.name === name);
+    let given: Record<string, unknown> = {};
+    try {
+      if (!tool) throw new Error(`There is no tool called ${name}.`);
+      try { given = JSON.parse(use.arguments || '{}') ?? {}; } catch { throw new Error('The input was not valid JSON.'); }
+      return { name, input: given, ok: true, output: await tool.run(given) };
+    } catch (e) { return { name, input: given, ok: false, output: (e as Error).message }; }
+  };
+  for (let round = 0; ; round++) {
+    const left = deadline - Date.now();
+    if (left < 5000) return { calls, stopped: 'time' };
+    if (budget.left() <= 0) return { calls, stopped: 'budget' };
+    let reply: Reply;
+    try {
+      reply = await send({
+        model: MODEL, store: false, max_output_tokens: 12_000, input, reasoning: { effort },
+        text: { format: { type: 'json_schema', name: 'answer', strict: true, schema } },
+        tools: tools.map(({ name, description, input_schema }) => ({ type: 'function', name, description, parameters: input_schema, strict: false })),
+        tool_choice: round >= rounds || left < 15_000 ? 'none' : 'auto',
+      }, apiKey, deadline);
+    } catch (e) {
+      console.warn(`The model failed: ${(e as Error).message}`);
+      return { calls, stopped: (e as Error).name === 'TimeoutError' ? 'time' : 'error' };
+    }
+    budget.spend(costOf(reply.usage));
+    const said = reply.output.filter((o) => o.type === 'message').flatMap((o) => o.content ?? []);
+    if (said.some((c) => c.type === 'refusal') || reply.incomplete_details?.reason === 'content_filter') return { calls, stopped: 'refused' };
+    if (reply.status !== 'completed') { console.warn(`The model stopped early: ${reply.incomplete_details?.reason ?? reply.status}`); return { calls, stopped: 'error' }; }
+    const uses = reply.output.filter((o) => o.type === 'function_call');
+    if (!uses.length) {
+      const text = said.filter((c) => c.type === 'output_text').at(-1)?.text;
+      try { return { calls, value: JSON.parse(text ?? '') as T }; } catch { return { calls, stopped: 'error' }; }
+    }
+    const done = await Promise.all(uses.map(run));
+    calls.push(...done);
+    input.push(...reply.output, ...done.map((c, i) => ({ type: 'function_call_output', call_id: uses[i].call_id, output: c.ok ? c.output : `Error: ${c.output}` })));
+  }
+}
+
+/** What to tell the caller when the model could not be used. */
+export const whyStopped: Record<Stopped, string> = {
+  'no key': 'the reasoning step is not switched on', budget: 'the spending limit for this three-hour round is used up', time: 'it ran out of time', refused: 'the model declined the request', error: 'the reasoning step failed',
+};

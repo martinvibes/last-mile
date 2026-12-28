@@ -27,6 +27,61 @@ endpoints:
             intents:
               - '*'
             description: VAT number with its country code first, such as IE6388047V. A 20-character LEI also works.
+input_schema:
+  type: object
+  required: []
+  properties:
+    vendor:
+      type: string
+      description: Company name, such as Google Ireland Limited.
+    vat_number:
+      type: string
+      description: VAT number with its country code first, such as IE6388047V. A 20-character LEI also works.
+output_schema:
+  type: object
+  properties:
+    vendor:
+      type: string
+      description: Vendor name.
+    vat_number:
+      type: string
+      description: VAT number.
+    valid:
+      type: boolean
+      description: Whether the VAT number is registered.
+    registered_name:
+      type: string
+      description: Name on the VAT register.
+    registered_address:
+      type: string
+      description: Address on the VAT register.
+    name_matches:
+      type: boolean
+      description: Whether the given name fits the registered one.
+    sanctions_possible_match:
+      type: boolean
+      description: Whether the name resembles a listed party.
+    company_register:
+      type: object
+      description: What the company register says.
+    sanctions_matches:
+      type: array
+      description: Listed parties the name resembles.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   VENDOR_VERIFY_GENERAL:
     endpoint: /vendor

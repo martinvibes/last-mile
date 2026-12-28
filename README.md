@@ -58,7 +58,7 @@ Every question, answer and comparison is in [evidence](evidence), including the 
 - **Every fact has a source and a time.** Blockchain facts also carry the block or slot.
 - **Two sources where possible.** A price, for example, is given only when independent sources agree.
 - **Fixed rules, not a language model,** in 20 of the 22 services. The same question gives the same answer.
-- **The two services that use Claude do not get the last word.** The Task Boss may say "completed" only when each item on its checklist traces to a lookup that really succeeded. The Result Checker cannot pass a result that code has measured as a miss.
+- **The two services that use a language model (OpenAI's gpt-6.2-sol) do not give it the last word.** The Task Boss may say "completed" only when each item on its checklist traces to a lookup that really succeeded. The Result Checker cannot pass a result that code has measured as a miss.
 
 ## Known limits
 
@@ -77,7 +77,7 @@ npm run dev                                           # http://127.0.0.1:8787
 node scripts/accept.ts dns http://127.0.0.1:8787      # 20 questions against another source
 ```
 
-The Task Boss and Result Checker also need `ANTHROPIC_API_KEY`. Without it they still answer sums, single lookups and anything that can be counted, and say what they left out.
+The Task Boss and Result Checker also need `OPENAI_API_KEY`. Without it they still answer sums, single lookups and anything that can be counted, and say what they left out.
 
 | Folder | What is in it |
 | --- | --- |

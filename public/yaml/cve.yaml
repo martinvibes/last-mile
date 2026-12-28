@@ -22,6 +22,68 @@ endpoints:
             intents:
               - '*'
             description: CVE id, such as CVE-2021-44228.
+input_schema:
+  type: object
+  required:
+    - cve_id
+  properties:
+    cve_id:
+      type: string
+      description: CVE id, such as CVE-2021-44228.
+output_schema:
+  type: object
+  properties:
+    cve_id:
+      type: string
+      description: The CVE id.
+    found:
+      type: boolean
+      description: Whether the CVE is on record.
+    cvss_score:
+      type: number
+      description: CVSS base score, 0 to 10.
+    cvss_version:
+      type: string
+      description: CVSS version of the score.
+    severity:
+      type: string
+      description: Severity word for the score.
+    vector:
+      type: string
+      description: CVSS vector.
+    scored_by:
+      type: string
+      description: Who gave the score.
+    cvss_v2_score:
+      type: number
+      description: Older CVSS v2 score, when there is one.
+    status:
+      type: string
+      description: State of the record at NVD.
+    published:
+      type: string
+      description: Date it was published.
+    description:
+      type: string
+      description: What the flaw is.
+    references:
+      type: array
+      description: Links given in the record.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 semantics:
   signal_mapping:
     reason_field: answer

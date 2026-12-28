@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { services } from '../src/services/index.ts';
+import { undeclared } from '../src/services/returns.ts';
 
 type Case = { q: Record<string, string>; ref?: string; at?: [number, number]; expect?: unknown };
 type Failure = { q: Record<string, string>; status: number[]; absent: string; says: string };
@@ -251,6 +252,8 @@ async function accept(id: string, base: string) {
     try {
       const a = await ask(base, id, c.q);
       if (a.status !== 200) return { question: c.q, status: a.status, pass: false, ms: a.ms, answer: a.body.error ?? a.body.answer };
+      const extra = undeclared(id, a.body);
+      if (extra.length) return { question: c.q, pass: false, ms: a.ms, problem: `fields missing from the setup file: ${extra.join(', ')}` };
       const v = await check.judge(a.body, c, ready);
       return { question: c.q, status: a.status, got: a.body[check.field] ?? null, expected: v.expected, pass: a.status === 200 && v.ok && Boolean(a.body.answer), ms: a.ms, answer: a.body.answer ?? a.body.error };
     } catch (e) { return { question: c.q, pass: false, ms: 0, problem: (e as Error).message }; }

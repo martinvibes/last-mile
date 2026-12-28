@@ -32,6 +32,118 @@ endpoints:
             intents:
               - '*'
             description: Chain name, if it is not already part of contract.
+input_schema:
+  type: object
+  required: []
+  properties:
+    source:
+      type: string
+      description: The Solidity source code to check, exactly as written, with its line breaks. Use this when the question includes code.
+    contract:
+      type: string
+      description: 'The contract or token address, with its chain if known: "0x… on Base". Use this when the question names a deployed contract. A well-known token symbol also works.'
+    chain:
+      type: string
+      description: Chain name, if it is not already part of contract.
+output_schema:
+  type: object
+  properties:
+    highest_severity:
+      type: string
+      description: 'Highest severity found: high, medium, low or none.'
+    finding_counts:
+      type: object
+      description: Number of findings at each severity.
+    findings:
+      type: array
+      description: Each finding with its line and reason.
+    powers:
+      type: array
+      description: What the owner can do, such as mint or freeze.
+    controlled_by:
+      type: array
+      description: Who holds those powers.
+    contract:
+      type: string
+      description: Contract address.
+    chain:
+      type: string
+      description: Blockchain.
+    contract_name:
+      type: string
+      description: Name in the verified source.
+    contracts:
+      type: array
+      description: Contracts found in the source given.
+    compiler:
+      type: string
+      description: Compiler version.
+    solidity:
+      type: string
+      description: Solidity version the source asks for.
+    verified_source:
+      type: boolean
+      description: Whether the source is published and verified.
+    is_proxy:
+      type: boolean
+      description: Whether it passes calls to another contract.
+    implementation:
+      type: string
+      description: Contract behind the proxy.
+    ownership:
+      type: string
+      description: State of the ownership.
+    block:
+      type: integer
+      description: Block it was read at.
+    token:
+      type: string
+      description: Solana mint.
+    token_program:
+      type: string
+      description: Solana token program.
+    decimals:
+      type: integer
+      description: Decimals of the token.
+    mint_authority:
+      type: string
+      description: Who can mint on Solana.
+    freeze_authority:
+      type: string
+      description: Who can freeze on Solana.
+    slot:
+      type: integer
+      description: Solana slot it was read at.
+    checked_chains:
+      type: array
+      description: Blockchains searched when no contract was found.
+    implementations:
+      type: array
+      description: Contracts behind a proxy with several parts.
+    extensions:
+      type: array
+      description: Solana token extensions in use.
+    language:
+      type: string
+      description: Language of the source given.
+    parts_checked:
+      type: string
+      description: How much of a contract in several parts was read.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 semantics:
   signal_mapping:
     reason_field: answer

@@ -1,4 +1,4 @@
-import { think, whyStopped } from '../kit/claude.ts';
+import { think, whyStopped } from '../kit/model.ts';
 import { stamped } from '../kit/fetch.ts';
 import { tools, type Found } from '../kit/lookups.ts';
 import { measure } from '../kit/measure.ts';

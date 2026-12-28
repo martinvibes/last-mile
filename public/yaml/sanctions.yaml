@@ -28,6 +28,59 @@ endpoints:
             intents:
               - '*'
             description: Owners and their shares, such as "Jane Doe 30%, John Roe 25%". Used to apply the US, UK and EU ownership thresholds.
+input_schema:
+  type: object
+  required:
+    - name
+  properties:
+    name:
+      type: string
+      description: Name of the person, organisation or ship, in Latin letters.
+    owners:
+      type: string
+      description: Owners and their shares, such as "Jane Doe 30%, John Roe 25%". Used to apply the US, UK and EU ownership thresholds.
+output_schema:
+  type: object
+  properties:
+    name:
+      type: string
+      description: Name that was screened.
+    matched:
+      type: boolean
+      description: Whether a listed party matches.
+    match_score:
+      type: number
+      description: Closeness of the best match, 0 to 1.
+    lists:
+      type: array
+      description: Lists with the best match.
+    matches:
+      type: array
+      description: The matching entries.
+    owners:
+      type: array
+      description: Owners given, and the lists they are on.
+    listed_ownership_pct:
+      type: object
+      description: Share held by listed owners, for each list.
+    over_ownership_threshold:
+      type: object
+      description: Whether that share reaches the 50% rule, for each list.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   SANCTIONS_SCREENING_MATCH_GENERAL:
     endpoint: /sanctions

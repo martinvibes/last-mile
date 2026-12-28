@@ -22,6 +22,50 @@ endpoints:
             intents:
               - '*'
             description: The task to complete, in plain words, with any text or figures it needs.
+input_schema:
+  type: object
+  required:
+    - task
+  properties:
+    task:
+      type: string
+      description: The task to complete, in plain words, with any text or figures it needs.
+output_schema:
+  type: object
+  properties:
+    result:
+      type: string
+      description: The finished output.
+    status:
+      type: string
+      description: completed, partially_completed or failed.
+    steps:
+      type: array
+      description: What was done, in order.
+    brief:
+      type: string
+      description: The outcome in at most 80 characters.
+    checklist:
+      type: array
+      description: Each thing the output needs, with its value and source.
+    missing:
+      type: array
+      description: Items that were not met.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   TASK_COMPLETION_GENERAL:
     endpoint: /task-boss

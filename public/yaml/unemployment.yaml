@@ -33,6 +33,56 @@ endpoints:
             intents:
               - '*'
             description: Year, such as 2020. Leave out for the latest.
+input_schema:
+  type: object
+  required:
+    - country
+  properties:
+    indicator:
+      type: string
+      description: Only "unemployment rate" is covered.
+    country:
+      type: string
+      description: Country name or two- or three-letter code. World and regional totals also work.
+    year:
+      type: integer
+      description: Year, such as 2020. Leave out for the latest.
+output_schema:
+  type: object
+  properties:
+    rate_pct:
+      type: number
+      description: Unemployment rate, percent of the labour force.
+    country:
+      type: string
+      description: Country name.
+    country_code:
+      type: string
+      description: Three-letter country code.
+    year:
+      type: integer
+      description: Year of the figure.
+    previous_year_rate_pct:
+      type: number
+      description: The rate one year earlier.
+    indicator:
+      type: string
+      description: World Bank indicator code.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   MACRO_ECONOMIC_INDICATOR_GENERAL:
     endpoint: /unemployment

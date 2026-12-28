@@ -43,6 +43,81 @@ endpoints:
             intents:
               - '*'
             description: Budget or approval limit the order must stay within.
+input_schema:
+  type: object
+  required:
+    - po_number
+    - vendor
+  properties:
+    po_number:
+      type: string
+      description: Purchase order or contract number, such as SPE4A624P1234, CN4100000 or PO-2231.
+    vendor:
+      type: string
+      description: Vendor the order was placed with.
+    amount:
+      type: string
+      description: Amount you expect on the order, such as 42000 USD.
+    record:
+      type: string
+      description: The order itself, as text, JSON or a table. Needed for private orders.
+    limit:
+      type: string
+      description: Budget or approval limit the order must stay within.
+output_schema:
+  type: object
+  properties:
+    po_number:
+      type: string
+      description: Purchase order number.
+    verified:
+      type: boolean
+      description: Whether the order exists and fits what was given.
+    status:
+      type: string
+      description: State of the order.
+    amount:
+      type: number
+      description: Value of the order.
+    vendor:
+      type: string
+      description: Supplier.
+    currency:
+      type: string
+      description: Currency of the amount.
+    buyer:
+      type: string
+      description: Who placed it.
+    order_date:
+      type: string
+      description: Date it was placed.
+    end_date:
+      type: string
+      description: Date it ends.
+    description:
+      type: string
+      description: What was ordered.
+    mismatches:
+      type: array
+      description: Details that do not fit.
+    within_limit:
+      type: boolean
+      description: Whether the amount asked about is covered.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   PURCHASE_ORDER_VERIFY_GENERAL:
     endpoint: /purchase-order

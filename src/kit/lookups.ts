@@ -1,7 +1,7 @@
 import { createApp } from '../router.ts';
 import { facts } from '../services/facts.ts';
 import { calculate } from './arithmetic.ts';
-import type { Tool } from './claude.ts';
+import type { Tool } from './model.ts';
 import type { Source } from './types.ts';
 
 const app = createApp(facts);
@@ -17,7 +17,7 @@ export async function lookUp(id: string, inputs: Record<string, unknown>): Promi
 
 export const toolName = (id: string) => id.replaceAll('-', '_');
 const MOST = 6000;
-/** Our services and a calculator, as tools for Claude. */
+/** Our services and a calculator, as tools for the model. */
 export const tools: Tool[] = [
   ...facts.map((s): Tool => ({
     name: toolName(s.id), description: s.description,

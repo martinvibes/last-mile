@@ -27,6 +27,87 @@ endpoints:
             intents:
               - '*'
             description: Chain name, such as ethereum, base, arbitrum, polygon, bsc or solana.
+input_schema:
+  type: object
+  required:
+    - tx_hash
+    - chain
+  properties:
+    tx_hash:
+      type: string
+      description: Transaction hash (0x and 64 characters) or Solana signature. On Solana, an address also works and gives its latest transaction.
+    chain:
+      type: string
+      description: Chain name, such as ethereum, base, arbitrum, polygon, bsc or solana.
+output_schema:
+  type: object
+  properties:
+    tx_hash:
+      type: string
+      description: Transaction hash.
+    status:
+      type: string
+      description: confirmed, reverted or pending.
+    from:
+      type: string
+      description: Sender.
+    to:
+      type: string
+      description: Recipient or contract called.
+    block_number:
+      type: integer
+      description: Block, or slot on Solana.
+    block_time:
+      type: string
+      description: Time of the block, UTC.
+    value_eth:
+      type: number
+      description: Native coin sent.
+    value_exact:
+      type: string
+      description: Native coin sent, with every digit.
+    amount_native:
+      type: number
+      description: SOL moved on Solana.
+    native_symbol:
+      type: string
+      description: Symbol of the native coin.
+    chain:
+      type: string
+      description: Blockchain.
+    fee_exact:
+      type: string
+      description: Fee paid in the native coin.
+    token_transfer_count:
+      type: integer
+      description: How many token transfers it made.
+    token_transfers:
+      type: array
+      description: Up to ten of its token transfers.
+    signer_sol_change:
+      type: string
+      description: Change in the signer's SOL.
+    token_balance_changes:
+      type: array
+      description: Solana token balances that changed.
+    requested_chain:
+      type: string
+      description: Blockchain asked for, when it is not covered.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   ONCHAIN_TX_LOOKUP_GENERAL:
     endpoint: /transaction

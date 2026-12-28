@@ -27,6 +27,57 @@ endpoints:
             intents:
               - '*'
             description: A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, SRV or PTR.
+input_schema:
+  type: object
+  required:
+    - name
+    - record_type
+  properties:
+    name:
+      type: string
+      description: Domain name, such as example.com. For PTR, an IP address also works.
+    record_type:
+      type: string
+      description: A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, SRV or PTR.
+output_schema:
+  type: object
+  properties:
+    has_record:
+      type: boolean
+      description: Whether any record of this type exists.
+    name:
+      type: string
+      description: Name that was looked up.
+    record_type:
+      type: string
+      description: Type that was looked up.
+    records:
+      type: array
+      description: The record values.
+    ttl_seconds:
+      type: integer
+      description: Seconds the answer may be cached.
+    name_exists:
+      type: boolean
+      description: Whether the name exists at all.
+    dnssec_validated:
+      type: boolean
+      description: Whether the resolver validated the answer with DNSSEC.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   DNS_RECORD_LOOKUP_GENERAL:
     endpoint: /dns

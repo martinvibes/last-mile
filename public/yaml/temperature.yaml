@@ -22,6 +22,44 @@ endpoints:
             intents:
               - '*'
             description: City or place name (add the country or state if the name is common), an airport code or name, or latitude,longitude.
+input_schema:
+  type: object
+  required:
+    - location
+  properties:
+    location:
+      type: string
+      description: City or place name (add the country or state if the name is common), an airport code or name, or latitude,longitude.
+output_schema:
+  type: object
+  properties:
+    temperature_c:
+      type: number
+      description: Current air temperature in degrees Celsius.
+    location:
+      type: string
+      description: The place that was read.
+    latitude:
+      type: number
+      description: Latitude in degrees.
+    longitude:
+      type: number
+      description: Longitude in degrees.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   WEATHER_CHECK_TEMPERATURE:
     endpoint: /temperature

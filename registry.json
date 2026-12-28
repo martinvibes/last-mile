@@ -1,0 +1,13 @@
+{
+ "dns": {
+  "state": "rejected",
+  "registration_id": "7432",
+  "slug": "last-mile-dns",
+  "intent": "DNS_RECORD_LOOKUP_GENERAL",
+  "hash": "0xcaf59b94c2750255d0e5877337c53ce282ee1c2b619a6074a6fb4c598b18fe09",
+  "url": "https://last-mile-services.vercel.app/yaml/dns.yaml",
+  "sent_at": "2026-12-28T10:00:27Z",
+  "tx": "0x942c069a148542d9c339b5c8e8c0b4cbd3abef70d7264b50fca28b5829f9eff5",
+  "reason": "YAML schema validation failed: [(root): Must validate \"then\" as \"if\" was valid (root): input_schema is required (root): output_schema is required]. This will NOT be retried: fix the YAML and re-submit the registration with updateMiner()."
+ }
+}

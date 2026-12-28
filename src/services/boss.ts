@@ -1,5 +1,5 @@
 import { findSum } from '../kit/arithmetic.ts';
-import { think, whyStopped } from '../kit/claude.ts';
+import { think, whyStopped } from '../kit/model.ts';
 import { stamped } from '../kit/fetch.ts';
 import { lookUp, toolName, tools, type Found } from '../kit/lookups.ts';
 import { route } from '../kit/route.ts';

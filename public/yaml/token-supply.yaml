@@ -33,6 +33,68 @@ endpoints:
             intents:
               - '*'
             description: A recent block number to read at. Leave out for the latest.
+input_schema:
+  type: object
+  required:
+    - token
+  properties:
+    token:
+      type: string
+      description: 'Token symbol or contract address, with its chain if known: "USDC on Ethereum", or "0x… on Base".'
+    chain:
+      type: string
+      description: Chain name, if it is not already part of token.
+    block:
+      type: string
+      description: A recent block number to read at. Leave out for the latest.
+output_schema:
+  type: object
+  properties:
+    total_supply:
+      type: number
+      description: Total supply in whole tokens.
+    token_symbol:
+      type: string
+      description: Token symbol.
+    chain:
+      type: string
+      description: Blockchain.
+    contract:
+      type: string
+      description: Contract or mint.
+    decimals:
+      type: integer
+      description: Decimals of the token.
+    total_supply_exact:
+      type: string
+      description: The supply with every digit.
+    circulating_supply:
+      type: number
+      description: Circulating supply, where only a market figure exists.
+    block:
+      type: integer
+      description: Block it was read at.
+    slot:
+      type: integer
+      description: Solana slot it was read at.
+    token:
+      type: string
+      description: Token that could not be read.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL:
     endpoint: /token-supply

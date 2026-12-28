@@ -33,6 +33,65 @@ endpoints:
             intents:
               - '*'
             description: DKIM selector, when you know it. The usual names are tried otherwise.
+input_schema:
+  type: object
+  required:
+    - domain
+  properties:
+    domain:
+      type: string
+      description: Email domain, such as example.com. An email address also works.
+    record_type:
+      type: string
+      description: MX, TXT, SPF, DKIM, DMARC, BIMI, MTA-STS, A, AAAA, CNAME, NS, SOA or CAA. MX when left out.
+    selector:
+      type: string
+      description: DKIM selector, when you know it. The usual names are tried otherwise.
+output_schema:
+  type: object
+  properties:
+    lookup_ok:
+      type: boolean
+      description: Whether the domain exists and its DNS answered.
+    domain:
+      type: string
+      description: Domain that was checked.
+    record_type:
+      type: string
+      description: Record type that was read.
+    records:
+      type: array
+      description: The record values.
+    dns_status:
+      type: string
+      description: DNS status code.
+    spoofing_protection:
+      type: string
+      description: strong, partial, weak or none.
+    spf:
+      type: object
+      description: SPF record and what it means.
+    dmarc:
+      type: object
+      description: DMARC record and its policy.
+    dkim:
+      type: object
+      description: DKIM keys found under usual names.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   EMAIL_SECURITY_GENERAL:
     endpoint: /email-security

@@ -1,8 +1,10 @@
-/** Dollars for a million tokens of claude-opus-5-6. */
-const PRICE = { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 };
-export type Usage = { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null };
-export const costOf = (u: Usage): number =>
-  (u.input_tokens * PRICE.input + u.output_tokens * PRICE.output + (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite + (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead) / 1e6;
+/** Dollars for a million tokens of gpt-6.2-sol. */
+const PRICE = { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 };
+export type Usage = { input_tokens: number; output_tokens: number; input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number } };
+export function costOf(u: Usage): number {
+  const read = u.input_tokens_details?.cached_tokens ?? 0, write = u.input_tokens_details?.cache_write_tokens ?? 0;
+  return ((u.input_tokens - read - write) * PRICE.input + read * PRICE.cacheRead + write * PRICE.cacheWrite + u.output_tokens * PRICE.output) / 1e6;
+}
 
 const ROUND = 3 * 3600_000;
 /**

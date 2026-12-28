@@ -28,6 +28,86 @@ endpoints:
             intents:
               - '*'
             description: Country, US state or Canadian province of registration, such as Norway or Delaware.
+input_schema:
+  type: object
+  required:
+    - company
+  properties:
+    company:
+      type: string
+      description: Company name, company number or LEI, such as Equinor ASA.
+    jurisdiction:
+      type: string
+      description: Country, US state or Canadian province of registration, such as Norway or Delaware.
+output_schema:
+  type: object
+  properties:
+    legal_name:
+      type: string
+      description: Registered legal name.
+    registration_id:
+      type: string
+      description: Number in the national register.
+    active:
+      type: boolean
+      description: Whether the company is active.
+    jurisdiction:
+      type: string
+      description: Country or state of registration.
+    registered_address:
+      type: string
+      description: Registered address.
+    incorporated:
+      type: string
+      description: Date it was founded.
+    register_status:
+      type: string
+      description: Status as the register words it.
+    name_match:
+      type: string
+      description: How well the name asked for fits.
+    lei:
+      type: string
+      description: Legal Entity Identifier.
+    same_name_count:
+      type: integer
+      description: Other companies with the same name.
+    legal_name_original:
+      type: string
+      description: Legal name in its own script.
+    former_name:
+      type: string
+      description: Earlier name, when the search matched it.
+    ended:
+      type: string
+      description: Date the company ended.
+    found:
+      type: boolean
+      description: False when no such company was found.
+    other_close_names:
+      type: array
+      description: Other companies with a close name.
+    registered_elsewhere:
+      type: array
+      description: Companies of the same name in other countries.
+    similar:
+      type: array
+      description: Similar names, when none fits exactly.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   CORPORATE_REGISTRY_LOOKUP_GENERAL:
     endpoint: /company

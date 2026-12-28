@@ -22,6 +22,74 @@ endpoints:
             intents:
               - '*'
             description: Host name or https address, such as example.com or example.com:8443.
+input_schema:
+  type: object
+  required:
+    - host
+  properties:
+    host:
+      type: string
+      description: Host name or https address, such as example.com or example.com:8443.
+output_schema:
+  type: object
+  properties:
+    certificate_valid:
+      type: boolean
+      description: Whether the certificate is trusted, in date, not revoked and matches the host.
+    host:
+      type: string
+      description: Host that was checked.
+    port:
+      type: integer
+      description: Port that was checked.
+    problem:
+      type: string
+      description: Why the certificate is not valid.
+    revocation:
+      type: string
+      description: What the revocation list says.
+    revoked_on:
+      type: string
+      description: Date it was revoked.
+    issuer:
+      type: string
+      description: Who issued it.
+    subject:
+      type: string
+      description: Name it was issued to.
+    valid_from:
+      type: string
+      description: Start of validity, UTC.
+    valid_to:
+      type: string
+      description: End of validity, UTC.
+    days_left:
+      type: integer
+      description: Whole days until it expires.
+    protocol:
+      type: string
+      description: TLS version used.
+    sha256_fingerprint:
+      type: string
+      description: SHA-256 fingerprint.
+    names:
+      type: array
+      description: Host names it covers.
+    answer:
+      type: string
+      description: The answer in one or two plain sentences.
+    as_of:
+      type: string
+      description: Time the facts are from, UTC.
+    sources:
+      type: array
+      description: Each source with its address and the time it was read.
+    checks:
+      type: object
+      description: Second sources and other cross-checks.
+    limits:
+      type: array
+      description: What this answer does not cover.
 intent_mapping:
   SSL_VERIFICATION_CERT:
     endpoint: /ssl

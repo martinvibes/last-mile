@@ -3,8 +3,9 @@ import test from 'node:test';
 import { costOf, createBudget } from '../src/kit/budget.ts';
 
 test('prices a reply from its token counts', () => {
-  assert.equal(costOf({ input_tokens: 1_000_000, output_tokens: 0 }), 4);
-  assert.equal(costOf({ input_tokens: 0, output_tokens: 100_000, cache_creation_input_tokens: 100_000, cache_read_input_tokens: 1_000_000 }), 2 + 0.5 + 0.2);
+  assert.equal(costOf({ input_tokens: 1_000_000, output_tokens: 0 }), 2);
+  // OpenAI counts cached and newly cached tokens inside input_tokens.
+  assert.ok(Math.abs(costOf({ input_tokens: 1_300_000, input_tokens_details: { cached_tokens: 1_000_000, cache_write_tokens: 100_000 }, output_tokens: 100_000 }) - (0.4 + 0.1 + 0.25 + 1)) < 1e-9);
 });
 
 test('stops at the share of each three-hour round and starts again in the next', () => {
