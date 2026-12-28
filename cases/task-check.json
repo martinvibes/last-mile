@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q":{"task":"What is 17 * 23?","result":"391"},"expect":"satisfies"},
+  {"q":{"task":"What is the capital of Australia?","result":"Sydney"},"expect":"fails"},
+  {"q":{"task":"What is the capital of Australia?","result":"Canberra"},"expect":"satisfies"},
+  {"q":{"task":"List three benefits of exercise.","result":"1. It strengthens the heart.\n2. It improves sleep."},"expect":"partially_satisfies"},
+  {"q":{"task":"Translate good morning into Spanish.","result":"Buenas noches"},"expect":"fails"},
+  {"q":{"task":"Translate good morning into Spanish.","result":"Buenos días"},"expect":"satisfies"},
+  {"q":{"task":"Write a product description for a steel water bottle in under 30 words that mentions the price of $25.","result":"A tough steel bottle that keeps drinks cold for a full day. Light, leak-proof and made to last."},"expect":"partially_satisfies"},
+  {"q":{"task":"Write a product description for a steel water bottle in under 30 words that mentions the price of $25.","result":"A tough, leak-proof steel bottle that keeps drinks cold all day. Yours for $25."},"expect":"satisfies"},
+  {"q":{"task":"Summarise in one sentence: The meeting moved from Tuesday to Thursday at 10 a.m. because the hall is being repaired.","result":"The meeting moved from Tuesday to Thursday at 10 a.m. The hall is being repaired."},"expect":"partially_satisfies"},
+  {"q":{"task":"Return JSON with keys name and age for this text: Ana is 31.","result":"{\"name\":\"Ana\",\"age\":31}"},"expect":"satisfies"},
+  {"q":{"task":"Return JSON with keys name and age for this text: Ana is 31.","result":"{\"name\":\"Ana\"}"},"expect":"partially_satisfies"},
+  {"q":{"task":"Write a poem about the sea.","result":"I'm sorry, but I can't help with that."},"expect":"fails"},
+  {"q":{"task":"Explain what DNS does.","result":"Photosynthesis turns sunlight, water and carbon dioxide into sugar."},"expect":"fails"},
+  {"q":{"task":"What is the CVSS v3.1 base score of CVE-2021-44228?","result":"The base score is 6.5 (medium)."},"expect":"fails"},
+  {"q":{"task":"What is the CVSS v3.1 base score of CVE-2021-44228?","result":"10.0 (critical)"},"expect":"satisfies"},
+  {"q":{"task":"Sort these numbers in ascending order: 5, 3, 9, 1","result":"1, 3, 5, 9"},"expect":"satisfies"},
+  {"q":{"task":"Approve the refund only if the order is under 30 days old and unopened. The order is 12 days old and was opened.","result":"Refund approved."},"expect":"fails"},
+  {"q":{"task":"Approve the refund only if the order is under 30 days old and unopened. The order is 12 days old and was opened.","result":"Refund refused, because the item was opened."},"expect":"satisfies"},
+  {"q":{"task":"Work out the cost of 3 items at 19.99 each with 10% tax added, rounded to cents.","result":"65.97"},"expect":"satisfies"},
+  {"q":{"task":"Write a short note to a customer that apologises for a late delivery, gives the new date of 4 May and offers a 10% voucher.","result":"Dear customer, we are sorry your delivery is late. It will now arrive on 4 May. Kind regards, the shop team."},"expect":"partially_satisfies"}
+ ],
+ "failures": [
+  {"q":{"task":"Write a poem"},"status":[400],"absent":"verdict","says":"Missing 'result'"},
+  {"q":{"result":"A poem"},"status":[400],"absent":"verdict","says":"Missing 'task'"},
+  {"q":{"task":"Write a poem","result":""},"status":[200],"absent":"requirements","says":"empty"}
+ ]
+}

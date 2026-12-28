@@ -22,6 +22,8 @@ export type Param = {
   aliases?: string[];
   /** The longest text accepted, when it is not the usual limit. */
   max?: number;
+  /** An empty value is an answer too, not a missing one. */
+  empty?: true;
 };
 
 /** How Telegraph's fields map to ours. Written into the setup file. */

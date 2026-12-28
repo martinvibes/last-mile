@@ -34,7 +34,7 @@ async function readInputs(req: Request, s: Service): Promise<Record<string, stri
   for (const p of s.params) {
     for (const name of [p.name, ...(p.aliases ?? [])]) {
       const v = lower.get(name.toLowerCase());
-      if (v === undefined || v === null || String(v).trim() === '') continue;
+      if (v === undefined || v === null || (!p.empty && String(v).trim() === '')) continue;
       const whole = typeof v === 'object' ? JSON.stringify(v) : String(v);
       const text = p.max ? whole.trimEnd() : whole.trim(); // long text is code, and blank lines at the top count
       const max = p.max ?? MAX_INPUT;

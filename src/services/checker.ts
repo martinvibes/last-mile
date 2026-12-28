@@ -80,7 +80,7 @@ export const checker: Service = {
   method: 'POST',
   params: [
     { name: 'task', type: 'string', required: true, description: 'The task that was set.', aliases: ['prompt', 'instruction', 'instructions', 'question', 'request'] },
-    { name: 'result', type: 'string', required: true, description: 'The result to judge.', aliases: ['output', 'answer', 'response', 'completion'] },
+    { name: 'result', type: 'string', required: true, description: 'The result to judge.', empty: true, aliases: ['output', 'answer', 'response', 'completion'] },
   ],
   example: { task: 'What is 17 * 23?', result: '391' },
   mapping: { input: { task: { from: 'task' }, result: { from: 'result' } }, output: { verdict: { path: 'verdict' }, reason: { path: 'reason' }, score: { path: 'score' } } },

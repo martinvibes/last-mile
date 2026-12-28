@@ -188,6 +188,14 @@ const checks: Record<string, Check> = {
       return { expected: `${c.expect}, FPDS: ${vendor}, ${total.toFixed(2)} USD`, ok: right && Math.abs(d.amount - total) < 0.01 && d.vendor.split(/\W/)[0].toUpperCase() === vendor?.split(/\W/)[0].toUpperCase() };
     },
   },
+  'task-boss': {
+    field: 'status', against: 'answers fixed by hand', rule: 'the finished output holds every fixed value, and the status is honest about what was done',
+    judge: (d, c) => { const [status, parts] = c.expect as [string, string[]]; const text = `${d.result ?? ''}`.trim(); return { expected: `${status}: ${parts.join(' and ')}`, ok: (status === 'completed' ? d.status === status : d.status !== 'completed') && parts.every((p) => new RegExp(p, 'i').test(status === 'completed' ? text : d.answer)) && d.brief.length <= 80 }; },
+  },
+  'task-check': {
+    field: 'verdict', against: 'verdicts fixed by hand', rule: 'same verdict',
+    judge: (d, c) => ({ expected: c.expect, ok: d.verdict === c.expect }),
+  },
   unemployment: {
     field: 'rate_pct', against: "World Bank's live service", rule: 'same to 0.001',
     judge: async (d, c) => {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { afterEach, beforeEach } from 'node:test';
 import { forgetAll } from '../src/kit/fetch.ts';
+import { createApp } from '../src/router.ts';
 import { checker } from '../src/services/checker.ts';
 import { claudeStub } from './claude.ts';
 import { stubFetch } from './stub.ts';
@@ -61,4 +62,14 @@ test('without Claude it gives only what could be measured', async (t) => {
   const b = await checker.run({ task: 'Explain why tea is popular', result: 'Because it is cheap and warm.' });
   assert.equal(b.fields.verdict, undefined);
   assert.match(b.answer, /could not be judged/);
+});
+
+test('an empty result is judged, and only a missing one is a bad request', async () => {
+  const app = createApp([checker]);
+  const send = (body: object) => app(new Request('http://x/v1/task-check', { method: 'POST', body: JSON.stringify(body) }));
+  const empty = await send({ task: 'Write a poem', result: '' });
+  assert.equal(empty.status, 200);
+  assert.equal((await empty.json() as any).verdict, 'fails');
+  assert.equal((await send({ task: 'Write a poem' })).status, 400);
+  assert.equal((await send({ task: '', result: 'x' })).status, 400);
 });

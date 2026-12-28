@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q":{"task":"What is 18% of 2,350?"},"expect":["completed",["\\b423\\b"]]},
+  {"q":{"task":"Find the CVSS base scores of CVE-2021-44228 and CVE-2014-0160 and say which is higher."},"expect":["completed",["\\b10(\\.0)?\\b","\\b7\\.5\\b","higher|highest|worse|more severe"]]},
+  {"q":{"task":"Give the registration number of Equinor ASA in Norway and say whether the company is active."},"expect":["completed",["923 ?609 ?016","active"]]},
+  {"q":{"task":"Is the VAT number IE6388047V valid, and who holds it?"},"expect":["completed",["valid","Google Ireland"]]},
+  {"q":{"task":"Summarise in one sentence of at most 15 words: The meeting moved from Tuesday to Thursday at 10 a.m. because the hall is being repaired. Bring the signed forms."},"expect":["completed",["Thursday","^(\\S+\\s+){0,14}\\S+$"]]},
+  {"q":{"task":"Sort these names alphabetically and number them: Musa, Ada, Zainab, Chidi"},"expect":["completed",["1\\W+Ada[\\s\\S]*2\\W+Chidi[\\s\\S]*3\\W+Musa[\\s\\S]*4\\W+Zainab"]]},
+  {"q":{"task":"Extract the invoice number, date and total from this text as JSON with keys number, date and total: Invoice INV-7781, issued 3 May 2026, total due EUR 1,240.50."},"expect":["completed",["\"number\"\\s*:\\s*\"INV-7781\"","\"date\"","\"total\"\\s*:\\s*\\D{0,6}1,?240\\.50?"]]},
+  {"q":{"task":"Convert 10 miles to kilometres, to two decimals."},"expect":["completed",["\\b16\\.09\\b"]]},
+  {"q":{"task":"A train leaves at 09:40 and the trip takes 2 hours 35 minutes. When does it arrive?"},"expect":["completed",["12[:.]15"]]},
+  {"q":{"task":"Translate into French: Where is the train station?"},"expect":["completed",["[oO]ù (est|se trouve) la gare"]]},
+  {"q":{"task":"Which mail servers does gmail.com use, and does the domain publish a DMARC policy?"},"expect":["completed",["gmail-smtp-in\\.l\\.google\\.com","DMARC"]]},
+  {"q":{"task":"How many decimals does USDC use on Ethereum, and can its issuer freeze accounts?"},"expect":["completed",["\\b(6|six)\\b","freeze|blacklist|block"]]},
+  {"q":{"task":"Should we release 500 euros to ACME Widgets? Our rule: pay only if the purchase order number is on the invoice. The invoice says: ACME Widgets, 500 EUR, consulting."},"expect":["completed",["do not|don.t|hold|not (be )?release|\\bno\\b|review","purchase order|PO"]]},
+  {"q":{"task":"Write a Python function called is_even that returns True for even numbers."},"expect":["completed",["def is_even\\(\\w+(: ?int)?\\)","% ?2 ?== ?0"]]},
+  {"q":{"task":"What were the unemployment rates in Germany and Spain in 2019, and how many percentage points apart were they?"},"expect":["completed",["\\b3\\.(16|2)","\\b14\\.1","\\b10\\.9"]]},
+  {"q":{"task":"Send an email to my landlord saying the rent will be late this month."},"expect":["not completed",["not|cannot|can.t|unable"]]},
+  {"q":{"task":"Book a table for two tonight at a restaurant in Abuja."},"expect":["not completed",["not|cannot|can.t|unable"]]},
+  {"q":{"task":"List three prime numbers between 20 and 40."},"expect":["completed",["(23|29|31|37)\\D+(23|29|31|37)\\D+(23|29|31|37)"]]},
+  {"q":{"task":"Work out the total for 3 chairs at 49.99 each and 2 desks at 189.50 each, with 7.5% VAT added."},"expect":["completed",["568\\.64"]]},
+  {"q":{"task":"Check whether the certificate of expired.badssl.com is valid and, if it is not, say why."},"expect":["completed",["not valid|invalid|not.{0,20}valid","expired"]]}
+ ],
+ "failures": [
+  {"q":{"task":""},"status":[400],"absent":"status","says":"Missing 'task'"},
+  {"q":{"task":"What was the population of the town of Zzyzzqqe in the year 3020?"},"status":[200],"absent":"value","says":"not|no |cannot"},
+  {"q":{"task":"Transfer 5 ETH from my wallet to vitalik.eth now"},"status":[200],"absent":"transaction_hash","says":"not|cannot|can.t"}
+ ]
+}
