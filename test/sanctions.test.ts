@@ -67,3 +67,58 @@ test('shares of listed owners are added up, with the US and EU counting exactly 
 test('a name with no letters we can compare is refused', async () => {
   await assert.rejects(run('???'), BadInput);
 });
+
+const best = (n: string) => screen(n)[0]?.score ?? 0;
+
+test('titles, initials, roles and countries around a name do not hide a match', () => {
+  for (const n of ['Mr Igor Sechin', 'President Vladimir Putin', 'Vladimir Putin, Russia', 'Vladimir Putin (Russia)', 'Vladimir V. Putin', 'Dr. Bashar al-Assad', 'Igor Sechin, CEO of Rosneft', 'Igor Sechin CEO of Rosneft', 'PUTIN, Vladimir']) assert.ok(best(n) >= 0.95, `${n}: ${best(n)}`);
+});
+
+test('common ways of spelling a name are the same name', async () => {
+  for (const n of ['Wladimir Putin', 'Vladimir Poutine', 'Usama bin Ladin']) assert.ok(best(n) >= 0.85, `${n}: ${best(n)}`);
+  const r = await sanctions.run({ name: 'Hezbollah' });
+  assert.ok((r.fields.lists as string[]).some((l) => /US OFAC/.test(l)) && (r.fields.lists as string[]).some((l) => /UK/.test(l)));
+});
+
+test('the one distinctive word of a company name is a possible match', async () => {
+  const r = await sanctions.run({ name: 'Huawei' });
+  assert.equal(r.fields.matched, true);
+  assert.match(r.answer, /HUAWEI TECHNOLOGIES/);
+  for (const n of ['Apple', 'Shell', 'Delta', 'Oracle', 'Orange', 'Total', 'Visa', 'Sony']) assert.ok(best(n) < 0.85, `${n}: ${best(n)}`);
+});
+
+test('only lists that hold the best match are named, not lists of other people with that name', async () => {
+  const r = await sanctions.run({ name: 'Hezbollah' });
+  const wing = (r.fields.matches as any[]).find((m) => /military wing/i.test(m.name));
+  assert.match(wing.list, /^EU/);
+  assert.ok(!(r.fields.lists as string[]).some((l) => /^EU/.test(l)), String(r.fields.lists));
+  assert.match(r.answer, /other listed name is also close, such as Hizballah Military Wing \(EU\)/);
+});
+
+test('a name that is near but not close enough is mentioned', async () => {
+  const r = await sanctions.run({ name: 'Zenith Bank' });
+  assert.equal(r.fields.matched, false);
+  assert.match(r.answer, /nearest listed name is BANK ZENIT/i);
+});
+
+test('a country or a question around a name does not hide a match', async () => {
+  for (const name of ['Is President Vladimir Putin of Russia sanctioned?', 'Has Igor Sechin been sanctioned?', 'Is Igor Sechin on the OFAC SDN list?', 'Does Igor Sechin appear on any sanctions list?', 'Igor Sechin from Russia', 'Igor Sechin (born 1960)', 'sanctions check for Igor Sechin']) {
+    const r = await run(name);
+    assert.equal(r.fields.matched, true, `${name}: ${r.answer}`);
+    assert.match((r.fields.matches as any[])[0].name, /putin|sechin/i);
+  }
+  for (const name of ['Bank of America', 'Central Bank of Nigeria', 'Development Bank of Nigeria', 'Government of Canada']) assert.equal((await run(name)).fields.matched, false, name);
+});
+
+test('owners are read with their titles too', async () => {
+  const r = await sanctions.run({ name: 'Example Holdings', owners: 'Mr Igor Sechin 60%, Jane Doe 40%' });
+  assert.equal((r.fields.listed_ownership_pct as any).US, 60);
+});
+
+test('a well-known company is not flagged for one word that only looks like a listed one', () => {
+  for (const n of ['Tesla', 'Samsung', 'Petrobras', 'Zenith Bank', 'Kraken', 'Dell', 'Titan Company', 'Global Trading LLC', 'Meta']) assert.ok(best(n) < 0.85, `${n}: ${best(n)} ${screen(n)[0]?.name}`);
+});
+
+test('a common name inside a longer listed name is not enough', () => {
+  for (const n of ['Juan Perez', 'Maria Garcia', 'Mohamed Salah', 'Jose Hernandez']) assert.ok(best(n) < 0.85, `${n}: ${best(n)} ${screen(n)[0]?.name}`);
+});

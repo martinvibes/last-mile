@@ -16,8 +16,14 @@ export const dates = data.dates as Record<List, string>;
 
 /** Words that say little about who someone is: company forms, and small parts of names. */
 const LIGHT = new Set('ltd limited llc inc incorporated co company corp corporation plc ag sa gmbh spa srl sarl bv nv oy ab as jsc pjsc ojsc cjsc oao ooo zao pao ao joint stock public open closed private liability the of and for de la del da do al el bin ibn bint ul ur'.split(' '));
-const SAME: Record<string, string> = Object.fromEntries('muhammad mohammad mohamed mohamad muhammed mohamad mohamud mahomed'.split(' ').map((w) => [w, 'mohammed']));
-const words = (s: string): string[] => [...new Set(norm(s).split(' ').filter(Boolean).map((w) => SAME[w] ?? w))];
+/** Words that many companies share, so they do not tell one company from another. */
+const GENERIC = new Set('technologies technology investment investments holding holdings group global international oil gas trading trade bank finance financial capital military wing concern industries industrial industry enterprise enterprises digital electronics organisation organization services service shipping lines airlines airways air engineering energy general national state central first new'.split(' '));
+/** One name, many spellings. The first of each row is the one used for comparing. */
+const SAME = new Map(['mohammed muhammad mohammad mohamed mohamad muhammed mohamud mahomed', 'hizballah hezbollah hizbollah hizbullah hezballah hisbollah', 'qaida qaeda qaidah kaida', 'usama osama', 'laden ladin', 'taliban taleban', 'hussein hussain husayn husain hossein', 'putin poutine', 'assad asad', 'qadhafi gaddafi qaddafi gadhafi kadhafi', 'aleksandr alexander alexandr oleksandr', 'sergei sergey serhii serguei'].flatMap((row) => row.split(' ').slice(1).map((w): [string, string] => [w, row.split(' ')[0]])));
+const words = (s: string): string[] => [...new Set(norm(s).split(' ').filter(Boolean).map((w) => SAME.get(w) ?? w))];
+
+/** Letters that stand for the same sound when a name is moved from another alphabet: Wladimir and Vladimir, Kadirov and Kadyrov. */
+const fold = (w: string) => w.replace(/w/g, 'v').replace(/ph/g, 'f').replace(/[qc]k?|kh/g, 'k').replace(/[yj]/g, 'i').replace(/(.)\1/g, '$1');
 
 /** How alike two words are, from 0 to 1. A shared beginning counts for more (Jaro-Winkler). */
 export function alike(a: string, b: string): number {
@@ -50,52 +56,113 @@ function getIndex(): Index {
       ix.names.push({ row, text, weight: 0 });
     }
   });
-  for (const w of ix.where.keys()) { const a = ix.byStart.get(w[0]); if (a) a.push(w); else ix.byStart.set(w[0], [w]); }
+  for (const w of ix.where.keys()) { const a = ix.byStart.get(fold(w)[0]); if (a) a.push(w); else ix.byStart.set(fold(w)[0], [w]); }
   for (const n of ix.names) n.weight = words(n.text).reduce((s, w) => s + weightOf(ix, w), 0);
   return (index = ix);
 }
 
 export type Match = { name: string; list: List; list_name: string; reference: string; type: string; programme: string; restricts: string; score: number };
 export const MATCH = 0.85;
+/** Below MATCH, so it is mentioned as the nearest name and never counted. */
+const NEAR = 0.8;
 
+const TITLE = /^(?:mr|mrs|ms|miss|dr|doctor|prof|professor|sir|dame|lord|lady|president|vice president|prime minister|foreign minister|minister|general|gen|colonel|col|captain|sheikh|shaykh|sheik|hajji|haji|mullah|ayatollah|ambassador|senator|governor|oligarch|former|ex|the late)\.?\s+(?=\S)/i;
+const ROLE = /\s+(?:the\s+)?(?:ceo|chief executive|chairman|chairwoman|president|prime minister|minister|leader|head|director|founder|owner|governor|chief)\s+(?:of|at)\b.*$/i;
+/** The name as sent, and without the titles, initials, roles and places that people write around it. */
+function plainer(name: string): string[] {
+  const of = (s: string) => { let t = s.trim(); while (TITLE.test(t) && t.replace(TITLE, '').trim()) t = t.replace(TITLE, '').trim(); return t; };
+  const several = (s: string) => words(s).filter((w) => w.length > 1).length > 1;
+  const out = [name, of(name)];
+  const bare = of(name.replace(/\([^)]*\)/g, ' '));
+  // "Putin, Vladimir" is one name. "Vladimir Putin, Russia" is a name and something about it.
+  const before = bare.split(',')[0], first = of(several(before) ? before : bare), named = first.replace(ROLE, '');
+  out.push(first, several(named) ? named : first);
+  // "Vladimir Putin of Russia" is a person and a place. "Bank of Russia" is one name.
+  const placed = out.at(-1)!.replace(/\s+(?:of|from|in)\s+(?:the\s+)?[\p{L}\s]+$/iu, '');
+  if (several(placed) && !words(placed).some((w) => GENERIC.has(w))) out.push(placed);
+  const last = out.at(-1)!.split(/\s+/).filter((w) => !/^\p{L}\.?$/u.test(w)).join(' ');
+  if (several(last)) out.push(last);
+  return [...new Set(out)];
+}
+
+/** The name inside a question such as "Has Igor Sechin been sanctioned?". */
+const nameIn = (asked: string): string => asked.trim()
+  .replace(/^(?:please\s+)?(?:is|are|was|has|have|does|do|check|screen)\s+(?:whether\s+|if\s+)?(?=.*(?:sanction|list))/i, '')
+  .replace(/^(?:a\s+)?(?:sanctions?|ofac)\s+(?:check|screening|status|search)\s+(?:for|of|on)\s+/i, '')
+  .replace(/\s+(?:(?:is|been|currently|appears?|named|listed)\s+)*(?:under (?:any )?sanctions|sanctioned|(?:on|in) (?:a|any|the)\b.*lists?)\s*\??$/i, '')
+  .replace(/\s*\?$/, '').trim();
+
+type Found = Match & { row: number };
 /** Listings whose name is close to this one, best first. Unusual words count for more than common ones. */
-export function screen(name: string): Match[] {
+function look(name: string): Found[] {
+  const best = new Map<number, Found>();
+  for (const n of plainer(name)) for (const m of lookFor(n)) if (!((best.get(m.row)?.score ?? 0) >= m.score)) best.set(m.row, m);
+  return [...best.values()].sort((a, b) => b.score - a.score);
+}
+export const screen = (name: string): Match[] => look(name).map(({ row, ...m }) => m);
+
+function lookFor(name: string): Found[] {
   const ix = getIndex();
   const asked = words(name);
   const heavy = asked.filter((w) => !LIGHT.has(w));
   if (!heavy.length) return [];
+  const telling = heavy.filter((w) => !GENERIC.has(w));
+  const isCompany = asked.some((w) => LIGHT.has(w) && /^(?:ltd|limited|llc|inc|incorporated|co|company|corp|corporation|plc|gmbh|jsc|pjsc)$/.test(w));
   const total = asked.reduce((s, w) => s + weightOf(ix, w), 0);
-  const got = new Map<number, { q: number; c: number }>();
+  const got = new Map<number, { q: number; c: number; exact: number }>();
   for (const w of asked) {
-    const close = w.length < 4 ? (ix.where.has(w) ? [[w, 1] as const] : []) : (ix.byStart.get(w[0]) ?? []).filter((v) => Math.abs(v.length - w.length) <= 2).map((v) => [v, alike(w, v)] as const).filter(([v, s]) => s === 1 || (s >= 0.92 && v.length >= 4)).sort((a, b) => b[1] - a[1]);
+    const f = fold(w);
+    const likeness = (v: string) => (v === w ? 1 : fold(v) === f ? 0.97 : alike(w, v));
+    const close = w.length < 4 ? (ix.where.has(w) ? [[w, 1] as const] : []) : (ix.byStart.get(f[0]) ?? []).filter((v) => Math.abs(v.length - w.length) <= 2).map((v) => [v, likeness(v)] as const).filter(([v, s]) => s === 1 || (s >= 0.92 && v.length >= 4)).sort((a, b) => b[1] - a[1]);
     const seen = new Set<number>();
     for (const [v, s] of close) for (const n of ix.where.get(v)!) {
       if (seen.has(n)) continue;
       seen.add(n);
-      const g = got.get(n) ?? { q: 0, c: 0 };
+      const g = got.get(n) ?? { q: 0, c: 0, exact: 0 };
       g.q += weightOf(ix, w) * s * s;
       g.c += weightOf(ix, v);
+      if (telling.includes(w) && (v === w || fold(v) === f)) g.exact++;
       got.set(n, g);
     }
   }
-  const best = new Map<number, Match>();
+  const spread = (w: string) => ix.where.get(w)?.length ?? 0;
+  const rarest = Math.min(...heavy.map((w) => spread(w) || Infinity));
+  const best = new Map<number, Found>();
   for (const [i, g] of got) {
     const n = ix.names[i];
     const [list, ref, kind, what] = data.entries[n.row] as unknown as Row;
     const asks = g.q / total;
     const covers = Math.min(1, g.c / n.weight);
     let score = asks * (0.75 + 0.25 * covers);
-    if (heavy.length === 1 && covers < 0.6) {
-      // One word out of a longer name. Enough for a rare surname, not for a word such as Apple.
-      const rare = (ix.where.get(heavy[0])?.length ?? 99) <= 12;
-      if (!(kind === 'p' && rare && words(n.text).at(-1) === heavy[0])) score = Math.min(score, 0.7);
+    const cap = (when: boolean) => { if (when) score = Math.min(score, NEAR); };
+    if (heavy.length === 1 && covers < 0.95) {
+      // One word out of a longer name. Enough for a rare surname, or for the one telling word of a company, not for a word such as Apple.
+      const own = words(n.text), first = own.find((w) => !LIGHT.has(w));
+      const surname = kind === 'p' && spread(heavy[0]) <= 12 && own.at(-1) === heavy[0];
+      const brand = kind === 'o' && first === heavy[0] && own.every((w) => w === heavy[0] || LIGHT.has(w) || GENERIC.has(w));
+      if (brand && !GENERIC.has(heavy[0])) score = Math.max(score, 0.88);
+      else if (!surname) score = Math.min(score, 0.7);
     }
+    // Tesla is not Tesa, and Zenith Bank is not Bank Zenit: when one word tells who it is, that word has to be right.
+    cap(telling.length === 1 && !g.exact);
+    cap(!telling.length && covers < 0.95);
+    // Juan Perez is not every man with both names among his four.
+    cap(kind === 'p' && covers < 0.8 && rarest > 25);
+    cap(isCompany && (kind === 's' || kind === 'a'));
     if (score < 0.6 || (best.get(n.row)?.score ?? 0) >= score) continue;
     const about = data.whats[what];
     const [programme, effect] = list === 'UK' ? about.split(' | ') : [about, ''];
-    best.set(n.row, { name: n.text, list, list_name: LISTS[list].name, reference: ref, type: KINDS[kind] ?? 'organisation', programme: programme.replace(/\] \[/g, ', '), restricts: effect ? effect.replace(/\|/g, ', ') : LISTS[list].restricts, score: Number(score.toFixed(3)) });
+    best.set(n.row, { row: n.row, name: n.text, list, list_name: LISTS[list].name, reference: ref, type: KINDS[kind] ?? 'organisation', programme: programme.replace(/\] \[/g, ', '), restricts: effect ? effect.replace(/\|/g, ', ') : LISTS[list].restricts, score: Number(score.toFixed(3)) });
   }
-  return [...best.values()].sort((a, b) => b.score - a.score);
+  return [...best.values()];
+}
+
+const telling = (s: string) => words(s).filter((w) => !LIGHT.has(w)).sort().join(' ');
+/** Two listings are taken for the same person or company when any of their names are the same words. */
+function sameParty(a: number, b: number): boolean {
+  const names = (row: number) => ((data.entries as unknown as Row[])[row].slice(4) as string[]).map(telling);
+  const mine = new Set(names(a));
+  return a === b || names(b).some((n) => mine.has(n));
 }
 
 export type Owner = { name: string; percent: number };
@@ -139,20 +206,22 @@ export const sanctions: Service = {
   example: { name: 'Igor Sechin' },
   mapping: { input: { name: { from: 'name' } }, output: Object.fromEntries(['name', 'matched', 'matches', 'lists', 'match_score'].map((f) => [f, { path: f }])) },
   async run(q): Promise<Reply> {
-    const name = q.name.replace(/^(?:is|are|check|screen)\s+(?=.*(?:sanction|list))/i, '').replace(/\s+(?:currently\s+)?(?:under sanctions|sanctioned|on (?:a|any|the)\b.*(?:list|lists))\s*\??$/i, '').trim();
+    const name = nameIn(q.name);
     if (!/[a-z]{2}/.test(norm(name))) throw new BadInput('Send the name in Latin letters, such as Igor Sechin.');
-    const all = screen(name);
+    const all = look(name);
     const hits = all.filter((m) => m.score >= MATCH);
-    const top = hits.slice(0, 5);
-    const lists = (Object.keys(LISTS) as List[]).filter((l) => hits.some((m) => m.list === l));
+    // Several people can share a name, so the lists named are those that hold the best match.
+    const party = hits.filter((m) => sameParty(hits[0].row, m.row)), others = hits.filter((m) => !party.includes(m));
+    const top = [...party, ...others].slice(0, 5);
+    const lists = (Object.keys(LISTS) as List[]).filter((l) => party.some((m) => m.list === l));
     const best = all[0]?.score ?? 0;
     const owned = q.owners ? ownership(q.owners) : null;
     const when = `US ${dates.US}, UK ${dates.UK}, EU ${dates.EU}, UN ${dates.UN}`;
     const answer = hits.length
-      ? `Possible match: "${name}" closely matches ${top[0].name} (score ${top[0].score}) on the ${lists.map((l) => LISTS[l].short).join(', ')} sanctions ${lists.length > 1 ? 'lists' : 'list'}. ${top[0].list_name}: ${top[0].restricts}. A close name is not proof that it is the same ${top[0].type}; compare birth dates, addresses and identifiers.`
-      : `No match: "${name}" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: ${when}).`;
+      ? `Possible match: "${name}" closely matches ${top[0].name} (score ${top[0].score}) on the ${lists.map((l) => LISTS[l].short).join(', ')} sanctions ${lists.length > 1 ? 'lists' : 'list'}. ${top[0].list_name}: ${top[0].restricts}.${others.length ? ` ${others.length === 1 ? 'One other listed name is' : `${others.length} other listed names are`} also close, such as ${others[0].name} (${LISTS[others[0].list].short}).` : ''} A close name is not proof that it is the same ${top[0].type}; compare birth dates, addresses and identifiers.`
+      : `No match: "${name}" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: ${when}).${all.length ? ` The nearest listed name is ${all[0].name} (${LISTS[all[0].list].short}, a ${all[0].type.replace('organisation', 'company or group')}), which is not close enough to count.` : ''}`;
     return {
-      fields: { name, matched: hits.length > 0, match_score: best, lists: lists.map((l) => LISTS[l].name), matches: top.map(({ list, list_name, ...m }) => ({ ...m, list: list_name })), ...owned?.fields },
+      fields: { name, matched: hits.length > 0, match_score: best, lists: lists.map((l) => LISTS[l].name), matches: top.map(({ list, list_name, row, ...m }) => ({ ...m, list: list_name })), ...owned?.fields },
       answer: answer + (owned?.answer ?? ''),
       as_of: `${data.read}T00:00:00Z`,
       sources: (['US', 'UK', 'EU', 'UN'] as List[]).map((l) => ({ name: LISTS[l].name, url: LISTS[l].url, read_at: `${data.read}T00:00:00Z`, note: `list dated ${dates[l]}` })),
