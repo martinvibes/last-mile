@@ -1,0 +1,52 @@
+version: '1'
+kind: miner
+slug: last-mile-sanctions
+protocol: generic
+name: Last Mile Sanctions Screening
+description: Screens a person, company or ship against the US (OFAC), UK, EU and UN sanctions lists. Returns close matches with a score, what each listing restricts, and the date of each list. Can also add up the shares of listed owners.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /sanctions
+    external_path: /v1/sanctions
+    method: GET
+    description: Screens a person, company or ship against the US (OFAC), UK, EU and UN sanctions lists. Returns close matches with a score, what each listing restricts, and the date of each list. Can also add up the shares of listed owners.
+    intents:
+      - SANCTIONS_SCREENING_MATCH_GENERAL
+    params:
+      query:
+        required:
+          - name: name
+            type: string
+            intents:
+              - '*'
+            description: Name of the person, organisation or ship, in Latin letters.
+        optional:
+          - name: owners
+            type: string
+            intents:
+              - '*'
+            description: Owners and their shares, such as "Jane Doe 30%, John Roe 25%". Used to apply the US, UK and EU ownership thresholds.
+intent_mapping:
+  SANCTIONS_SCREENING_MATCH_GENERAL:
+    endpoint: /sanctions
+    input:
+      name:
+        from: name
+    output:
+      name:
+        path: name
+      matched:
+        path: matched
+      matches:
+        path: matches
+      lists:
+        path: lists
+      match_score:
+        path: match_score
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - SANCTIONS_SCREENING_MATCH_GENERAL

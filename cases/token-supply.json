@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q":{"token":"USDC on Ethereum"}},
+  {"q":{"token":"USDT on Ethereum"}},
+  {"q":{"token":"DAI on Ethereum"}},
+  {"q":{"token":"UNI on Ethereum"}},
+  {"q":{"token":"LINK on Ethereum"}},
+  {"q":{"token":"PEPE on Ethereum"}},
+  {"q":{"token":"WBTC (Ethereum)"}},
+  {"q":{"token":"AAVE ethereum"}},
+  {"q":{"token":"USDC on Base"}},
+  {"q":{"token":"USDC on Optimism"}},
+  {"q":{"token":"USDC on Polygon"}},
+  {"q":{"token":"USDC on Avalanche"}},
+  {"q":{"token":"0x6B175474E89094C44Da98b954EedeAC495271d0F on Ethereum"}},
+  {"q":{"token":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 on Base"}},
+  {"q":{"token":"USDT on BSC"}},
+  {"q":{"token":"USDC on Solana"}},
+  {"q":{"token":"BTC"},"ref":"btc-bitcoin"},
+  {"q":{"token":"BNB"},"ref":"bnb-binance-coin"},
+  {"q":{"token":"XRP"},"ref":"xrp-xrp"},
+  {"q":{"token":"Dogecoin"},"ref":"doge-dogecoin"}
+ ],
+ "failures": [
+  {"q":{"token":"NOTATOKEN99 on Ethereum"},"status":[200],"absent":"total_supply","says":"No token"},
+  {"q":{"token":"0x000000000000000000000000000000000000dEaD on Ethereum"},"status":[200],"absent":"total_supply","says":"not a token"},
+  {"q":{},"status":[400],"absent":"total_supply","says":"token"}
+ ]
+}

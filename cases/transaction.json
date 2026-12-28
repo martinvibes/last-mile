@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {"q":{"tx_hash":"0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060","chain":"ethereum"}},
+  {"q":{"tx_hash":"0x8b52c3d325f52e24e29f471de28092c328518bceff63ae41d4689c830b3dfa91","chain":"Ethereum mainnet"}},
+  {"q":{"tx_hash":"0x9a7a169f0da7a3f74cb3f089a903edc8d71f401becd97c0ea9433f22ce40a044","chain":"ethereum"}},
+  {"q":{"tx_hash":"0xb6dc3a19ec6ecba4b6380b8c10737226bb4b36b4c3e1725bcc4bbc9a5faecf75","chain":"ethereum"}},
+  {"q":{"tx_hash":"0x72910a1042edef28acf8105074c987d159c1f532592b4f30fd3a1e1e0c4ea581","chain":"ethereum"}},
+  {"q":{"tx_hash":"0x740d6c4943af27b6fcdb7336289ac33317e55094828899de5f21e5d9ade05cea","chain":"ethereum"}},
+  {"q":{"tx_hash":"0x7c2b8cc261d2534ea7728677b5df27f8cb4b6e5938ffabdd04d359cd5baa8331","chain":"ethereum"}},
+  {"q":{"tx_hash":"0xeb622b45185b2a9fde5ba69e4b02445fd183499f18204b8d3394efb120246de6","chain":"base"}},
+  {"q":{"tx_hash":"0x4a0bd803c2e4333f3764154ee8e3fe8009f91438d6c2defe9d57b5c2ae33157c","chain":"base"}},
+  {"q":{"tx_hash":"0x8dee5db6c0771dd5fc0840a9d432642e2d1de52dd53a3d95c2e797a886c9daef","chain":"base"}},
+  {"q":{"tx_hash":"0x852fe50f4ade86a78a5be7d9056918c8d1ba69c19fa102b6b602312535fd4551","chain":"optimism"}},
+  {"q":{"tx_hash":"0x74c788725bdfbdac750453abdfcbe1c04cf992c02099cb97462390b4697d9046","chain":"polygon"}},
+  {"q":{"tx_hash":"0x2a4a80a8f8a5d4b90231ca69bde82c3da08cf9852c59b0dc16c7d76e77abaf9a","chain":"polygon"}},
+  {"q":{"tx_hash":"0x201411bd7ef575fa794cb6b17ca4f9ebc50c0fa7e81230b9bb366a7d5e3f285e","chain":"avalanche"}},
+  {"q":{"tx_hash":"0xd4af42df6e8770f02cf2602c4170058f21185597e3594e4e483d8008c158d61d","chain":"sepolia"}},
+  {"q":{"tx_hash":"0x2ad0e0c4573bf9454214bfbf438585fe462859b36df04d412b52715461497612","chain":"sepolia"}},
+  {"q":{"tx_hash":"0xee69aa42768ee6aa93e9b3ae8f6c256ad7776e8bd5ed3352ea93728a2ccd2025","chain":"bsc"}},
+  {"q":{"tx_hash":"U7JewdEW12UzezeMY6F44Z1M9eTT1LDu7BhiBSVwoadNNcZtQff67KcUKvcghWuZhMkhN5DT7PhsDz3NmEgnyJv","chain":"solana"}},
+  {"q":{"tx_hash":"5bzHtrkiTuXN3gFJ7qUNSLGofBCbsMLJx5svDrZhttNuJdvi7TPWYkHpfxCX3KqLLpf68Tv4RhX8acVswvcd9cis","chain":"solana"}},
+  {"q":{"tx_hash":"3oCxFofMBuM2NU6dsjupqYBg72vypPCSp3WZqidTA8fbmWbDz9hnous96TKhKiGuVmfmwnS3T3mUArAP15ps5jqT","chain":"solana devnet"}}
+ ],
+ "failures": [
+  {"q":{"tx_hash":"0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef","chain":"ethereum"},"status":[200],"absent":"block_number","says":"No transaction"},
+  {"q":{"tx_hash":"0x1234","chain":"ethereum"},"status":[400],"absent":"block_number","says":"not a transaction hash"},
+  {"q":{"tx_hash":"0x5c504ed432cb51138bcf09aa5e8a410dd4a1e204ef84bfed1be16dfba1b22060","chain":"base"},"status":[200],"absent":"block_number","says":"exist on Ethereum"}
+ ]
+}

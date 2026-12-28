@@ -1,0 +1,53 @@
+version: '1'
+kind: miner
+slug: last-mile-vendor
+protocol: generic
+name: Last Mile Vendor Check
+description: Checks an EU VAT number in the European Commission's VIES register, compares the registered name with the vendor, finds the company in the global LEI register, and screens it against the US, UK, EU and UN sanctions lists. Says so when a national register is down instead of calling the number invalid.
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /vendor
+    external_path: /v1/vendor
+    method: GET
+    description: Checks an EU VAT number in the European Commission's VIES register, compares the registered name with the vendor, finds the company in the global LEI register, and screens it against the US, UK, EU and UN sanctions lists. Says so when a national register is down instead of calling the number invalid.
+    intents:
+      - VENDOR_VERIFY_GENERAL
+    params:
+      query:
+        optional:
+          - name: vendor
+            type: string
+            intents:
+              - '*'
+            description: Company name, such as Google Ireland Limited.
+          - name: vat_number
+            type: string
+            intents:
+              - '*'
+            description: VAT number with its country code first, such as IE6388047V. A 20-character LEI also works.
+intent_mapping:
+  VENDOR_VERIFY_GENERAL:
+    endpoint: /vendor
+    input:
+      vendor:
+        from: vendor
+      vat_number:
+        from: vat_number
+    output:
+      vendor:
+        path: vendor
+      vat_number:
+        path: vat_number
+      valid:
+        path: valid
+      registered_name:
+        path: registered_name
+      registered_address:
+        path: registered_address
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - VENDOR_VERIFY_GENERAL

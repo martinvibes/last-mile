@@ -31,18 +31,18 @@ const checks: Record<string, Check> = {
     judge: (d, c, prices) => near(d.price_usd, prices[c.ref!].usd, 0.01),
   },
   currency: {
-    field: 'converted_amount', against: 'fawazahmed0 currency-api (daily rates)', rule: 'within 1%',
+    field: 'converted_amount', against: 'fawazahmed0 currency-api (daily rates)', rule: 'within 0.5%',
     prepare: () => json('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json').then((b) => b.usd),
-    judge: (d, c, usd) => near(d.converted_amount, (Number(c.q.amount) * usd[c.q.to_currency.toLowerCase()]) / usd[c.q.from_currency.toLowerCase()], 0.01),
+    judge: (d, c, usd) => near(d.converted_amount, (Number(c.q.amount) * usd[c.q.to_currency.toLowerCase()]) / usd[c.q.from_currency.toLowerCase()], 0.005),
   },
   cve: {
     field: 'cvss_score', against: 'Shodan CVEDB', rule: 'same v3 score, or none in both',
     judge: async (d, c) => { const m = /(\d{4})\D+(\d{4,})/.exec(c.q.cve_id)!; const v = (await json(`https://cvedb.shodan.io/cve/CVE-${m[1]}-${m[2]}`)).cvss_v3 ?? null; return { expected: v, ok: (d.cvss_score ?? null) === v }; },
   },
   temperature: {
-    field: 'temperature_c', against: 'Open-Meteo', rule: 'within 3 °C at coordinates written by hand',
+    field: 'temperature_c', against: 'Open-Meteo', rule: 'within 2 °C at coordinates written by hand',
     prepare: (cases) => json(`https://api.open-meteo.com/v1/forecast?current=temperature_2m&latitude=${cases.map((c) => c.at![0]).join(',')}&longitude=${cases.map((c) => c.at![1]).join(',')}`).then((b) => new Map(cases.map((c, i) => [c, b[i].current.temperature_2m]))),
-    judge: (d, c, m) => { const want = m.get(c); return { expected: want, ok: typeof d.temperature_c === 'number' && Math.abs(d.temperature_c - want) <= 3 }; },
+    judge: (d, c, m) => { const want = m.get(c); return { expected: want, ok: typeof d.temperature_c === 'number' && Math.abs(d.temperature_c - want) <= 2 }; },
   },
   ssl: {
     field: 'certificate_valid', against: 'curl on this computer', rule: 'same verdict (revoked.badssl.com: known to be revoked)',
@@ -66,6 +66,32 @@ const checks: Record<string, Check> = {
       return { expected: want, ok: d.has_record === want };
     },
   },
+  wallet: {
+    field: 'balance', against: 'other public nodes at the same block (Tenderly, BNB Chain, PublicNode), and blockchain.info', rule: 'exactly the same, to the last digit (Solana and Bitcoin: within 0.1%)',
+    judge: async (d, c) => {
+      if (d.chain === 'Bitcoin') return near(d.balance, (await json(`https://blockchain.info/q/addressbalance/${c.q.address}`)) / 1e8, 0.001);
+      if (d.chain === 'Solana' && !d.token_contract) return near(d.balance, (await node('Solana', 'getBalance', [d.address])).value / 1e9, 0.001);
+      if (d.chain === 'Solana') return near(d.balance, (await node('Solana', 'getTokenAccountsByOwner', [d.address, { mint: d.token_contract }, { encoding: 'jsonParsed' }])).value.reduce((s: number, a: any) => s + a.account.data.parsed.info.tokenAmount.uiAmount, 0), 0.001);
+      if (!d.token_contract) return exactly(BigInt(await node(d.chain, 'eth_getBalance', [d.address, atBlock(d.block)])), 18n, d.balance_exact);
+      return exactly(await callToken(d, `0x70a08231${d.address.slice(2).toLowerCase().padStart(64, '0')}`), await callToken(d, '0x313ce567'), d.balance_exact);
+    },
+  },
+  transaction: {
+    field: 'block_number', against: 'other public nodes (Tenderly, BNB Chain, PublicNode)', rule: 'same block, status, sender and amount',
+    judge: async (d, c) => {
+      if (/solana/i.test(c.q.chain)) { const t = await node(d.chain, 'getTransaction', [c.q.tx_hash, { maxSupportedTransactionVersion: 0 }]); return { expected: t.slot, ok: d.block_number === t.slot && d.status === (t.meta.err ? 'reverted' : 'confirmed') }; }
+      const [t, r] = await Promise.all([node(d.chain, 'eth_getTransactionByHash', [c.q.tx_hash]), node(d.chain, 'eth_getTransactionReceipt', [c.q.tx_hash])]);
+      return { expected: Number(t.blockNumber), ok: d.block_number === Number(t.blockNumber) && d.status === (r.status === '0x0' ? 'reverted' : 'confirmed') && d.from === t.from && exactly(BigInt(t.value), 18n, d.value_exact).ok };
+    },
+  },
+  'token-supply': {
+    field: 'total_supply', against: 'other public nodes at the same block (Tenderly, BNB Chain, PublicNode); CoinPaprika for coins without a contract', rule: 'exactly the same, to the last digit (Solana and CoinPaprika: within 1%)',
+    judge: async (d, c) => {
+      if (c.ref) return near(d.total_supply, (await json(`https://api.coinpaprika.com/v1/tickers/${c.ref}`)).total_supply, 0.01);
+      if (d.chain === 'Solana') return near(d.total_supply, (await node('Solana', 'getTokenSupply', [d.contract])).value.uiAmount, 0.01);
+      return exactly(await callToken(d, '0x18160ddd'), await callToken(d, '0x313ce567'), d.total_supply_exact);
+    },
+  },
   unemployment: {
     field: 'rate_pct', against: "World Bank's live service", rule: 'same to 0.001',
     judge: async (d, c) => {
@@ -73,6 +99,25 @@ const checks: Record<string, Check> = {
       return { expected: rows[0].value, ok: Math.abs(d.rate_pct - rows[0].value) <= 0.001 };
     },
   },
+};
+
+/** Nodes the services never use, asked with calls written out by hand. */
+const OTHER_NODES: Record<string, string> = { Ethereum: 'mainnet', Base: 'base', 'OP Mainnet': 'optimism', Polygon: 'polygon', 'Ethereum Sepolia': 'sepolia', 'Avalanche C-Chain': 'avalanche' };
+async function node(chain: string, method: string, params: unknown[], tries = 2): Promise<any> {
+  const url = OTHER_NODES[chain] ? `https://${OTHER_NODES[chain]}.gateway.tenderly.co` : chain === 'BNB Smart Chain' ? 'https://bsc-dataseed1.binance.org' : chain === 'Solana' ? 'https://solana-rpc.publicnode.com' : chain === 'Solana devnet' ? 'https://api.devnet.solana.com' : '';
+  if (!url) throw new Error(`no comparison node for ${chain}`);
+  try {
+    const r: any = await (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(8000) })).json();
+    if (r.error) throw new Error(r.error.message);
+    return r.result;
+  } catch (e) { if (tries > 1) return node(chain, method, params, tries - 1); throw new Error(`comparison node for ${chain}: ${(e as Error).message}`); }
+}
+const atBlock = (n: number) => `0x${n.toString(16)}`;
+const callToken = async (d: any, data: string): Promise<bigint> => BigInt(await node(d.chain, 'eth_call', [{ to: d.token_contract ?? d.contract, data }, atBlock(d.block)]));
+/** Compares exact amounts: the raw number from the other node against the digits we printed. */
+const exactly = (raw: bigint, decimals: bigint, said: string): Verdict => {
+  const [whole, part = ''] = String(said).split('.');
+  return { expected: `${raw} units with ${decimals} decimals`, ok: BigInt(whole + part.padEnd(Number(decimals), '0')) === raw };
 };
 
 async function ask(base: string, id: string, q: Record<string, string>) {
