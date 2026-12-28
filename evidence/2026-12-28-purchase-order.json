@@ -1,0 +1,292 @@
+{
+ "service": "purchase-order",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-28T07:46:17.157Z",
+ "compared_with": "the US government's separate procurement feed (FPDS), and answers fixed by hand",
+ "rule": "same verdict; for US orders, FPDS names the same vendor and the same total committed",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 938,
+ "slowest_ms": 6005,
+ "answers": [
+  {
+   "question": {
+    "po_number": "SPE4A624P1234",
+    "vendor": "Dutch Valley Supply Co"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, FPDS: DUTCH VALLEY SUPPLY CO., 0.00 USD",
+   "pass": true,
+   "ms": 1970,
+   "answer": "Yes, order SPE4A624P1234 is verified. USAspending.gov, the US federal spending record, records a purchase order placed with DUTCH VALLEY SUPPLY CO. by the Defense Logistics Agency on 2023-10-13 for 0.00 USD. Zero means that no money is committed to it now, even if it was when the order was placed."
+  },
+  {
+   "question": {
+    "po_number": "W912DY24F0042",
+    "vendor": "Chicago American Manufacturing LLC"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, FPDS: CHICAGO AMERICAN MANUFACTURING LLC, 330013.93 USD",
+   "pass": true,
+   "ms": 1904,
+   "answer": "Yes, order W912DY24F0042 is verified. USAspending.gov, the US federal spending record, records a delivery order placed with CHICAGO AMERICAN MANUFACTURING LLC by the Department of the Army on 2024-02-14 for 330,013.93 USD."
+  },
+  {
+   "question": {
+    "po_number": "1202RZ25K5225",
+    "vendor": "Shane Ellison"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, FPDS: SHANE ELLISON, 81000.00 USD",
+   "pass": true,
+   "ms": 1897,
+   "answer": "Yes, order 1202RZ25K5225 is verified. USAspending.gov, the US federal spending record, records a purchase order placed with SHANE ELLISON by the Forest Service on 2025-03-03 for 81,000.00 USD."
+  },
+  {
+   "question": {
+    "po_number": "1202SA25M0385",
+    "vendor": "Croman Corp"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, FPDS: CROMAN CORP, 96085.45 USD",
+   "pass": true,
+   "ms": 3917,
+   "answer": "Yes, order 1202SA25M0385 is verified. USAspending.gov, the US federal spending record, records a delivery order placed with CROMAN CORP by the Forest Service on 2025-03-03 for 96,085.45 USD."
+  },
+  {
+   "question": {
+    "po_number": "05GA0A25K0042",
+    "vendor": "Crest Craft Company"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, FPDS: CREST CRAFT COMPANY, 13903.15 USD",
+   "pass": true,
+   "ms": 2172,
+   "answer": "Yes, order 05GA0A25K0042 is verified. USAspending.gov, the US federal spending record, records a bpa call placed with CREST CRAFT CO by the GAO, Except Comptroller General on 2025-03-03 for 13,903.15 USD."
+  },
+  {
+   "question": {
+    "po_number": "05GA0A25K0046",
+    "vendor": "EMCOR Government Services, Inc."
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, FPDS: EMCOR GOVERNMENT SERVICES, INC., 71367.56 USD",
+   "pass": true,
+   "ms": 6005,
+   "answer": "Yes, order 05GA0A25K0046 is verified. USAspending.gov, the US federal spending record, records a bpa call placed with EMCOR GOVERNMENT SERVICES, INC by the GAO, Except Comptroller General on 2025-03-03 for 71,367.56 USD."
+  },
+  {
+   "question": {
+    "po_number": "1202SA25K9541",
+    "vendor": "Neptune Aviation Services"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, FPDS: NEPTUNE AVIATION SERVICES, INC,, 1577.92 USD",
+   "pass": true,
+   "ms": 436,
+   "answer": "Yes, order 1202SA25K9541 is verified. USAspending.gov, the US federal spending record, records a delivery order placed with NEPTUNE AVIATION SERVICES, INC. by the Forest Service on 2025-03-03 for 1,577.92 USD."
+  },
+  {
+   "question": {
+    "po_number": "1202SA25M0384",
+    "vendor": "Coastal Helicopters, Inc."
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, FPDS: COASTAL HELICOPTERS, INC., 4477.50 USD",
+   "pass": true,
+   "ms": 440,
+   "answer": "Yes, order 1202SA25M0384 is verified. USAspending.gov, the US federal spending record, records a delivery order placed with COASTAL HELICOPTERS, INC. by the Forest Service on 2025-03-03 for 4,477.50 USD."
+  },
+  {
+   "question": {
+    "po_number": "W912DY24F0042",
+    "vendor": "Lockheed Martin"
+   },
+   "status": 200,
+   "got": false,
+   "expected": "false, FPDS: CHICAGO AMERICAN MANUFACTURING LLC, 330013.93 USD",
+   "pass": true,
+   "ms": 666,
+   "answer": "No, order W912DY24F0042 exists but could not be verified as described. USAspending.gov, the US federal spending record, records a delivery order placed with CHICAGO AMERICAN MANUFACTURING LLC by the Department of the Army on 2024-02-14 for 330,013.93 USD. It does not match: it was placed with CHICAGO AMERICAN MANUFACTURING LLC, not Lockheed Martin."
+  },
+  {
+   "question": {
+    "po_number": "1202SA25M0385",
+    "vendor": "Croman Corp",
+    "amount": "$12,000"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 439,
+   "answer": "No, order 1202SA25M0385 exists but could not be verified as described. USAspending.gov, the US federal spending record, records a delivery order placed with CROMAN CORP by the Forest Service on 2025-03-03 for 96,085.45 USD. It does not match: the amount on record is 96,085.45 USD, not the $12,000.00 expected."
+  },
+  {
+   "question": {
+    "po_number": "W912DY99F0042",
+    "vendor": "Acme"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 454,
+   "answer": "No, W912DY99F0042 is not on record in USAspending.gov, the US federal spending record, so an order with Acme is not verified. USAspending.gov lists US federal awards since October 2007, and defence orders appear up to 90 days late."
+  },
+  {
+   "question": {
+    "po_number": "CN4100000",
+    "vendor": "Blue Environment Pty Ltd"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 1246,
+   "answer": "Yes, order CN4100000 is verified. AusTender, the Australian Government contract register, records a contract placed with BLUE ENVIRONMENT PTY LTD by the Department of Climate Change, Energy, the Environment and Water on 2024-09-27 for 55,621.50 AUD."
+  },
+  {
+   "question": {
+    "po_number": "CN4129102",
+    "vendor": "Allen and Clarke Consulting"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 983,
+   "answer": "Yes, order CN4129102 is verified. AusTender, the Australian Government contract register, records a contract placed with Allen and Clarke Consulting Pty Ltd by the Department of Social Services on 2025-03-03 for 167,818.00 AUD."
+  },
+  {
+   "question": {
+    "po_number": "CN4100000",
+    "vendor": "Deloitte"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 988,
+   "answer": "No, order CN4100000 exists but could not be verified as described. AusTender, the Australian Government contract register, records a contract placed with BLUE ENVIRONMENT PTY LTD by the Department of Climate Change, Energy, the Environment and Water on 2024-09-27 for 55,621.50 AUD. It does not match: it was placed with BLUE ENVIRONMENT PTY LTD, not Deloitte."
+  },
+  {
+   "question": {
+    "po_number": "CN9999999",
+    "vendor": "Acme"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 938,
+   "answer": "No, CN9999999 is not on record in AusTender, the Australian Government contract register, so an order with Acme is not verified. AusTender lists published Australian Government contracts. Small ones are not published."
+  },
+  {
+   "question": {
+    "po_number": "PO-2231",
+    "vendor": "Acme",
+    "amount": "42000",
+    "limit": "50000",
+    "record": "{\"po_number\": \"PO-2231\", \"supplier\": \"Acme Corp\", \"status\": \"Approved\", \"currency\": \"USD\", \"lines\": [{\"item\": \"Desk\", \"qty\": 10, \"unit_price\": 4200}], \"total\": 42000}"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 272,
+   "answer": "Yes, order PO-2231 matches the record sent: placed with Acme Corp for 42,000.00 USD, status approved. It is within the limit of 50,000.00."
+  },
+  {
+   "question": {
+    "po_number": "PO-2231",
+    "vendor": "Acme",
+    "record": "{\"po_number\": \"PO-2231\", \"supplier\": \"Apex Ltd\", \"total\": 42000}"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 293,
+   "answer": "No, order PO-2231 is not verified against the record sent. It does not match: the record names Apex Ltd, not Acme."
+  },
+  {
+   "question": {
+    "po_number": "PO-7",
+    "vendor": "Beta",
+    "record": "po_number,vendor,amount,status\nPO-6,Acme,100.00,open\nPO-7,Beta LLC,250.00,cancelled"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 259,
+   "answer": "No, order PO-7 is not verified against the record sent. It does not match: the order is cancelled."
+  },
+  {
+   "question": {
+    "po_number": "PO-2231",
+    "vendor": "Acme",
+    "record": "PO 2231 | Acme Industrial | 5 pumps @ $1,200.00 = $6,000.00 | Approved by J. Lee 2026-10-02"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 294,
+   "answer": "Yes, order PO-2231 matches the record sent: placed with Acme for $6,000.00, status approved."
+  },
+  {
+   "question": {
+    "po_number": "Does PO-2231 exist for vendor Acme at $42,000?",
+    "vendor": "Acme",
+    "record": "PO-2231, Acme, $40,000.00"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 269,
+   "answer": "No, order PO-2231 is not verified against the record sent. It does not match: the amount on record is $40,000.00, not the $42,000.00 expected."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "po_number": "PO-2231",
+    "vendor": "Acme"
+   },
+   "status": 200,
+   "said": "No, PO-2231 with Acme could not be verified. Private purchase orders are in no public register and no order record was sent. This does not show that the order is fake. Send the order itself as \"record\" (text, JSON or a table) to check its vendor, amount and status.",
+   "pass": true
+  },
+  {
+   "question": {
+    "po_number": "the order",
+    "vendor": "Acme"
+   },
+   "status": 400,
+   "said": "\"the order\" does not contain a purchase order number. Send something like PO-2231.",
+   "pass": true
+  },
+  {
+   "question": {
+    "po_number": "PO-2231"
+   },
+   "status": 400,
+   "said": "Missing 'vendor': Vendor the order was placed with.",
+   "pass": true
+  }
+ ]
+}

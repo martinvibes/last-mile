@@ -1,0 +1,259 @@
+{
+ "service": "validator",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-28T07:46:11.387Z",
+ "compared_with": "QuickNode's public beacon node",
+ "rule": "same effective balance in gwei, same status and same slashing record",
+ "right": 19,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 363,
+ "slowest_ms": 3223,
+ "answers": [
+  {
+   "question": {
+    "validator_index": "206"
+   },
+   "status": 200,
+   "got": 315000000000,
+   "expected": "315000000000, active_ongoing",
+   "pass": true,
+   "ms": 3144,
+   "answer": "The effective balance of Ethereum validator 206 is 315,000,000,000 gwei (315 ETH) at slot 15968328. It has been active since 2020-12-01 (status active_ongoing). It has never been slashed. In the last 2 finished epochs it earned 100% of the possible attestation reward."
+  },
+  {
+   "question": {
+    "validator_index": "1731581"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 1748,
+   "answer": "The effective balance of Ethereum validator 1731581 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2025-01-06, left on 2026-08-21. It has been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "1"
+   },
+   "status": 200,
+   "got": 32000000000,
+   "expected": "32000000000, active_ongoing",
+   "pass": true,
+   "ms": 2838,
+   "answer": "The effective balance of Ethereum validator 1 is 32,000,000,000 gwei (32 ETH) at slot 15968328. It has been active since 2020-12-01 (status active_ongoing). It has never been slashed. In the last 2 finished epochs it earned 100% of the possible attestation reward."
+  },
+  {
+   "question": {
+    "validator_index": "500000"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 2381,
+   "answer": "The effective balance of Ethereum validator 500000 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2023-01-15, left on 2026-02-19. It has never been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "0"
+   },
+   "status": 200,
+   "got": 34000000000,
+   "expected": "34000000000, active_ongoing",
+   "pass": true,
+   "ms": 3223,
+   "answer": "The effective balance of Ethereum validator 0 is 34,000,000,000 gwei (34 ETH) at slot 15968328. It has been active since 2020-12-01 (status active_ongoing). It has never been slashed. In the last 2 finished epochs it earned 100% of the possible attestation reward."
+  },
+  {
+   "question": {
+    "validator_index": "100"
+   },
+   "status": 200,
+   "got": 32000000000,
+   "expected": "32000000000, active_ongoing",
+   "pass": true,
+   "ms": 1371,
+   "answer": "The effective balance of Ethereum validator 100 is 32,000,000,000 gwei (32 ETH) at slot 15968328. It has been active since 2020-12-01 (status active_ongoing). It has never been slashed. In the last 2 finished epochs it earned 0% of the possible attestation reward and missed 2."
+  },
+  {
+   "question": {
+    "validator_index": "12345"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 334,
+   "answer": "The effective balance of Ethereum validator 12345 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2020-12-01, left on 2025-10-14. It has never been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "99999"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 363,
+   "answer": "The effective balance of Ethereum validator 99999 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2021-02-27, left on 2023-05-06. It has never been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "250000"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 340,
+   "answer": "The effective balance of Ethereum validator 250000 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2021-10-24, left on 2023-06-27. It has never been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "333333"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 304,
+   "answer": "The effective balance of Ethereum validator 333333 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2022-04-05, left on 2023-11-23. It has never been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "650001"
+   },
+   "pass": false,
+   "ms": 0,
+   "problem": "comparison source docs-demo.quiknode.pro: answered 429"
+  },
+  {
+   "question": {
+    "validator_index": "777777"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 292,
+   "answer": "The effective balance of Ethereum validator 777777 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2023-07-29, left on 2025-12-31. It has never been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "900000"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 348,
+   "answer": "The effective balance of Ethereum validator 900000 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2023-09-17, left on 2025-02-28. It has never been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "1000000"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 345,
+   "answer": "The effective balance of Ethereum validator 1000000 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2023-11-02, left on 2023-12-29. It has never been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "1100000"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 327,
+   "answer": "The effective balance of Ethereum validator 1100000 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2023-12-28, left on 2024-05-15. It has never been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "1234567"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 312,
+   "answer": "The effective balance of Ethereum validator 1234567 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2024-02-22, left on 2025-05-24. It has never been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "1400000"
+   },
+   "status": 200,
+   "got": 32000000000,
+   "expected": "32000000000, active_exiting",
+   "pass": true,
+   "ms": 889,
+   "answer": "The effective balance of Ethereum validator 1400000 is 32,000,000,000 gwei (32 ETH) at slot 15968328. Its status is active_exiting: active and leaving, active since 2024-05-22, due to leave on 2027-01-04. It has never been slashed. In the last 2 finished epochs it earned 100% of the possible attestation reward."
+  },
+  {
+   "question": {
+    "validator_index": "1550000"
+   },
+   "status": 200,
+   "got": 32000000000,
+   "expected": "32000000000, active_ongoing",
+   "pass": true,
+   "ms": 1291,
+   "answer": "The effective balance of Ethereum validator 1550000 is 32,000,000,000 gwei (32 ETH) at slot 15968328. It has been active since 2024-08-22 (status active_ongoing). It has never been slashed. In the last 2 finished epochs it earned 100% of the possible attestation reward."
+  },
+  {
+   "question": {
+    "validator_index": "1700000"
+   },
+   "status": 200,
+   "got": 0,
+   "expected": "0, withdrawal_done",
+   "pass": true,
+   "ms": 280,
+   "answer": "The effective balance of Ethereum validator 1700000 is 0 gwei (0 ETH) at slot 15968328. Its status is withdrawal_done: exited and fully withdrawn, active since 2024-12-12, left on 2025-05-16. It has never been slashed."
+  },
+  {
+   "question": {
+    "validator_index": "1900000"
+   },
+   "status": 200,
+   "got": 32000000000,
+   "expected": "32000000000, active_ongoing",
+   "pass": true,
+   "ms": 884,
+   "answer": "The effective balance of Ethereum validator 1900000 is 32,000,000,000 gwei (32 ETH) at slot 15968328. It has been active since 2025-05-03 (status active_ongoing). It has never been slashed. In the last 2 finished epochs it earned 100% of the possible attestation reward."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "validator_index": "999999999"
+   },
+   "status": 200,
+   "said": "There is no validator with index 999999999 on Ethereum mainnet at slot 15968328, so it has no effective balance.",
+   "pass": true
+  },
+  {
+   "question": {
+    "validator_index": "abc"
+   },
+   "status": 400,
+   "said": "\"abc\" is not a validator index. Send a whole number, such as 206.",
+   "pass": true
+  },
+  {
+   "question": {
+    "validator_index": "-5"
+   },
+   "status": 400,
+   "said": "\"-5\" is not a validator index. Send a whole number, such as 206.",
+   "pass": true
+  }
+ ]
+}
