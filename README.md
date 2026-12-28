@@ -32,8 +32,8 @@ Every service with a score below was asked 20 questions on its public address. E
 | Company Register Lookup | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | [20/20](evidence/2026-12-28-company.json) | Companies House (UK), the Australian Business Register, the global LEI register for national answers, and answers fixed by hand |
 | Invoice Reconciliation | `INVOICE_LEDGER_RECONCILE_GENERAL` | [20/20](evidence/2026-12-28-invoice.json) | Answers worked out by hand |
 | Purchase Order Check | `PURCHASE_ORDER_VERIFY_GENERAL` | [20/20](evidence/2026-12-28-purchase-order.json) | The US government's separate procurement feed (FPDS), and answers fixed by hand |
-| Task Boss | `TASK_COMPLETION_GENERAL` | not tested yet |  |
-| Result Checker | `TASK_EXECUTION_QUALITY_GENERAL` | not tested yet |  |
+| Task Boss | `TASK_COMPLETION_GENERAL` | [20/20](evidence/2026-12-28-task-boss.json) | Answers fixed by hand |
+| Result Checker | `TASK_EXECUTION_QUALITY_GENERAL` | [20/20](evidence/2026-12-28-task-check.json) | Verdicts fixed by hand |
 
 Every question, answer and comparison is in [evidence](evidence), including the misses. Some misses are the comparison source's own error or time-out. They are counted as misses anyway.
 
