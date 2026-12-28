@@ -1,0 +1,49 @@
+version: '1'
+kind: miner
+slug: last-mile-task-check
+protocol: generic
+name: Last Mile Result Checker
+description: 'Judges whether a result does what its task asked: satisfies, partially_satisfies or fails, with a 0 to 10 score and the reason. Lists each requirement with its evidence, counts words and items in code, redoes sums exactly, and looks up facts such as prices, weather, companies, CVEs and blockchain data in live sources.'
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /task-check
+    external_path: /v1/task-check
+    method: POST
+    description: 'Judges whether a result does what its task asked: satisfies, partially_satisfies or fails, with a 0 to 10 score and the reason. Lists each requirement with its evidence, counts words and items in code, redoes sums exactly, and looks up facts such as prices, weather, companies, CVEs and blockchain data in live sources.'
+    intents:
+      - TASK_EXECUTION_QUALITY_GENERAL
+    params:
+      body:
+        required:
+          - name: task
+            type: string
+            intents:
+              - '*'
+            description: The task that was set.
+          - name: result
+            type: string
+            intents:
+              - '*'
+            description: The result to judge.
+intent_mapping:
+  TASK_EXECUTION_QUALITY_GENERAL:
+    endpoint: /task-check
+    input:
+      task:
+        from: task
+      result:
+        from: result
+    output:
+      verdict:
+        path: verdict
+      reason:
+        path: reason
+      score:
+        path: score
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - TASK_EXECUTION_QUALITY_GENERAL

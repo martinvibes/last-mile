@@ -13,8 +13,8 @@ export function stubFetch(t: TestContext, routes: Record<string, Answer>): strin
     const v = typeof r === 'function' ? (r as (b: any, u: string) => unknown)(init?.body ? JSON.parse(String(init.body)) : undefined, url) : r;
     if (v === 'down') throw new Error('connection lost');
     if (v === 'hang') return new Promise<Response>(() => {});
-    if (typeof v === 'number') return new Response('{}', { status: v });
-    return new Response(typeof v === 'string' ? v : JSON.stringify(v));
+    if (typeof v === 'number') return new Response('{}', { status: v, headers: { 'content-type': 'application/json' } });
+    return typeof v === 'string' ? new Response(v) : new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json' } });
   });
   t.mock.method(console, 'warn', () => {});
   return calls;

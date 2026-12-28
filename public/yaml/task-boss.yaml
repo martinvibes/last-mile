@@ -1,0 +1,44 @@
+version: '1'
+kind: miner
+slug: last-mile-task-boss
+protocol: generic
+name: Last Mile Task Boss
+description: 'Completes a task from start to finish: makes a checklist of what the output needs, looks up live facts (prices, exchange rates, weather, companies, VAT numbers, sanctions, blockchain balances and transactions, contracts, CVEs, DNS, certificates), calculates exactly, and writes the finished result. Says completed only when every item was met, and lists what is missing.'
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /task-boss
+    external_path: /v1/task-boss
+    method: POST
+    description: 'Completes a task from start to finish: makes a checklist of what the output needs, looks up live facts (prices, exchange rates, weather, companies, VAT numbers, sanctions, blockchain balances and transactions, contracts, CVEs, DNS, certificates), calculates exactly, and writes the finished result. Says completed only when every item was met, and lists what is missing.'
+    intents:
+      - TASK_COMPLETION_GENERAL
+    params:
+      body:
+        required:
+          - name: task
+            type: string
+            intents:
+              - '*'
+            description: The task to complete, in plain words, with any text or figures it needs.
+intent_mapping:
+  TASK_COMPLETION_GENERAL:
+    endpoint: /task-boss
+    input:
+      task:
+        from: task
+    output:
+      result:
+        path: result
+      status:
+        path: status
+      steps:
+        path: steps
+      brief:
+        path: brief
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - TASK_COMPLETION_GENERAL

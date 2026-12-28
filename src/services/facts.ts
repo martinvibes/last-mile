@@ -1,0 +1,23 @@
+import { audit } from './audit.ts';
+import type { Service } from '../kit/types.ts';
+import { company } from './company.ts';
+import { cryptoPrice } from './crypto-price.ts';
+import { currency } from './currency.ts';
+import { cve } from './cve.ts';
+import { dns } from './dns.ts';
+import { email } from './email.ts';
+import { forecast } from './forecast.ts';
+import { invoice } from './invoice.ts';
+import { purchaseOrder } from './purchase-order.ts';
+import { sanctions } from './sanctions.ts';
+import { ssl } from './ssl.ts';
+import { temperature } from './temperature.ts';
+import { supply } from './supply.ts';
+import { transaction } from './transaction.ts';
+import { triage } from './triage.ts';
+import { unemployment } from './unemployment.ts';
+import { validator } from './validator.ts';
+import { vendor } from './vendor.ts';
+import { wallet } from './wallet.ts';
+
+export const facts: Service[] = [cryptoPrice, currency, temperature, cve, ssl, dns, unemployment, wallet, transaction, supply, sanctions, vendor, forecast, audit, email, triage, validator, company, invoice, purchaseOrder];

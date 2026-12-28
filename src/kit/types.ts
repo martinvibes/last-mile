@@ -43,6 +43,8 @@ export type Service = {
   mapping?: IntentMapping;
   /** Requests a minute for each caller, when the usual limit is too generous. */
   perMinute?: number;
+  /** Milliseconds before the app gives up, when the usual 20 seconds is too short. */
+  stopAfterMs?: number;
   run(q: Record<string, string>): Promise<Reply>;
 };
 
