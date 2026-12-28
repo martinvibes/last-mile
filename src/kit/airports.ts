@@ -41,3 +41,10 @@ export function findAirport(text: string): Airport | null {
   const best = (local.length ? local : says && near ? rows.filter((r) => r[6] <= 5 && kmBetween(near, { lat: r[4], lon: r[5] }) < 60) : near ? [] : hits).sort((a, b) => a[6] - b[6])[0];
   return best ? asAirport(best) : null;
 }
+
+const seconds = (ms: number) => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
+/** When an airport report was made. Many are sent a few minutes before the round time stamped on them, which must not look like a report from the future. */
+export function reportTime(m: { obsTime: number; receiptTime?: string }): { observed_at: string; stamped?: string } {
+  const stamp = m.obsTime * 1000, sent = Math.min(Date.parse(m.receiptTime ?? '') || Date.now(), Date.now());
+  return stamp > sent ? { observed_at: seconds(sent), stamped: seconds(stamp) } : { observed_at: seconds(stamp) };
+}

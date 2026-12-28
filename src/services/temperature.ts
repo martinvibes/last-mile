@@ -1,5 +1,5 @@
 import { cached, getJson, getText, stamped } from '../kit/fetch.ts';
-import { findAirport } from '../kit/airports.ts';
+import { findAirport, reportTime } from '../kit/airports.ts';
 import { findPlace, kmBetween, type Place } from '../kit/places.ts';
 import { SourcesDown, type Service, type Source } from '../kit/types.ts';
 import { nowIso } from '../kit/num.ts';
@@ -42,7 +42,7 @@ async function airportReports(query: string): Promise<Report[]> {
     const list: any[] = text ? JSON.parse(text) : [];
     return list
       .filter((m) => typeof m.temp === 'number' && Date.now() / 1000 - m.obsTime < 2 * 3600)
-      .map((m) => ({ station: m.icaoId, name: m.name ?? m.icaoId, temperature_c: m.temp, observed_at: new Date(m.obsTime * 1000).toISOString().replace('.000', ''), lat: m.lat, lon: m.lon, raw: m.rawOb }));
+      .map((m) => ({ station: m.icaoId, name: m.name ?? m.icaoId, temperature_c: m.temp, observed_at: reportTime(m).observed_at, lat: m.lat, lon: m.lon, raw: m.rawOb }));
   });
 }
 

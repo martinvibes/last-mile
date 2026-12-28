@@ -78,3 +78,10 @@ test('an airport without a report of its own gets the weather service value for 
   assert.equal(r.fields.temperature_c, 20);
   assert.match(r.answer, /John F|Kennedy|JFK|New York/i);
 });
+
+test('a report sent before the time stamped on it is never dated in the future', async (t) => {
+  stubFetch(t, { 'aviationweather.gov': [{ ...metar('KJFK', 40.64, -73.76, 7, -4), receiptTime: new Date(Date.now() - 20_000).toISOString() }] });
+  const r = await temperature.run({ location: 'KJFK' });
+  assert.equal(r.fields.temperature_c, 7);
+  assert.ok(Date.parse(r.as_of!) <= Date.now(), r.as_of);
+});

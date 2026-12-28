@@ -1,4 +1,4 @@
-import { findAirport, type Airport } from '../kit/airports.ts';
+import { findAirport, type Airport, reportTime } from '../kit/airports.ts';
 import { cached, getJson, getText, stamped } from '../kit/fetch.ts';
 import { nowIso } from '../kit/num.ts';
 import { findPlace, kmBetween, type Place } from '../kit/places.ts';
@@ -75,7 +75,7 @@ async function airportWeather(a: Airport, from: number, to: number) {
   const quiet = <T>(p: Promise<T>) => p.catch((e: Error) => { console.warn(`source failed: aviationweather.gov: ${e.message}`); return null; });
   const [metar, taf, world, usa] = await Promise.all([quiet(list(`metar?ids=${a.code}&format=json`, 3)), quiet(list(`taf?ids=${a.code}&format=json`, 10)), quiet(list('isigmet?format=json', 5)), quiet(list('airsigmet?format=json', 5))]);
   const m = metar?.value[0], t = taf?.value[0];
-  const now = m && Date.now() / 1000 - m.obsTime < 3 * 3600 ? { observed_at: iso(m.obsTime * 1000), wind_kt: m.wspd ?? undefined, wind_from_deg: typeof m.wdir === 'number' ? m.wdir : undefined, gust_kt: m.wgst ?? undefined, visibility_km: visibility(m.visib), temperature_c: m.temp ?? undefined, weather: m.wxString ?? undefined, text: m.rawOb } : undefined;
+  const now = m && Date.now() / 1000 - m.obsTime < 3 * 3600 ? { ...reportTime(m), wind_kt: m.wspd ?? undefined, wind_from_deg: typeof m.wdir === 'number' ? m.wdir : undefined, gust_kt: m.wgst ?? undefined, visibility_km: visibility(m.visib), temperature_c: m.temp ?? undefined, weather: m.wxString ?? undefined, text: m.rawOb } : undefined;
   let ahead;
   if (t) {
     const parts = (t.fcsts as any[]).filter((f) => f.timeFrom * 1000 < to && f.timeTo * 1000 > from);
@@ -96,7 +96,7 @@ async function airportWeather(a: Airport, from: number, to: number) {
     ...(warnings ? [{ name: 'SIGMET warnings (aviationweather.gov)', url: `${AVIATION}/isigmet?format=json`, read_at: world!.read_at }] : []),
   ];
   const say: string[] = [];
-  if (now) say.push(`At ${a.code} at ${now.observed_at} the wind was ${now.wind_kt ?? 'not reported'}${now.wind_kt === undefined ? '' : ' kt'}${now.gust_kt ? `, gusting to ${now.gust_kt} kt` : ' with no gusts reported'}${now.visibility_km === undefined ? '' : `, visibility ${now.visibility_km === 10 ? '10 km or more' : `${now.visibility_km} km`}`}.`);
+  if (now) say.push(`At ${a.code} at ${now.observed_at}${now.stamped ? ` (report stamped ${now.stamped}, sent early)` : ''} the wind was ${now.wind_kt ?? 'not reported'}${now.wind_kt === undefined ? '' : ' kt'}${now.gust_kt ? `, gusting to ${now.gust_kt} kt` : ' with no gusts reported'}${now.visibility_km === undefined ? '' : `, visibility ${now.visibility_km === 10 ? '10 km or more' : `${now.visibility_km} km`}`}.`);
   if (ahead) say.push(`The airport forecast to ${ahead.valid_to < iso(to) ? ahead.valid_to : iso(to)} has ${ahead.max_gust_kt ? `gusts up to ${ahead.max_gust_kt} kt` : `wind up to ${ahead.max_wind_kt ?? '?'} kt and no gusts`}${ahead.lowest_visibility_km === undefined ? '' : `, visibility ${ahead.lowest_visibility_km === 10 ? 'of 10 km or more' : `down to ${ahead.lowest_visibility_km} km`}`}, and ${ahead.thunderstorms.length ? `a possible ${ahead.thunderstorms[0].type} from ${ahead.thunderstorms[0].from} to ${ahead.thunderstorms[0].to}` : 'no thunderstorms'}.`);
   if (warnings) say.push(warnings.length ? `${warnings.length} SIGMET ${warnings.length > 1 ? 'warnings cover' : 'warning covers'} the airport: ${[...new Set(warnings.map((w) => w.hazard))].join(', ')}, valid to ${warnings[0].valid_to}.` : 'No SIGMET warning covers the airport.');
   const limits = [...(!now ? ['No airport report from the last 3 hours could be read.'] : []), ...(!ahead ? ['No airport forecast (TAF) could be read.'] : ahead.valid_to < iso(to) ? [`The airport forecast ends at ${ahead.valid_to}.`] : []), ...(!warnings ? ['SIGMET warnings could not be read, so none being listed does not mean there are none.'] : [])];

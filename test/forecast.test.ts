@@ -140,3 +140,12 @@ test('an unknown place gets no numbers, and a dead source is not an answer', asy
   assert.ok(!('temp_max_c' in r.fields));
   await assert.rejects(forecast.run({ location: 'Berlin' }), SourcesDown);
 });
+
+test('an airport report sent a few minutes before the time stamped on it is given as current', async (t) => {
+  const stamp = Math.ceil(Date.now() / 1000) + 240, sent = new Date(Date.now() - 20_000).toISOString();
+  stubFetch(t, { 'api.met.no': met(), 'api.weather.gov': 500, '/metar': [{ icaoId: 'OPKC', receiptTime: sent, obsTime: stamp, temp: 23, wdir: 90, wspd: 14, visib: 4.35, rawOb: 'METAR OPKC' }], '/taf': '', sigmet: '' });
+  const r = await forecast.run({ location: 'OPKC' }), now = (r.fields.airport as any).now;
+  assert.equal(now.observed_at, sent.replace(/\.\d+Z$/, 'Z'));
+  assert.equal(now.stamped, iso(new Date(stamp * 1000)));
+  assert.match(r.answer, new RegExp(`At OPKC at ${now.observed_at} \\(report stamped ${now.stamped}, sent early\\) the wind was 14 kt`));
+});
