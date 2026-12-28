@@ -1,16 +1,16 @@
 {
  "service": "currency",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-28T00:11:40.720Z",
+ "tested_at": "2026-12-28T00:27:30.237Z",
  "compared_with": "fawazahmed0 currency-api (daily rates)",
  "rule": "within 0.5%",
- "right": 19,
+ "right": 20,
  "of": 20,
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 791,
- "slowest_ms": 1936,
+ "median_ms": 260,
+ "slowest_ms": 954,
  "answers": [
   {
    "question": {
@@ -19,11 +19,11 @@
     "amount": "100"
    },
    "status": 200,
-   "got": 93.47,
+   "got": 93.4466,
    "expected": 93.236428,
    "pass": true,
-   "ms": 1896,
-   "answer": "100 USD is 93.47 EUR at the current market rate, 1 USD = 0.934715 EUR."
+   "ms": 954,
+   "answer": "100 USD is 93.4466 EUR at the current market rate, 1 USD = 0.934466 EUR."
   },
   {
    "question": {
@@ -32,11 +32,11 @@
     "amount": "100"
    },
    "status": 200,
-   "got": 78.21,
+   "got": 78.2136,
    "expected": 78.137763,
    "pass": true,
-   "ms": 1894,
-   "answer": "100 USD is 78.21 GBP at the current market rate, 1 USD = 0.782142 GBP."
+   "ms": 821,
+   "answer": "100 USD is 78.2136 GBP at the current market rate, 1 USD = 0.782136 GBP."
   },
   {
    "question": {
@@ -48,7 +48,7 @@
    "got": 16192.03,
    "expected": 16191.669311999998,
    "pass": true,
-   "ms": 1908,
+   "ms": 878,
    "answer": "100 USD is 16,192.03 JPY at the rate published for 2026-12-28, 1 USD = 161.92 JPY."
   },
   {
@@ -58,11 +58,11 @@
     "amount": "250"
    },
    "status": 200,
-   "got": 267.46,
+   "got": 267.533,
    "expected": 268.1355403276496,
    "pass": true,
-   "ms": 1886,
-   "answer": "250 EUR is 267.46 USD at the current market rate, 1 EUR = 1.06984 USD."
+   "ms": 820,
+   "answer": "250 EUR is 267.533 USD at the current market rate, 1 EUR = 1.07013 USD."
   },
   {
    "question": {
@@ -71,11 +71,11 @@
     "amount": "1"
    },
    "status": 200,
-   "got": 1.2,
+   "got": 1.19476,
    "expected": 1.1932313444908833,
-   "pass": false,
-   "ms": 1881,
-   "answer": "1 GBP is 1.2 EUR at the current market rate, 1 GBP = 1.19507 EUR."
+   "pass": true,
+   "ms": 870,
+   "answer": "1 GBP is 1.19476 EUR at the current market rate, 1 GBP = 1.19476 EUR."
   },
   {
    "question": {
@@ -87,7 +87,7 @@
    "got": 69784.92,
    "expected": 69801.84215750001,
    "pass": true,
-   "ms": 814,
+   "ms": 238,
    "answer": "50 USD is 69,784.92 NGN at the rate published for 2026-12-28, 1 USD = 1,395.7 NGN."
   },
   {
@@ -97,11 +97,11 @@
     "amount": "100000"
    },
    "status": 200,
-   "got": 71.65,
+   "got": 71.6487,
    "expected": 71.63134733203835,
    "pass": true,
-   "ms": 573,
-   "answer": "100,000 NGN is 71.65 USD at the rate published for 2026-12-28, 1 NGN = 0.000716487 USD."
+   "ms": 243,
+   "answer": "100,000 NGN is 71.6487 USD at the rate published for 2026-12-28, 1 NGN = 0.000716487 USD."
   },
   {
    "question": {
@@ -113,7 +113,7 @@
    "got": 7021.32,
    "expected": 7014.76568086,
    "pass": true,
-   "ms": 810,
+   "ms": 235,
    "answer": "75.5 USD is 7,021.32 INR at the rate published for 2026-12-28, 1 USD = 92.9976 INR."
   },
   {
@@ -126,7 +126,7 @@
    "got": 1159.23,
    "expected": 1160.5439789939683,
    "pass": true,
-   "ms": 806,
+   "ms": 248,
    "answer": "1,000 CHF is 1,159.23 USD at the current market rate, 1 CHF = 1.15923 USD."
   },
   {
@@ -139,7 +139,7 @@
    "got": 2108.21,
    "expected": 2111.2725161553885,
    "pass": true,
-   "ms": 791,
+   "ms": 274,
    "answer": "20 AUD is 2,108.21 JPY at the rate published for 2026-12-28, 1 AUD = 105.41 JPY."
   },
   {
@@ -149,11 +149,11 @@
     "amount": "0.5"
    },
    "status": 200,
-   "got": 0.717658,
+   "got": 0.71762,
    "expected": 0.71728149,
    "pass": true,
-   "ms": 1936,
-   "answer": "0.5 USD is 0.717658 CAD at the current market rate, 1 USD = 1.43532 CAD."
+   "ms": 327,
+   "answer": "0.5 USD is 0.71762 CAD at the current market rate, 1 USD = 1.43524 CAD."
   },
   {
    "question": {
@@ -165,7 +165,7 @@
    "got": 2766.38,
    "expected": 2760.0054234,
    "pass": true,
-   "ms": 485,
+   "ms": 249,
    "answer": "10 USD is 2,766.38 PKR at the rate published for 2026-12-28, 1 USD = 276.638 PKR."
   },
   {
@@ -175,11 +175,11 @@
     "amount": "888"
    },
    "status": 200,
-   "got": 132.82,
+   "got": 132.821,
    "expected": 132.88595301917695,
    "pass": true,
-   "ms": 531,
-   "answer": "888 CNY is 132.82 USD at the rate published for 2026-12-28, 1 CNY = 0.149573 USD."
+   "ms": 254,
+   "answer": "888 CNY is 132.821 USD at the rate published for 2026-12-28, 1 CNY = 0.149573 USD."
   },
   {
    "question": {
@@ -188,11 +188,11 @@
     "amount": "3"
    },
    "status": 200,
-   "got": 16.95,
+   "got": 16.9459,
    "expected": 16.950202349999998,
    "pass": true,
-   "ms": 530,
-   "answer": "3 USD is 16.95 BRL at the rate published for 2026-12-28, 1 USD = 5.64862 BRL."
+   "ms": 260,
+   "answer": "3 USD is 16.9459 BRL at the rate published for 2026-12-28, 1 USD = 5.64862 BRL."
   },
   {
    "question": {
@@ -201,11 +201,11 @@
     "amount": "5000"
    },
    "status": 200,
-   "got": 220.36,
+   "got": 220.355,
    "expected": 220.50137795916243,
    "pass": true,
-   "ms": 530,
-   "answer": "5,000 ZAR is 220.36 GBP at the rate published for 2026-12-28, 1 ZAR = 0.044071 GBP."
+   "ms": 273,
+   "answer": "5,000 ZAR is 220.355 GBP at the rate published for 2026-12-28, 1 ZAR = 0.044071 GBP."
   },
   {
    "question": {
@@ -217,7 +217,7 @@
    "got": 1560.24,
    "expected": 1560.9502770000001,
    "pass": true,
-   "ms": 602,
+   "ms": 250,
    "answer": "12 USD is 1,560.24 KES at the rate published for 2026-12-28, 1 USD = 130.02 KES."
   },
   {
@@ -230,7 +230,7 @@
    "got": 128.04,
    "expected": 128.07290383297965,
    "pass": true,
-   "ms": 557,
+   "ms": 225,
    "answer": "40 SGD is 128.04 MYR at the rate published for 2026-12-28, 1 SGD = 3.20099 MYR."
   },
   {
@@ -240,11 +240,11 @@
     "amount": "1000000"
    },
    "status": 200,
-   "got": 934714.84,
+   "got": 934465.91,
    "expected": 932364.28,
    "pass": true,
-   "ms": 557,
-   "answer": "1,000,000 USD is 934,714.84 EUR at the current market rate, 1 USD = 0.934715 EUR."
+   "ms": 248,
+   "answer": "1,000,000 USD is 934,465.91 EUR at the current market rate, 1 USD = 0.934466 EUR."
   },
   {
    "question": {
@@ -253,11 +253,11 @@
     "amount": "99"
    },
    "status": 200,
-   "got": 93.89,
+   "got": 93.888,
    "expected": 93.93938349375013,
    "pass": true,
-   "ms": 556,
-   "answer": "99 SEK is 93.89 NOK at the rate published for 2026-12-28, 1 SEK = 0.948364 NOK."
+   "ms": 338,
+   "answer": "99 SEK is 93.888 NOK at the rate published for 2026-12-28, 1 SEK = 0.948364 NOK."
   },
   {
    "question": {
@@ -269,7 +269,7 @@
    "got": 367.25,
    "expected": 367.25,
    "pass": true,
-   "ms": 552,
+   "ms": 241,
    "answer": "100 USD is 367.25 AED at the rate published for 2026-12-28, 1 USD = 3.6725 AED."
   }
  ],

@@ -1,6 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { check } from '../src/kit/solidity.ts';
+import { createApp } from '../src/app.ts';
 import { audit } from '../src/services/audit.ts';
 import { BadInput } from '../src/kit/types.ts';
 import { forgetAll } from '../src/kit/fetch.ts';
@@ -242,4 +243,10 @@ test('a contract that lists its own parts is believed over its display slot', as
   stubFetch(t, { [X]: src('PartX', 'contract PartX { }'), [Y]: src('PartY', 'contract PartY { }'), [Z]: src('Shown', 'contract Shown { }'), 'sourcify.dev': src('D', 'contract D { }'), http: rpcStub({ eth_getCode: () => '0x6001', eth_call: (p) => (p[0].data === '0x52ef6b2c' ? listed : padded('0x0')), eth_getStorageAt: (p) => (p[1].startsWith('0x3608') ? padded(Z) : padded('0x0')), eth_blockNumber: () => '0x10', eth_getBlockByNumber: () => ({ timestamp: '0x6b30d000' }) }) });
   const r = await audit.run({ contract: A, chain: 'ethereum' });
   assert.deepEqual(r.fields.implementations, [X, Y]);
+});
+
+test('line numbers match the code as it was sent, blank lines at the top included', async () => {
+  const source = `\n\n\n${wrap('function f() public { selfdestruct(payable(msg.sender)); }')}`;
+  const res = await createApp([audit])(new Request('http://x/v1/contract-audit', { method: 'POST', body: JSON.stringify({ source }) }));
+  assert.equal(((await res.json()) as any).findings.find((f: any) => f.id === 'open-selfdestruct').line, 8);
 });

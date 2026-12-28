@@ -36,7 +36,8 @@ async function readInputs(req: Request, s: Service): Promise<Record<string, stri
     for (const name of [p.name, ...(p.aliases ?? [])]) {
       const v = lower.get(name.toLowerCase());
       if (v === undefined || v === null || String(v).trim() === '') continue;
-      const text = (typeof v === 'object' ? JSON.stringify(v) : String(v)).trim();
+      const whole = typeof v === 'object' ? JSON.stringify(v) : String(v);
+      const text = p.max ? whole.trimEnd() : whole.trim(); // long text is code, and blank lines at the top count
       const max = p.max ?? MAX_INPUT;
       if (text.length > max) throw new BadInput(`'${p.name}' is too long. The limit is ${max} characters.`);
       q[p.name] = text;

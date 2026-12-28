@@ -67,11 +67,10 @@ const checks: Record<string, Check> = {
     },
   },
   wallet: {
-    field: 'balance', against: 'other public nodes at the same block (Tenderly, BNB Chain, PublicNode), and blockchain.info', rule: 'exactly the same, to the last digit (Solana and Bitcoin: within 0.1%)',
+    field: 'balance', against: 'other public nodes at the same block (Tenderly, BNB Chain, PublicNode), Jupiter for Solana, and blockchain.info', rule: 'exactly the same, to the last digit (Solana and Bitcoin: within 0.1%)',
     judge: async (d, c) => {
       if (d.chain === 'Bitcoin') return near(d.balance, (await json(`https://blockchain.info/q/addressbalance/${c.q.address}`)) / 1e8, 0.001);
-      if (d.chain === 'Solana' && !d.token_contract) return near(d.balance, (await node('Solana', 'getBalance', [d.address])).value / 1e9, 0.001);
-      if (d.chain === 'Solana') return near(d.balance, (await Promise.all(c.ref!.split(' ').map((a) => node('Solana', 'getTokenAccountBalance', [a])))).reduce((s: number, a: any) => s + a.value.uiAmount, 0), 0.001);
+      if (d.chain === 'Solana') { const all = await json(`https://lite-api.jup.ag/ultra/v1/balances/${d.address}`); return near(d.balance, (all[d.token_contract ?? 'SOL'] ?? { uiAmount: 0 }).uiAmount, 0.001); }
       if (!d.token_contract) return exactly(BigInt(await node(d.chain, 'eth_getBalance', [d.address, atBlock(d.block)])), 18n, d.balance_exact);
       return exactly(await callToken(d, `0x70a08231${d.address.slice(2).toLowerCase().padStart(64, '0')}`), await callToken(d, '0x313ce567'), d.balance_exact);
     },
@@ -155,14 +154,14 @@ const FAULTS: Record<string, RegExp> = { reentrancy: /^reentrancy$/, access_cont
 
 /** Nodes the services never use, asked with calls written out by hand. */
 const OTHER_NODES: Record<string, string> = { Ethereum: 'mainnet', Base: 'base', 'OP Mainnet': 'optimism', Polygon: 'polygon', 'Ethereum Sepolia': 'sepolia', 'Avalanche C-Chain': 'avalanche' };
-async function node(chain: string, method: string, params: unknown[], tries = 2): Promise<any> {
+async function node(chain: string, method: string, params: unknown[], tries = 4): Promise<any> {
   const url = OTHER_NODES[chain] ? `https://${OTHER_NODES[chain]}.gateway.tenderly.co` : chain === 'BNB Smart Chain' ? 'https://bsc-dataseed1.binance.org' : chain === 'Solana' ? 'https://solana-mainnet.gateway.tatum.io' : chain === 'Solana devnet' ? 'https://api.devnet.solana.com' : '';
   if (!url) throw new Error(`no comparison node for ${chain}`);
   try {
     const r: any = await (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(8000) })).json();
     if (r.error) throw new Error(r.error.message);
     return r.result;
-  } catch (e) { if (tries > 1) return node(chain, method, params, tries - 1); throw new Error(`comparison node for ${chain}: ${(e as Error).message}`); }
+  } catch (e) { if (tries > 1) { await new Promise((ok) => setTimeout(ok, 2500)); return node(chain, method, params, tries - 1); } throw new Error(`comparison node for ${chain}: ${(e as Error).message}`); }
 }
 const atBlock = (n: number) => `0x${n.toString(16)}`;
 const callToken = async (d: any, data: string): Promise<bigint> => BigInt(await node(d.chain, 'eth_call', [{ to: d.token_contract ?? d.contract, data }, atBlock(d.block)]));

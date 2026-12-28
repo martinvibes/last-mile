@@ -1,0 +1,271 @@
+{
+ "service": "contract-audit",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-28T00:27:25.082Z",
+ "compared_with": "SmartBugs Curated (faults labelled by researchers, contracts kept aside while the rules were written) and GoPlus token security",
+ "rule": "code: a finding of the labelled kind within 3 lines of the label; tokens: same answer to \"can new tokens be made\"",
+ "right": 8,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": false,
+ "median_ms": 678,
+ "slowest_ms": 1780,
+ "answers": [
+  {
+   "question": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.5.0;\n\ncontract Reentrancy_insecure {\n\n\n    mapping (address => uint) private userBalances;\n\n    function withdrawBalance() public {\n        uint amountToWithdraw = userBalances[msg.sender];\n\n        (bool success, ) = msg.sender.call.value(amountToWithdraw)(\"\");\n        require(success);\n        userBalances[msg.sender] = 0;\n    }\n}"
+   },
+   "status": 200,
+   "got": "reentrancy line 11, old-compiler line 1",
+   "expected": "reentrancy at line 17 (dataset/reentrancy/reentrancy_insecure.sol)",
+   "pass": false,
+   "ms": 1451,
+   "answer": "Automated check of the Solidity code sent. The rules found 1 high and 1 low-severity problems. HIGH: Reentrancy (SWC-107) in withdrawBalance(), line 11. It calls another address before it updates its own records, so the receiver can call back in and repeat the withdrawal. Fix: Update the records before the external call, or add a nonReentrant guard. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.2;\n\ncontract SimpleDAO {\n  mapping (address => uint) public credit;\n\n  function donate(address to) payable {\n    credit[to] += msg.value;\n  }\n\n  function withdraw(uint amount) {\n    if (credit[msg.sender]>= amount) {\n\n      bool res = msg.sender.call.value(amount)();\n      credit[msg.sender]-=amount;\n    }\n  }\n\n  function queryCredit(address to) returns (uint){\n    return credit[to];\n  }\n}"
+   },
+   "status": 200,
+   "got": "reentrancy line 13, no-visibility line 6, unchecked-call line 13, old-compiler line 1",
+   "expected": "reentrancy at line 19 (dataset/reentrancy/simple_dao.sol)",
+   "pass": false,
+   "ms": 1645,
+   "answer": "Automated check of the Solidity code sent. The rules found 1 high, 2 medium and 1 low-severity problems. HIGH: Reentrancy (SWC-107) in withdraw(), line 13. It calls another address before it updates its own records, so the receiver can call back in and repeat the withdrawal. Fix: Update the records before the external call, or add a nonReentrant guard. MEDIUM: No visibility stated, so it is public (SWC-100) in donate(), line 6. In this compiler version anyone can call it. Fix: State public, external, internal or private. MEDIUM: Result of a low-level call is ignored (SWC-104) in withdraw(), line 13. If this call fails, the function carries on as if it had worked. Fix: Check the returned value and revert when it is false. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "source": "\n\n\n\n\n\n\npragma solidity ^0.4.0;\n\ncontract SimpleSuicide {\n\n  function sudicideAnyone() {\n    selfdestruct(msg.sender);\n  }\n\n}"
+   },
+   "status": 200,
+   "got": "open-selfdestruct line 6, old-compiler line 1",
+   "expected": "access_control at line 12, 13 (dataset/access_control/simple_suicide.sol)",
+   "pass": false,
+   "ms": 799,
+   "answer": "Automated check of the Solidity code sent. The rules found 1 high and 1 low-severity problems. HIGH: Anyone can destroy the contract (SWC-106) in sudicideAnyone(), line 6. It has no check on who is calling. Fix: Restrict it to the owner, or remove it. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.24;\n\ncontract Proxy {\n\n  address owner;\n\n  constructor() public {\n    owner = msg.sender;\n  }\n\n  function forward(address callee, bytes _data) public {\n\n    require(callee.delegatecall(_data));\n  }\n\n}"
+   },
+   "status": 200,
+   "got": "open-delegatecall line 13, old-compiler line 1",
+   "expected": "access_control at line 19 (dataset/access_control/proxy.sol)",
+   "pass": false,
+   "ms": 1780,
+   "answer": "Automated check of the Solidity code sent. The rules found 1 high and 1 low-severity problems. HIGH: Runs code from an address the caller picks (SWC-112) in forward(), line 13. Code run this way can change every record in the contract and take its money. Fix: Only allow a fixed, trusted address and known functions. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.0;\ncontract SendBack {\n    mapping (address => uint) userBalances;\n    function withdrawBalance() {\n\t\tuint amountToWithdraw = userBalances[msg.sender];\n\t\tuserBalances[msg.sender] = 0;\n\n\t\tmsg.sender.send(amountToWithdraw);\n\t}\n}"
+   },
+   "status": 200,
+   "got": "unchecked-call line 8, old-compiler line 1",
+   "expected": "unchecked_low_level_calls at line 14 (dataset/unchecked_low_level_calls/mishandled.sol)",
+   "pass": false,
+   "ms": 1685,
+   "answer": "Automated check of the Solidity code sent. The rules found 1 medium and 1 low-severity problems. MEDIUM: Result of a low-level call is ignored (SWC-104) in withdrawBalance(), line 8. If this send fails, the function carries on as if it had worked. Fix: Check the returned value and revert when it is false. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.16;\n\ncontract RealOldFuckMaker {\n    address fuck = 0xc63e7b1DEcE63A77eD7E4Aeef5efb3b05C81438D;\n\n\n\n    function makeOldFucks(uint32 number) {\n        uint32 i;\n        for (i = 0; i < number; i++) {\n\n            fuck.call(bytes4(sha3(\"giveBlockReward()\")));\n        }\n    }\n}"
+   },
+   "status": 200,
+   "got": "no-visibility line 8, loop-payment line 10, unchecked-call line 12, old-compiler line 1",
+   "expected": "unchecked_low_level_calls at line 18 (dataset/unchecked_low_level_calls/0xf2570186500a46986f3139f65afedc2afe4f445d.sol)",
+   "pass": false,
+   "ms": 1162,
+   "answer": "Automated check of the Solidity code sent. The rules found 3 medium and 1 low-severity problems. MEDIUM: No visibility stated, so it is public (SWC-100) in makeOldFucks(), line 8. In this compiler version anyone can call it. Fix: State public, external, internal or private. MEDIUM: Payments inside a loop (SWC-113) in makeOldFucks(), line 10. One receiver that refuses payment, or a long list, blocks everyone. Fix: Let each person withdraw their own share. MEDIUM: Result of a low-level call is ignored (SWC-104) in makeOldFucks(), line 12. If this call fails, the function carries on as if it had worked. Fix: Check the returned value and revert when it is false. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "source": "\n\n\n\n\n\n\n\n\npragma solidity ^0.4.19;\n\ncontract IntegerOverflowAdd {\n    uint public count = 1;\n\n    function run(uint256 input) public {\n\n        count += input;\n    }\n}"
+   },
+   "status": 200,
+   "got": "overflow line 8, old-compiler line 1",
+   "expected": "arithmetic at line 17 (dataset/arithmetic/integer_overflow_add.sol)",
+   "pass": false,
+   "ms": 284,
+   "answer": "Automated check of the Solidity code sent. The rules found 1 medium and 1 low-severity problems. MEDIUM: Arithmetic can overflow (SWC-101) in run(), line 8. Solidity 0.4 does not check for this, so a number can wrap around to a wrong value. Fix: Use Solidity 0.8 or later, or SafeMath. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "source": "\n\n\n\n\n\n\n\n\npragma solidity ^0.4.19;\n\ncontract IntegerOverflowMul {\n    uint public count = 2;\n\n    function run(uint256 input) public {\n\n        count *= input;\n    }\n}"
+   },
+   "status": 200,
+   "got": "overflow line 8, old-compiler line 1",
+   "expected": "arithmetic at line 17 (dataset/arithmetic/integer_overflow_mul.sol)",
+   "pass": false,
+   "ms": 260,
+   "answer": "Automated check of the Solidity code sent. The rules found 1 medium and 1 low-severity problems. MEDIUM: Arithmetic can overflow (SWC-101) in run(), line 8. Solidity 0.4 does not check for this, so a number can wrap around to a wrong value. Fix: Use Solidity 0.8 or later, or SafeMath. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.25;\n\n\ncontract RandomNumberGenerator {\n\n  uint256 private salt =  block.timestamp;\n\n  function random(uint max) view private returns (uint256 result) {\n\n    uint256 x = salt * 100 / max;\n\n    uint256 y = salt * block.number / (salt % 5);\n\n    uint256 seed = block.number / 3 + (salt % 300) + y;\n\n    uint256 h = uint256(blockhash(seed));\n\n    return uint256((h / x)) % max + 1;\n  }\n}"
+   },
+   "status": 200,
+   "got": "weak-random line 12, old-compiler line 1",
+   "expected": "bad_randomness at line 12, 18, 20, 22 (dataset/bad_randomness/random_number_generator.sol)",
+   "pass": true,
+   "ms": 339,
+   "answer": "Automated check of the Solidity code sent. The rules found 1 high and 1 low-severity problems. HIGH: Predictable random number (SWC-120) in random(), line 12. Block values are public, and a block producer can influence them, so the outcome can be known in advance. Fix: Use a verifiable random function such as Chainlink VRF, or commit and reveal. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.21;\n\ncontract GuessTheRandomNumberChallenge {\n    uint8 answer;\n\n    function GuessTheRandomNumberChallenge() public payable {\n        require(msg.value == 1 ether);\n\n        answer = uint8(keccak256(block.blockhash(block.number - 1), now));\n    }\n\n    function isComplete() public view returns (bool) {\n        return address(this).balance == 0;\n    }\n\n    function guess(uint8 n) public payable {\n        require(msg.value == 1 ether);\n\n        if (n == answer) {\n            msg.sender.transfer(2 ether);\n        }\n    }\n}"
+   },
+   "status": 200,
+   "got": "weak-random line 9, exact-balance line 13, old-compiler line 1",
+   "expected": "bad_randomness at line 15 (dataset/bad_randomness/guess_the_random_number.sol)",
+   "pass": false,
+   "ms": 274,
+   "answer": "Automated check of the Solidity code sent. The rules found 1 high, 1 medium and 1 low-severity problems. HIGH: Predictable random number (SWC-120) in GuessTheRandomNumberChallenge(), line 9. Block values are public, and a block producer can influence them, so the outcome can be known in advance. Fix: Use a verifiable random function such as Chainlink VRF, or commit and reveal. MEDIUM: Exact balance comparison (SWC-132) in isComplete(), line 13. Anyone can force Ether into a contract, which breaks an exact comparison. Fix: Use >= or track deposits in a variable. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.15;\n\n\ncontract DosAuction {\n  address currentFrontrunner;\n  uint currentBid;\n\n\n  function bid() payable {\n    require(msg.value > currentBid);\n\n\n\n    if (currentFrontrunner != 0) {\n\n\n      require(currentFrontrunner.send(currentBid));\n    }\n\n    currentFrontrunner = msg.sender;\n    currentBid         = msg.value;\n  }\n}"
+   },
+   "status": 200,
+   "got": "blocked-refund line 17, old-compiler line 1",
+   "expected": "denial_of_service at line 23 (dataset/denial_of_service/auction.sol)",
+   "pass": false,
+   "ms": 277,
+   "answer": "Automated check of the Solidity code sent. The rules found 1 medium and 1 low-severity problems. MEDIUM: One user can block the next (SWC-113) in bid(), line 17. It must pay the previous user first. If that address refuses payment, nobody else can take part. Fix: Record the refund and let the user withdraw it. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.25;\n\ncontract DosNumber {\n\n    uint numElements = 0;\n    uint[] array;\n\n    function insertNnumbers(uint value,uint numbers) public {\n\n\n\n        for(uint i=0;i<numbers;i++) {\n            if(numElements == array.length) {\n                array.length += 1;\n            }\n            array[numElements++] = value;\n        }\n    }\n\n    function clear() public {\n        require(numElements>1500);\n        numElements = 0;\n    }\n\n\n    function clearDOS() public {\n\n\n        require(numElements>1500);\n        array = new uint[](0);\n        numElements = 0;\n    }\n\n    function getLengthArray() public view returns(uint) {\n        return numElements;\n    }\n\n    function getRealLengthArray() public view returns(uint) {\n        return array.length;\n    }\n}"
+   },
+   "status": 200,
+   "got": "old-compiler line 1",
+   "expected": "denial_of_service at line 18, 19, 20, 21, 22 (dataset/denial_of_service/dos_number.sol)",
+   "pass": false,
+   "ms": 270,
+   "answer": "Automated check of the Solidity code sent. The rules found no known fault of high or medium severity, which does not mean the code is safe. One low-severity note: written for solidity 0.4 (SWC-102) in the file, line 1. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "contract": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+    "chain": "Ethereum"
+   },
+   "status": 200,
+   "got": "can mint: true",
+   "expected": "can mint: true",
+   "pass": true,
+   "ms": 678,
+   "answer": "Automated check of Tether (USDT) at 0xdAC17F958D2ee523a2206206994597C13D831ec7 on Ethereum. The people in control can create new tokens (issue), freeze or block accounts (addBlackList), pause the contract or trading (pause), replace the code (deprecate), take or destroy other people's tokens (destroyBlackFunds) and change the fees (setParams). Held by: owner 0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828 (contract). The rules found no known fault of high or medium severity, which does not mean the code is safe. 2 low-severity notes: written for solidity 0.4 (SWC-102) in the file, line 1; changing an allowance can be front-run (SWC-114) in approve(), line 195. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "contract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "chain": "Ethereum"
+   },
+   "status": 200,
+   "got": "can mint: true",
+   "expected": "can mint: false",
+   "pass": false,
+   "ms": 901,
+   "answer": "Automated check of USDC at 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 on Ethereum. It is a proxy: the code runs from 0x43506849d7c04f9138d1a2050bbf3a0c054402dd and can be replaced by whoever controls the proxy. The people in control can create new tokens (mint, configureMinter), freeze or block accounts (blacklist, updateBlacklister), pause the contract or trading (pause) and replace the code (upgradeTo, upgradeToAndCall). Held by: proxy admin 0x807a96288a1a408dbc13de2b1d087d10356395d2 (ordinary wallet); blacklister 0x0a06be16275b95a7d2567fbdae118b36c7da78f9 (ordinary wallet); masterMinter 0xe982615d461dd5cd06575bbea87624fda4e3de17 (contract); owner 0xfcb19e6a322b27c06842a71e8c725399f049ae3a (ordinary wallet); pauser 0x4914f61d25e5c567143774b76edbf4d5109a8566 (ordinary wallet); rescuer 0x0000000000000000000000000000000000000000 (nobody). The rules found no known fault of high or medium severity, which does not mean the code is safe. One low-severity note: written for solidity 0.6 (SWC-102) in the file, SafeMath.sol line 3. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "contract": "0x6982508145454Ce325dDbE47a25d4ec3d2311933",
+    "chain": "Ethereum"
+   },
+   "status": 200,
+   "got": "can mint: false",
+   "expected": "can mint: false",
+   "pass": true,
+   "ms": 888,
+   "answer": "Automated check of Pepe (PEPE) at 0x6982508145454Ce325dDbE47a25d4ec3d2311933 on Ethereum. The code has functions to freeze or block accounts (blacklist), but the owner role was given up, so no owner is left to use them. Held by: owner 0x0000000000000000000000000000000000000000 (nobody (given up)). The rules found no known fault. That is not proof that the code is safe. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "contract": "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE",
+    "chain": "Ethereum"
+   },
+   "status": 200,
+   "got": "can mint: false",
+   "expected": "can mint: false",
+   "pass": true,
+   "ms": 473,
+   "answer": "Automated check of Shiba Inu (SHIB) at 0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE on Ethereum. No function was found that lets an owner mint, freeze, pause or upgrade. The rules found no known fault of high or medium severity, which does not mean the code is safe. One low-severity note: written for solidity 0.5 (SWC-102) in the file, line 3. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "contract": "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+    "chain": "Ethereum"
+   },
+   "status": 200,
+   "got": "can mint: false",
+   "expected": "can mint: false",
+   "pass": true,
+   "ms": 461,
+   "answer": "Automated check of Chainlink (LINK) at 0x514910771AF9Ca656af840dff83E8264EcF986CA on Ethereum. No function was found that lets an owner mint, freeze, pause or upgrade. The rules found no known fault of high or medium severity, which does not mean the code is safe. 2 low-severity notes: written for solidity 0.4 (SWC-102) in the file, line 1; changing an allowance can be front-run (SWC-114) in approve(), line 136. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "contract": "0x55d398326f99059fF775485246999027B3197955",
+    "chain": "BNB Smart Chain"
+   },
+   "status": 200,
+   "got": "can mint: true",
+   "expected": "can mint: true",
+   "pass": true,
+   "ms": 941,
+   "answer": "Automated check of Tether (USDT) at 0x55d398326f99059fF775485246999027B3197955 on BNB Smart Chain. The people in control can create new tokens (mint). Held by: owner 0xf68a4b64162906eff0ff6ae34e2bb1cd42fef62d (ordinary wallet). The rules found no known fault of high or medium severity, which does not mean the code is safe. One low-severity note: written for solidity 0.5 (SWC-102) in the file, line 1. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "contract": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "chain": "Solana"
+   },
+   "status": 200,
+   "got": "can mint: true",
+   "expected": "can mint: true",
+   "pass": true,
+   "ms": 300,
+   "answer": "Automated check of USDC (USDC) at EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v on Solana, a token of the SPL Token program with 6 decimals. Its mint authority BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG can create new tokens at any time. Its freeze authority 7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar can freeze any holder's account. Solana tokens run on a shared, public program, so there is no separate token code to check. This is an automated check with fixed rules, not a full audit by a person."
+  },
+  {
+   "question": {
+    "contract": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "chain": "Solana"
+   },
+   "status": 200,
+   "got": "can mint: false",
+   "expected": "can mint: false",
+   "pass": true,
+   "ms": 291,
+   "answer": "Automated check of Bonk (BONK) at DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 on Solana, a token of the SPL Token program with 5 decimals. Its mint authority was given up, so nobody can create new tokens. It has no freeze authority, so nobody can freeze accounts. Solana tokens run on a shared, public program, so there is no separate token code to check. This is an automated check with fixed rules, not a full audit by a person."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "contract": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+    "chain": "Ethereum"
+   },
+   "status": 200,
+   "said": "There is no contract at 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 on Ethereum, so nothing was checked. It may be an ordinary wallet, or a contract on another chain.",
+   "pass": true
+  },
+  {
+   "question": {
+    "source": "use anchor_lang::prelude::*;\n#[program]\npub mod vault { pub fn take(ctx: Context<Take>) -> Result<()> { Ok(()) } }"
+   },
+   "status": 200,
+   "said": "This is Rust code. The fixed rules here cover Solidity only, so it was not checked and nothing is claimed about it.",
+   "pass": true
+  },
+  {
+   "question": {
+    "contract": "0x123"
+   },
+   "status": 400,
+   "said": "Give a full contract address and its chain, or the Solidity source.",
+   "pass": true
+  }
+ ]
+}

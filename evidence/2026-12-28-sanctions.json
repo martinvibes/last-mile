@@ -1,0 +1,264 @@
+{
+ "service": "sanctions",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-28T00:27:27.050Z",
+ "compared_with": "answers fixed by hand, and OFAC's own live search page for each US match",
+ "rule": "same verdict, and OFAC's page for our reference number shows the name asked for",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 274,
+ "slowest_ms": 2957,
+ "answers": [
+  {
+   "question": {
+    "name": "Vladimir Putin"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"vladimir\" on OFAC's page 35096",
+   "pass": true,
+   "ms": 2756,
+   "answer": "Possible match: \"Vladimir Putin\" closely matches Vladimir PUTIN (score 1) on the US, UK, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Igor Sechin"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"sechin\" on OFAC's page 16692",
+   "pass": true,
+   "ms": 2858,
+   "answer": "Possible match: \"Igor Sechin\" closely matches Igor SECHIN (score 1) on the US, UK, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Joseph Kony"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"joseph\" on OFAC's page 11018",
+   "pass": true,
+   "ms": 2223,
+   "answer": "Possible match: \"Joseph Kony\" closely matches Joseph KONY (score 1) on the US, UK, EU, UN sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Sberbank"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"sberbank\" on OFAC's page 18715",
+   "pass": true,
+   "ms": 2957,
+   "answer": "Possible match: \"Sberbank\" closely matches Sberbank (score 1) on the US, US non-SDN, UK, EU sanctions lists. UK sanctions list: Asset freeze, Trust Services Sanctions, Director Disqualification Sanction, Prohibition on Correspondent banking relationships and processing payments, Prohibition on Correspondent banking relationships and processing payments. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Rosneft"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"rosneft\" on OFAC's page 17022",
+   "pass": true,
+   "ms": 2770,
+   "answer": "Possible match: \"Rosneft\" closely matches ROSNEFT (score 1) on the US, US non-SDN, UK sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Ramzan Kadyrov"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"akhmadovitch\" on OFAC's page 23343",
+   "pass": true,
+   "ms": 297,
+   "answer": "Possible match: \"Ramzan Kadyrov\" closely matches Ramzan Akhmadovitch KADYROV (score 0.907) on the US, UK, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Kim Jong Un"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"jong\" on OFAC's page 20157",
+   "pass": true,
+   "ms": 266,
+   "answer": "Possible match: \"Kim Jong Un\" closely matches Jong Un KIM (score 1) on the US sanctions list. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Bank Melli Iran"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"melli\" on OFAC's page 25578",
+   "pass": true,
+   "ms": 258,
+   "answer": "Possible match: \"Bank Melli Iran\" closely matches BANK MELLI IRAN (score 1) on the US, UK, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Lazarus Group"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"lazarus\" on OFAC's page 27307",
+   "pass": true,
+   "ms": 263,
+   "answer": "Possible match: \"Lazarus Group\" closely matches LAZARUS GROUP (score 1) on the US sanctions list. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Garantex"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"garantex\" on OFAC's page 36025",
+   "pass": true,
+   "ms": 274,
+   "answer": "Possible match: \"Garantex\" closely matches GARANTEX (score 1) on the US, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Mahan Air"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"mahan\" on OFAC's page 12927",
+   "pass": true,
+   "ms": 244,
+   "answer": "Possible match: \"Mahan Air\" closely matches MAHAN AIR (score 1) on the US, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same organisation; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Vladmir Putin"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, with \"vladimir\" on OFAC's page 35096",
+   "pass": true,
+   "ms": 273,
+   "answer": "Possible match: \"Vladmir Putin\" closely matches Vladimir PUTIN (score 0.942) on the US, UK, EU sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with it, and its assets under US control are blocked. A close name is not proof that it is the same person; compare birth dates, addresses and identifiers."
+  },
+  {
+   "question": {
+    "name": "Siemens AG"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 285,
+   "answer": "No match: \"Siemens AG\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
+  },
+  {
+   "question": {
+    "name": "Apple Inc"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 264,
+   "answer": "No match: \"Apple Inc\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
+  },
+  {
+   "question": {
+    "name": "Marie Curie"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 254,
+   "answer": "No match: \"Marie Curie\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
+  },
+  {
+   "question": {
+    "name": "Toyota Motor Corporation"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 263,
+   "answer": "No match: \"Toyota Motor Corporation\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
+  },
+  {
+   "question": {
+    "name": "Dangote Cement"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 1357,
+   "answer": "No match: \"Dangote Cement\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
+  },
+  {
+   "question": {
+    "name": "Greta Thunberg"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 256,
+   "answer": "No match: \"Greta Thunberg\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
+  },
+  {
+   "question": {
+    "name": "Unilever PLC"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 271,
+   "answer": "No match: \"Unilever PLC\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
+  },
+  {
+   "question": {
+    "name": "Bank of America"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 279,
+   "answer": "No match: \"Bank of America\" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "name": "???"
+   },
+   "status": 400,
+   "said": "Send the name in Latin letters, such as Igor Sechin.",
+   "pass": true
+  },
+  {
+   "question": {
+    "name": "Example Ltd",
+    "owners": "Jane Doe 80%, John Roe 40%"
+   },
+   "status": 400,
+   "said": "The owners' shares add up to more than 100%.",
+   "pass": true
+  },
+  {
+   "question": {
+    "name": "Example Ltd",
+    "owners": "nobody"
+   },
+   "status": 400,
+   "said": "Give each owner with a percentage, such as \"Jane Doe 30%, John Roe 25%\".",
+   "pass": true
+  }
+ ]
+}
