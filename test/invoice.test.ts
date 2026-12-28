@@ -195,3 +195,85 @@ test('several invoices against one ledger total, and lists inside an object', as
   assert.match(r.answer, /one total/);
   await differs({ invoices: [{ id: 'INV-1', amount: 100 }, { id: 'INV-2', amount: 50 }] }, { entries: [{ id: 'INV-1', amount: 100 }, { id: 'INV-2', amount: 55 }] }, 5);
 });
+
+test('a dash between the parts of a line is not a minus sign', async () => {
+  await agrees('INV-1001 - Acme Corp - $1,250.00', 'INV-1001: $1,250.00');
+  await agrees('Invoice INV-1001, total $1,250.00', '2026-03-01 - INV-1001 - $1,250.00');
+  await agrees('INV-1001\nWidgets - $1,000.00\nShipping - $250.00\nTotal - $1,250.00', 'INV-1001 $1,250.00');
+  await agrees('INV-60-$500.00', 'INV-60 $500.00');
+  // A minus sign that touches the amount still counts.
+  await agrees('Credit note CN-5 total -$200.00', 'CN-5 -$200.00');
+  await agrees('INV-5 total $950.00', 'INV-5 1,000.00; INV-5 discount -50.00');
+  await agrees([{ ref: 'INV-5', amount: '1,000.00' }, { ref: 'INV-5', amount: '- 50.00' }], 'INV-5 950.00');
+});
+
+test('shipping, discounts and other charges stand beside the subtotal', async () => {
+  for (const [inv, total] of [
+    ['INV-70: Subtotal $1,000.00, Shipping $50.00, Tax $80.00, Total $1,130.00', 1130],
+    ['INV-70: Subtotal $1,000.00, Freight $50.00, Tax $80.00', 1130],
+    ['INV-70: Subtotal $1,000.00, discount 10% -$100.00, tax $72.00, total $972.00', 972],
+    ['INV-70: Subtotal $1,000.00, discount $100.00, tax $72.00', 972],
+    ['INV-70: Desks $1,000.00, less discount $100.00, subtotal $900.00, tax $72.00, total $972.00', 972],
+    [{ id: 'INV-70', items: [{ name: 'Desk', qty: 1, unit_price: 1000 }], subtotal: 1000, shipping: 50, tax: 80, total: 1130 }, 1130],
+    [{ id: 'INV-70', items: [{ name: 'Desk', qty: 1, unit_price: 1000 }, { name: 'Shipping', amount: 50 }], subtotal: 1050, tax: 80, total: 1130 }, 1130],
+    [{ id: 'INV-70', items: [{ name: 'Desk', qty: 1, unit_price: 1000 }], subtotal: 1000, discount: 100, tax: 72 }, 972],
+    ['10 widgets at $5 each, shipping $12. Total $62', 62],
+  ] as const) {
+    const r = await agrees(inv, `INV-70 ${total}.00`, JSON.stringify(inv));
+    assert.equal(r.fields.invoice_errors, undefined, JSON.stringify(inv));
+  }
+  const bad = await run('INV-70: Subtotal $1,000.00, Shipping $50.00, Tax $80.00, Total $1,080.00', 'INV-70 $1,080.00');
+  assert.match(bad.answer, /1,130\.00, not the stated total of 1,080\.00/);
+});
+
+test('thousands written with a point are read by the currency', async () => {
+  await agrees('Rechnung RE-17 Gesamt 12.500 EUR', 'RE-17 12.500,00 EUR');
+  await agrees('Factura F-9 importe total 1.250 €', 'F-9 1250,00 €');
+  await agrees('INV-3 total KWD 12.500', 'INV-3 KWD 12.50');
+  // A price per litre has three decimals when the rest of the text writes cents with a point.
+  await agrees('INV-4: 100 litres @ €1.459 = €145.90', 'INV-4 €145.90');
+});
+
+test('balances, limits and corrected amounts are not postings', async () => {
+  await agrees('INV-501 total $300.00', '2024-01-01 INV-500 $100.00 balance $100.00\n2024-01-02 INV-501 $300.00 balance $400.00');
+  await agrees('INV-1001 for $1,250.00, credit limit $10,000.00', 'INV-1001 $1,250.00');
+  await agrees('INV-1001 $1,250.00', 'INV-1001 $1,250.00 (was $1,205.00 before correction)');
+  await agrees('INV-1001 $1,250.00', 'INV-1001 was posted at $1,250.00');
+  await agrees('Invoice total $500.00', 'Date,Description,Debit,Credit,Balance\n2026-01-01,Opening,,,1000.00\n2026-01-02,Acme invoice,500.00,,1500.00');
+});
+
+test('a question that names both sides is split between them', async () => {
+  const whole = 'Reconcile invoice INV-1001 for $1,250.00 against ledger entry of $1,205.00';
+  await differs(whole, whole, 45);
+  await differs(whole, '$1,205.00', 45);
+});
+
+test('one payment for several invoices is not counted as nothing', async () => {
+  const r = await run('INV-1001 $1,250.00', 'Batch payment INV-1001, INV-1002 $1,550.00');
+  assert.equal(r.fields.reconciled, undefined);
+  assert.equal(r.fields.status, 'insufficient information');
+  assert.match(r.answer, /\$1,550\.00 .*INV-1001 and INV-1002 together/);
+  await agrees('INV-1001 and INV-1002, total $1,550.00', 'Batch payment INV-1001, INV-1002 $1,550.00');
+});
+
+test("an invoice's own number is never read as money", async () => {
+  await agrees('Invoice 2024-117 total $980.00', '2024-117 $980.00');
+  await agrees('Invoice 2024-117 total 980', '2024-117 980');
+  await differs('Invoice 2024/117 total $980.00', 'Invoice 2024/117 $890.00', 90);
+});
+
+test('a tolerance may be a percentage of the invoice', async () => {
+  const r = await run('INV-1 $50,000.00', 'INV-1 $49,800.00', { tolerance: '1%' });
+  assert.equal(r.fields.reconciled, true, r.answer);
+  assert.match(r.answer, /within the tolerance of 500\.00/);
+  assert.equal((await run('INV-1 $500.00', 'INV-1 $490.00', { tolerance: '1 percent' })).fields.reconciled, false);
+});
+
+test('amounts in words of currency and plain ledger entries are read', async () => {
+  await agrees('The invoice from Acme dated 12 March 2024 is for 4,250 dollars', 'The ledger shows a payment to Acme of 4,250 dollars on 15 March 2024');
+  await agrees('Invoice 778 for 300 euros', 'Ledger shows 300 euros for invoice 778');
+  await differs('Invoice total: 1000', 'Ledger entry: 950', 50);
+  await agrees('INV-31 total 1000', 'Entry 1: 600\nEntry 2: 400');
+  await agrees({ invoice_id: 'INV-9', amount_usd: 1250 }, { entry_id: 'L-1', invoice_id: 'INV-9', amount_usd: 1250 });
+  await agrees('INV-9: 5 chairs, $250.00 each', 'INV-9 $1,250.00');
+});

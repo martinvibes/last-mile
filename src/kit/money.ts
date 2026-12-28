@@ -22,19 +22,26 @@ export const currencyName = (c: string): string => SHARED[c]?.name ?? c;
 export const show = (m: Money, currency?: string): string => (!currency ? plain(m) : currency === '$' || currency === '¥' ? `${m < 0n ? '-' : ''}${currency}${plain(abs(m))}` : `${plain(m)} ${currency}`);
 
 const CUR = `(?:${Object.keys(SYMBOLS).sort((a, b) => b.length - a.length).map((s) => (/^[a-zR]+\.?$/i.test(s) ? `(?<![A-Za-z])${s.replace('.', '\\.')}(?![A-Za-z])` : s.replace(/[$.]/g, '\\$&'))).join('|')}|(?<![A-Za-z])(?:${CODES.join('|')})(?![A-Za-z]))`;
+/** Currencies written out, as in "4,250 dollars". */
+const WORDS: Record<string, string> = { dollar: '$', 'us dollar': 'USD', euro: 'EUR', pound: 'GBP', naira: 'NGN', rupee: 'INR', yen: 'JPY', yuan: 'CNY' };
+const WORD = '(?:(?:[Uu][Ss] )?[Dd]ollars?|[Ee]uros?|[Pp]ounds?(?! of)|[Nn]aira|[Rr]upees?|[Yy]en|[Yy]uan)(?![A-Za-z])';
+/** Where 12.500 means twelve thousand five hundred. */
+const POINT_THOUSANDS = new Set('EUR DKK NOK SEK kr BRL TRY IDR VND ARS CLP COP RON PLN HUF CZK RUB UAH'.split(' '));
 const NUM = "\\d{1,3}(?:[ \\u00a0\\u202f]\\d{3})+,\\d{1,2}(?!\\d)|\\d{1,3}(?:['’]\\d{3})+(?:\\.\\d+)?|\\d[\\d.,]*\\d|\\d";
-const AMOUNT = new RegExp(`(\\(\\s*)?([-−]\\s*)?(${CUR})?\\s*([-−]\\s*)?(${NUM})(?:\\s?([kKmM])(?![A-Za-z]))?\\s*(${CUR})?(\\s*\\))?`, 'g');
+// A minus sign touches its amount. With a space after it, or a word before it, a dash only separates.
+const MINUS = '(?<![\\w)])[-−](?=\\S)';
+const AMOUNT = new RegExp(`(\\(\\s*)?(${MINUS})?(${CUR})?\\s*(${MINUS})?(${NUM})(?:\\s?([kKmM])(?![A-Za-z]))?(?:\\s*(${CUR})(?!\\s?\\d)|\\s+(${WORD}))?(\\s*\\))?`, 'g');
 
-/** True when the text writes cents after a comma, as most of Europe does. */
-export const commaDecimals = (text: string): boolean => /\d,\d{2}(?![\d,])/.test(text) && !/\d\.\d{2}(?![\d.])/.test(text);
+/** True when the text writes cents after a comma, as most of Europe does, and undefined when it does not show. */
+export const commaDecimals = (text: string): boolean | undefined => (/\d\.\d{2}(?![\d.])/.test(text) ? false : /\d,\d{2}(?![\d,])/.test(text) || undefined);
 
 /** Reads 1,234.56, 1.234,56, 1 234,56 and 1,23,456. */
-export function readNumber(raw: string, european = false): Money | null {
+export function readNumber(raw: string, european?: boolean, currency?: string): Money | null {
   let s = raw.replace(/[\s\u00a0\u202f'’]/g, '');
   const [comma, dot] = [s.lastIndexOf(','), s.lastIndexOf('.')];
   if (comma >= 0 && dot >= 0) s = comma > dot ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
   else if (comma >= 0) s = /,\d{3}$/.test(s) ? s.replace(/,/g, '') : s.indexOf(',') === comma ? s.replace(',', '.') : s.replace(/,/g, '');
-  else if (dot >= 0 && (s.indexOf('.') !== dot || (european && /\.\d{3}$/.test(s)))) s = s.replace(/\./g, '');
+  else if (dot >= 0 && (s.indexOf('.') !== dot || ((european ?? POINT_THOUSANDS.has(currency ?? '')) && /^[1-9]\d{0,2}\.\d{3}$/.test(s)))) s = s.replace(/\./g, '');
   const m = /^([-−])?(\d+)(?:\.(\d*))?$/.exec(s);
   if (!m || m[2].length > 18) return null;
   const v = BigInt(m[2]) * ONE + BigInt((m[3] ?? '').slice(0, 6).padEnd(6, '0'));
@@ -46,22 +53,23 @@ export type Found = { value: Money; currency?: string; /** Written like money: w
 export function amounts(text: string, european = commaDecimals(text)): Found[] {
   const out: Found[] = [];
   for (const m of text.matchAll(AMOUNT)) {
-    const [all, open, minus, before, minus2, num, scale, after, close] = m;
-    const digits = readNumber(num.replace(/[.,]$/, ''), european);
+    const [all, open, minus, before, minus2, num, scale, after, word, close] = m;
+    const written = before ?? after, currency = written ? SYMBOLS[written] ?? written : word && WORDS[word.toLowerCase().replace(/s$/, '')];
+    const digits = readNumber(num.replace(/[.,]$/, ''), european, currency);
     if (digits === null) continue;
     const sign = minus || minus2 || (open && close) ? -1n : 1n;
-    const currency = before ?? after;
     const lead = all.length - all.trimStart().length;
-    out.push({ value: digits * sign * (scale ? (/k/i.test(scale) ? 1000n : 1_000_000n) : 1n), ...(currency ? { currency: SYMBOLS[currency] ?? currency } : {}), sure: Boolean(currency) || /[.,]\d{2}$/.test(num), at: m.index + lead, end: m.index + all.trimEnd().length });
+    out.push({ value: digits * sign * (scale ? (/k/i.test(scale) ? 1000n : 1_000_000n) : 1n), ...(currency ? { currency } : {}), sure: Boolean(currency) || /[.,]\d{2}$/.test(num), at: m.index + lead, end: m.index + all.trimEnd().length });
   }
   return out;
 }
 
 /** An amount from a JSON value: a number, "$1,200.00", or { amount, currency }. */
-export function readAmount(v: unknown, european = false): { value: Money; currency?: string } | null {
+export function readAmount(v: unknown, european?: boolean): { value: Money; currency?: string } | null {
   if (v && typeof v === 'object') { const o = v as Record<string, unknown>; const r = readAmount(o.amount ?? o.value ?? o.total, european); return r && { ...r, currency: r.currency ?? (typeof o.currency === 'string' ? o.currency.toUpperCase() : undefined) }; }
   if (typeof v === 'number') return Number.isFinite(v) && Math.abs(v) < 1e15 ? { value: BigInt(Math.round(v * 1e6)) } : null;
   if (typeof v !== 'string' || !v.trim()) return null;
-  const all = amounts(v, european);
+  // Accounting tables write a negative as "- 50.00".
+  const all = amounts(v.replace(/^\s*([-−])\s+/, '$1'), european ?? commaDecimals(v));
   return all.length === 1 ? { value: all[0].value, currency: all[0].currency } : null;
 }

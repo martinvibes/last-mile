@@ -33,9 +33,10 @@ const count = (m: Money) => plain(m).replace(/\.00$/, '');
 /** Compares the invoice line by line with the order and with what was received. */
 function threeWay(inv: Doc, order?: Doc, receipt?: Doc): Mismatch[] {
   const out: Mismatch[] = [];
-  for (const l of inv.lines.filter((x) => x.name)) {
+  const charges = (d?: Doc): Line[] => d?.extras.filter((x) => x.amount > 0n) ?? [], extra = charges(inv);
+  for (const l of [...inv.lines.filter((x) => x.name), ...extra]) {
     const problems: string[] = [];
-    const [o, r] = [order?.lines.find((x) => sameLine(l, x)), receipt?.lines.find((x) => sameLine(l, x))];
+    const [o, r] = [[...(order?.lines ?? []), ...charges(order)].find((x) => sameLine(l, x)), receipt?.lines.find((x) => sameLine(l, x))];
     if (order?.lines.length) {
       if (!o) problems.push('it is not on the purchase order');
       else {
@@ -45,7 +46,7 @@ function threeWay(inv: Doc, order?: Doc, receipt?: Doc): Mismatch[] {
         if (!problems.length && (l.price === undefined || o.price === undefined) && a !== undefined && b !== undefined && a > b) problems.push(`invoiced for ${plain(a)} but ordered for ${plain(b)}`);
       }
     }
-    if (receipt?.lines.length && (o || !order?.lines.length)) {
+    if (receipt?.lines.length && !extra.includes(l) && (o || !order?.lines.length)) {
       if (!r) problems.push('nothing was received');
       else if (l.qty !== undefined && r.qty !== undefined && l.qty > r.qty) problems.push(`${count(l.qty)} invoiced but ${count(r.qty)} received`);
     }
@@ -69,14 +70,15 @@ export const invoice: Service = {
     { name: 'ledger', type: 'string', required: true, description: 'The ledger entries with their amounts, as text, JSON or a table with a header row.', aliases: ['ledger_text', 'ledger_data', 'ledger_entries', 'entries', 'account'] },
     { name: 'purchase_order', type: 'string', required: false, description: 'The purchase order lines, for a three-way match.', aliases: ['po', 'order'] },
     { name: 'receipt', type: 'string', required: false, description: 'The goods received, for a three-way match.', aliases: ['goods_receipt', 'grn', 'delivery'] },
-    { name: 'tolerance', type: 'string', required: false, description: 'The largest difference to accept, in the same currency. Zero when left out.' },
+    { name: 'tolerance', type: 'string', required: false, description: 'The largest difference to accept, as an amount in the same currency or a percentage of the invoice, such as 1%. Zero when left out.' },
   ],
   example: { invoice: 'INV-1001, total $1,250.00', ledger: 'INV-1001 posted $1,205.00; INV-1002 posted $300.00' },
   mapping: { input: { invoice: { from: 'invoice' }, ledger: { from: 'ledger' } }, output: Object.fromEntries(['reconciled', 'discrepancy', 'explanation'].map((f) => [f, { path: f }])) },
   async run(q) {
     if (!/[\p{L}\p{N}]/u.test(q.invoice) || !/[\p{L}\p{N}]/u.test(q.ledger)) throw new BadInput('Send the invoice and the ledger entries with their amounts.');
-    const tolerance = q.tolerance ? readAmount(q.tolerance)?.value : 0n;
-    if (tolerance === undefined || tolerance < 0n) throw new BadInput(`"${q.tolerance}" is not an amount for the tolerance.`);
+    const share = /^\s*(\d+(?:[.,]\d+)?)\s*(?:%|per\s?cent|pct)/i.exec(q.tolerance ?? '')?.[1];
+    const allowed = q.tolerance ? readAmount(share ?? q.tolerance)?.value : 0n;
+    if (allowed === undefined || allowed < 0n) throw new BadInput(`"${q.tolerance}" is not an amount or a percentage for the tolerance.`);
     const inv = readDoc(q.invoice);
     const mine = [...new Set([...(inv.ref ? [refKey(inv.ref)] : []), ...inv.refs])];
     const led = readDoc(q.ledger, 'ledger', mine);
@@ -88,23 +90,27 @@ export const invoice: Service = {
     const name = several ? `the ${many.size} invoices` : inv.ref ? (/invoice/i.test(inv.ref) ? inv.ref : `invoice ${inv.ref}`) : 'the invoice', fits = (yes: boolean) => (several ? (yes ? 'reconcile' : 'do not reconcile') : yes ? 'reconciles' : 'does not reconcile'), Name = name[0].toUpperCase() + name.slice(1);
 
     // Entries that carry another invoice's number belong to that invoice.
-    const about = led.entries.filter((e) => e.refs.some((r) => mine.includes(r)));
+    const mentions = led.entries.filter((e) => e.refs.some((r) => mine.includes(r)));
+    // One amount for several invoices does not say how much of it is for this one.
+    const joint = mentions.filter((e) => e.shared && e.refs.some((r) => !mine.includes(r))), about = mentions.filter((e) => !joint.includes(e));
     const other = led.entries.filter((e) => !about.includes(e) && e.refs.some((r) => !orderLike.test(r)));
     const listed = inv.ref ? [...about, ...(about.length ? [] : led.entries.filter((e) => !other.includes(e)))] : led.entries;
-    const missing = amount && inv.ref && !listed.length && other.length > 0;
+    const missing = amount && inv.ref && !listed.length && !joint.length && other.length > 0;
     const cur = inv.currency, ledgerCur = listed.find((e) => e.currency)?.currency ?? led.currency;
     const figure = amount && (missing ? { value: 0n, notes: [], none: true } as Posted : posted(listed, amount.value, ledgerCur ?? cur));
 
     if (!amount || !figure) {
       const lacks = !amount && !led.entries.length ? 'the invoice or the ledger' : !amount ? 'the invoice' : 'the ledger';
-      const explanation = `No amount was given for ${lacks}, so there are no two figures to compare.`;
+      const one = amount && joint[0];
+      const explanation = one ? `The ledger shows one amount of ${show(one.value, one.currency)} for ${join(one.shared!)} together, so the part that belongs to ${inv.ref} is not stated.` : `No amount was given for ${lacks}, so there are no two figures to compare.`;
       return {
         fields: { status: 'insufficient information', explanation, ...(inv.ref ? { invoice_ref: inv.ref } : {}), ...(amount ? { invoice_amount: asNumber(amount.value) } : {}) },
-        answer: `${Name} cannot be reconciled from this request. ${explanation} Send the invoice total or its lines, and the ledger entries with their amounts, as text, JSON or a table.`,
+        answer: `${Name} cannot be reconciled from this request. ${explanation} ${one ? 'Send the split of that amount, or the invoice posting itself.' : 'Send the invoice total or its lines, and the ledger entries with their amounts, as text, JSON or a table.'}`,
         as_of, sources: [], limits: [LIMIT],
       };
     }
 
+    const tolerance = share ? times(abs(amount.value), allowed) / 100n : allowed;
     const order = q.purchase_order ? readDoc(q.purchase_order) : undefined, receipt = q.receipt ? readDoc(q.receipt) : undefined;
     const mismatched = order || receipt ? threeWay(inv, order, receipt) : [];
     const own = ownArithmetic(inv);
@@ -112,6 +118,7 @@ export const invoice: Service = {
     const extra = [
       several && !held.size ? 'The ledger gives one total, so the invoices were not checked one by one.' : '',
       wrong.length ? `Not matching: ${wrong.map((w) => `${w.invoice} (${plain(many.get(refKey(w.invoice))!.value)} against ${w.ledger_amount === undefined ? 'nothing in the ledger' : plain(held.get(refKey(w.invoice))!.value)})`).join(', ')}.` : '',
+      joint.length ? `Not counted: ${joint.map((e) => `${show(e.value, e.currency)} recorded for ${join(e.shared!)} together`).join(', ')}.` : '',
       own.length ? `The invoice's own arithmetic is off: ${own.join('; ')}.` : '',
       figure.paid !== undefined ? `Payments of ${show(figure.paid, ledgerCur ?? cur)} are recorded, which leaves ${show(figure.value - figure.paid, ledgerCur ?? cur)} outstanding.` : '',
       mismatched.length ? `Lines that do not match: ${mismatched.map((m) => `${m.line} (${m.problem})`).join(', ')}.` : order || receipt ? `Every line matches ${join([order ? 'the purchase order' : '', receipt ? 'the goods receipt' : ''].filter(Boolean))}.` : '',
@@ -127,7 +134,7 @@ export const invoice: Service = {
     const gap = figure.value - amount.value, size = abs(gap), close = size <= tolerance;
     const reconciled = close && !mismatched.length && !wrong.length;
     const twin = missing ? other.find((e) => e.value === amount.value) : undefined;
-    const line = inv.lines.find((l) => lineAmount(l) !== undefined && lineAmount(l) === size && inv.lines.length > 1);
+    const lines = [...inv.lines, ...inv.extras], line = lines.length > 1 ? lines.find((l) => lineAmount(l) === size) : undefined;
     const why = !size || close ? [] : [
       missing ? `${inv.ref} is not in the ledger entries sent.${twin ? ` The same amount is posted under ${twin.text.match(/[A-Z]+[-_/]?\d[\w/-]*/i)?.[0] ?? twin.refs[0]}, which may be a wrong reference.` : ''}` : '',
       ...(figure.notes),

@@ -32,9 +32,13 @@ const REGISTERS: Register[] = [
   },
 ];
 
-const poKey = (s: string) => refKey(s).replace(/^PO(?=\w*\d)/, '').replace(/^0+(?=\d)/, '');
+/** PO-1001, "PO: PO-1001" and "Purchase Order No. 1001" are one number. */
+const poKey = (s: string) => refKey(s).replace(/^(?:(?:PURCHASEORDER|ORDER|PO)(?:NUMBER|NUM|NO|NR)?)+(?=\w*\d)/, '').replace(/^0+(?=\d)/, '');
+/** "The Acme Company" is Acme. */
+const vendorName = (s: string) => s.trim().replace(/^the\s+(?=\S)/i, '');
 /** The same firm, or a shorter form of its registered name: "Acme" for "Acme Corp", "Dutch Valley" for "Dutch Valley Supply Co". */
 function sameVendor(asked: string, held: string): boolean {
+  [asked, held] = [asked, held].map(vendorName);
   if (sameCompany(asked, held)) return true;
   const [a, b] = [parts(asked).core, parts(held).core];
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
@@ -51,10 +55,17 @@ function readNumber(s: string): string {
 
 const STATUS: [string, RegExp][] = [
   ['pending', /\b(?:pending|awaiting|not (?:yet )?approved|unapproved|submitted|in review)\b/i], ['rejected', /\b(?:rejected|declined|denied)\b/i], ['cancelled', /\b(?:cancell?ed|void(?:ed)?|withdrawn)\b/i], ['draft', /\bdraft\b/i],
-  ['closed', /\b(?:closed|completed?|fulfilled|received)\b/i], ['approved', /\b(?:approved|authori[sz]ed)\b/i], ['open', /\b(?:open|issued|sent|placed|active|released)\b/i],
+  ['closed', /(?<!\bnot (?:yet )?)\b(?:closed|completed?|fulfilled|received)\b/i], ['approved', /\b(?:approved|authori[sz]ed)\b/i], ['open', /\b(?:open|issued|sent|placed|active|released)\b/i],
 ];
 const DEAD = new Set(['cancelled', 'rejected']);
-type Sent = { text: string; fields: Map<string, string>; vendor?: string; status?: string; numbers: string[]; count: number };
+
+/** Where a vendor's name ends inside a sentence. */
+const NAME = "((?!(?:PO|Order|Invoice|ID|No|Number|Code|Name)\\b)[A-Z0-9][^,;|\\n]*?)(?=\\s+(?:for|on|dated|in|at|total|amount|worth|by|and|status|ship|bill|deliver\\w*|approved|is|was|has|under)\\b|\\s*(?:[,;|\\n($€£₹¥₦]|[-–—]\\s|\\b[A-Z]{3}\\s?\\d)|\\s+\\d|\\.(?:\\s|$)|\\s*$)";
+const VENDOR_IN_TEXT = [new RegExp(`\\b(?:[Vv]endor|VENDOR|[Ss]upplier|SUPPLIER|[Ss]eller|[Pp]ayee|[Cc]ontractor)(?:\\s+[Nn]ame)?\\s*(?:[:=]|is\\b)?\\s*${NAME}`), new RegExp(`\\b(?:issued|placed|sent|raised|awarded)\\s+(?:by\\s+[^,;\\n]+?\\s+)?(?:to|with)\\s+${NAME}`)];
+/** Parties named for another reason than selling. */
+const OTHER_PARTY = /\b(?:(?:ship|bill|deliver|sold|invoice)(?:ped|ed|ing)?[\s-]*to|buyer|customer|client|purchaser)\b[^,;\n]*/gi;
+const NOT_THERE = /\bno (?:such |matching )?(?:purchase orders?|orders?|po|records?)\b(?!\.)(?!\s*(?:no\b|number\b|[#:]))|(?:\bnot|n't|\bnever|\bcannot be)\s+(?:been\s+)?(?:found|exist|on (?:file|record)|listed|in (?:our|the|any) (?:system|records?|books?|files?))\b|\bnon-?existent\b/i;
+type Sent = { text: string; fields: Map<string, string>; /** The record itself says there is no such order. */ denied?: boolean; vendor?: string; status?: string; numbers: string[]; count: number };
 
 /** Finds the order asked about inside the record sent, which may be a list, a table or a sentence. */
 function readRecord(raw: string, want: string): Sent | null {
@@ -62,7 +73,7 @@ function readRecord(raw: string, want: string): Sent | null {
     const f = new Map(Object.entries(o).filter(([, v]) => v !== null && v !== '').map(([k, v]) => [k.toLowerCase().replace(/[^a-z]/g, ''), typeof v === 'object' ? ((v as any).name ?? JSON.stringify(v)) : String(v)]));
     const get = (keys: string) => keys.split(' ').map((k) => f.get(k)).find(Boolean);
     const said = get('status state approvalstatus') ?? (get('approved isapproved') === 'true' || get('approvedby approvaldate') ? 'approved' : get('approved isapproved') === 'false' ? 'not approved' : '');
-    return { text: JSON.stringify(o), fields: f, vendor: get('vendor vendorname supplier suppliername seller payee company contractor'), status: STATUS.find(([, re]) => re.test(said))?.[0] ?? (said.toLowerCase() || undefined), numbers: [get('ponumber pono po purchaseordernumber purchaseorder ordernumber orderno order number no id ref reference')].filter((x): x is string => Boolean(x)), count };
+    return { text: JSON.stringify(o), fields: f, denied: NOT_THERE.test(said), vendor: get('vendor vendorname supplier suppliername seller payee company contractor'), status: STATUS.find(([, re]) => re.test(said))?.[0] ?? (said.toLowerCase() || undefined), numbers: [get('ponumber pono po purchaseordernumber purchaseorder ordernumber orderno order number no id ref reference')].filter((x): x is string => Boolean(x)), count };
   };
   let v: unknown = null;
   try { v = /^\s*[[{]/.test(raw) ? JSON.parse(raw) : readTable(raw); } catch { /* read as text below */ }
@@ -72,7 +83,7 @@ function readRecord(raw: string, want: string): Sent | null {
     const all = rows.map((r) => make(r, rows.length));
     return all.find((r) => r.numbers.some((n) => poKey(n) === want)) ?? (all.length === 1 ? all[0] : null);
   }
-  const say = (text: string, count: number): Sent => ({ text, fields: new Map(), status: STATUS.find(([, re]) => re.test(text))?.[0], numbers: (text.match(/\b(?:P\.?O\.?[\s#:-]*)?[A-Za-z]{0,6}[-_/]?\d[\w/-]*/gi) ?? []).filter((n) => /^P/i.test(n) || poKey(n) === want).map((n) => n.replace(/^P\.?O\.?[\s#:-]*/i, 'PO-')), count });
+  const say = (text: string, count: number): Sent => ({ text, fields: new Map(), denied: NOT_THERE.test(text), vendor: VENDOR_IN_TEXT.map((re) => re.exec(text)?.[1].trim()).find(Boolean), status: STATUS.find(([, re]) => re.test(text))?.[0], numbers: (text.match(/\b(?:P\.?O\.?[\s#:-]*)?[A-Za-z]{0,6}[-_/]?\d[\w/-]*/gi) ?? []).filter((n) => /^P\.?O/i.test(n) || poKey(n) === want).map((n) => n.replace(/^(?:P\.?O\.?[\s#:-]*)+/i, 'PO-')), count });
   const clauses = raw.split(/\n|;/).filter((c) => /\d/.test(c)).map((c) => say(c, 0)), named = clauses.filter((c) => c.numbers.length);
   if (named.length > 1) { const hit = named.find((c) => c.numbers.some((n) => poKey(n) === want)); return hit ? { ...hit, count: named.length } : null; }
   return say(raw, 1);
@@ -145,16 +156,17 @@ export const purchaseOrder: Service = {
       if (!r) return { fields: { po_number: asked, verified: false, status: 'not in the record' }, answer: `No, ${asked} is not among the orders in the record sent, so it is not verified.`, as_of: now, sources: absent ? [absent.source] : [], limits: [LIMIT] };
       const doc = readDoc(r.text), amount = amountOf(doc)?.value;
       limit ??= readAmount(r.fields.get('limit') ?? r.fields.get('budget') ?? r.fields.get('approvallimit')) ?? undefined;
-      if (!r.numbers.length) wrong.push('the record shows no order number');
+      if (r.denied) wrong.push('the record says there is no such order');
+      else if (!r.numbers.length) wrong.push('the record shows no order number');
       else if (!r.numbers.some((n) => poKey(n) === want)) wrong.push(`the record is for ${r.numbers[0]}, not ${asked}`);
-      const named = r.vendor ? sameVendor(vendor, r.vendor) : ` ${norm(r.text)} `.includes(` ${parts(vendor).core.join(' ')} `);
-      if (!named) wrong.push(r.vendor ? `the record names ${r.vendor}, not ${vendor}` : `the record does not name ${vendor}`);
+      const named = r.vendor ? sameVendor(vendor, r.vendor) : ` ${norm(r.text.replace(OTHER_PARTY, ' '))} `.includes(` ${parts(vendorName(vendor)).core.join(' ')} `);
+      if (!named && !r.denied) wrong.push(r.vendor ? `the record names ${r.vendor}, not ${vendor}` : `the record does not name ${vendor}`);
       wrong.push(...ownArithmetic(doc));
       if (r.status && DEAD.has(r.status)) wrong.push(`the order is ${r.status}`);
       else if (r.status === 'pending' || r.status === 'draft') notes.push(`It is ${r.status === 'draft' ? 'a draft' : 'still pending'}, so it is not yet approved.`);
       const within = compare(amount, doc.currency);
       return finish(
-        { po_number: asked, status: r.status ?? 'recorded', vendor: r.vendor ?? vendor, ...(amount !== undefined ? { amount: asNumber(amount) } : {}), ...(doc.currency && doc.currency !== '$' ? { currency: doc.currency } : {}), ...within },
+        { po_number: asked, status: r.denied ? 'not found' : r.status ?? 'recorded', vendor: r.vendor ?? vendor, ...(amount !== undefined ? { amount: asNumber(amount) } : {}), ...(doc.currency && doc.currency !== '$' ? { currency: doc.currency } : {}), ...within },
         `${wrong.length ? `order ${asked} is not verified against the record sent.` : `order ${asked} matches the record sent: placed with ${r.vendor ?? vendor}${amount !== undefined ? ` for ${show(amount, doc.currency)}` : ''}${r.status ? `, status ${r.status}` : ''}.`}`,
         absent ? [absent.source] : [], now, [LIMIT],
       );

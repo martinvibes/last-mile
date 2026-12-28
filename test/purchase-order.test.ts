@@ -106,3 +106,48 @@ test('a question in the number field gives up its number and amount', async (t) 
   assert.match(r.answer, /40,000\.00.*42,000\.00/);
   await assert.rejects(run({ po_number: 'the order', vendor: 'Acme' }), BadInput);
 });
+
+test('a record for another vendor does not verify, whoever else it mentions', async () => {
+  for (const record of [
+    'PO-2231\nVendor: Apex Tools Ltd\nShip to: Acme Corp\nTotal: $1,250.00',
+    'PO-2231, supplier: Apex Tools Ltd, bill to: Acme Corp, total $1,250.00',
+    'PO-2231 issued by Acme Corp to Apex Tools Ltd for $1,250.00',
+    'Purchase order PO-2231 from Acme Corp, placed with Apex Tools Ltd, $1,250.00',
+  ]) {
+    const r = await run({ po_number: 'PO-2231', vendor: 'Acme Corp', record });
+    assert.equal(r.fields.verified, false, `${record}: ${r.answer}`);
+    assert.equal(r.fields.vendor, 'Apex Tools Ltd', record);
+    const right = await run({ po_number: 'PO-2231', vendor: 'Apex Tools', record });
+    assert.equal(right.fields.verified, true, `${record}: ${right.answer}`);
+  }
+});
+
+test('a record that says there is no such order does not verify it', async () => {
+  for (const record of ['No purchase order PO-2231 exists for Acme.', 'PO-2231 was not found in our system for Acme', 'We have no record of PO-2231 with Acme', 'PO-2231 for Acme does not exist']) {
+    const r = await run({ po_number: 'PO-2231', vendor: 'Acme', record });
+    assert.equal(r.fields.verified, false, `${record}: ${r.answer}`);
+    assert.match(r.answer, /says .*(?:no such order|not on record)/i);
+  }
+});
+
+test('a number written with its label twice is the same number', async () => {
+  for (const record of ['PO: PO-1001, Acme Corp, $500.00, approved', 'PO# PO-1001 vendor Acme Corp $500.00', 'P.O. No. PO1001 Acme Corp $500.00', 'Purchase Order Number: PO-1001\nVendor: Acme Corp']) {
+    const r = await run({ po_number: 'PO-1001', vendor: 'Acme Corp', record });
+    assert.equal(r.fields.verified, true, `${record}: ${r.answer}`);
+  }
+});
+
+test('an order with shipping, or with dashes between its parts, has nothing wrong with it', async () => {
+  const r = await run({ po_number: 'PO-7', vendor: 'Acme Corp', record: 'PO-7 Acme Corp. Subtotal $1,000.00, shipping $50.00, tax $80.00, total $1,130.00' });
+  assert.equal(r.fields.verified, true, r.answer);
+  assert.equal(r.fields.amount, 1130);
+  const d = await run({ po_number: 'PO-7', vendor: 'Acme Corp', record: 'PO-7 - Acme Corp - $1,250.00', amount: '$1,250.00' });
+  assert.equal(d.fields.verified, true, d.answer);
+  assert.equal(d.fields.amount, 1250);
+});
+
+test('"The" in front of a vendor, and goods not yet received, change nothing', async () => {
+  for (const [vendor, record] of [['The Acme Company', 'PO-2231, Acme, $42,000.00, approved'], ['Acme Ltd', { po_number: 'PO-2231', vendor: 'The Acme Company Ltd', total: 500 }]] as const)
+    assert.equal((await run({ po_number: 'PO-2231', vendor, record })).fields.verified, true, vendor);
+  assert.notEqual((await run({ po_number: 'PO-2231', vendor: 'Acme', record: 'PO-2231 Acme Corp $500.00. Delivery not received yet.' })).fields.status, 'closed');
+});
