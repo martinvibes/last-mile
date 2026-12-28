@@ -1,3 +1,4 @@
+import { audit } from './audit.ts';
 import type { Service } from '../kit/types.ts';
 import { cryptoPrice } from './crypto-price.ts';
 import { currency } from './currency.ts';
@@ -13,4 +14,4 @@ import { unemployment } from './unemployment.ts';
 import { vendor } from './vendor.ts';
 import { wallet } from './wallet.ts';
 
-export const services: Service[] = [cryptoPrice, currency, temperature, cve, ssl, dns, unemployment, wallet, transaction, supply, sanctions, vendor, forecast];
+export const services: Service[] = [cryptoPrice, currency, temperature, cve, ssl, dns, unemployment, wallet, transaction, supply, sanctions, vendor, forecast, audit];

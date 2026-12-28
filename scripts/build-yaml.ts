@@ -13,8 +13,8 @@ export function yamlFor(s: Service): string {
     version: '1', kind: 'miner', slug: `last-mile-${s.id}`, protocol: 'generic', name: s.title, description: s.description, base_url: SITE,
     auth: { type: 'none' },
     endpoints: [{
-      path: `/${s.id}`, external_path: `/v1/${s.id}`, method: 'GET', description: s.description, intents: [s.intent],
-      params: { query: { ...(required.length ? { required } : {}), ...(optional.length ? { optional } : {}) } },
+      path: `/${s.id}`, external_path: `/v1/${s.id}`, method: s.method ?? 'GET', description: s.description, intents: [s.intent],
+      params: { [s.method === 'POST' ? 'body' : 'query']: { ...(required.length ? { required } : {}), ...(optional.length ? { optional } : {}) } },
     }],
     ...(s.mapping ? { intent_mapping: { [s.intent]: { endpoint: `/${s.id}`, ...s.mapping } } } : {}),
     semantics: { signal_mapping: { reason_field: 'answer' }, supported_intents: [s.intent] },

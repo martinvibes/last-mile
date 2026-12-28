@@ -37,7 +37,8 @@ async function readInputs(req: Request, s: Service): Promise<Record<string, stri
       const v = lower.get(name.toLowerCase());
       if (v === undefined || v === null || String(v).trim() === '') continue;
       const text = (typeof v === 'object' ? JSON.stringify(v) : String(v)).trim();
-      if (text.length > MAX_INPUT) throw new BadInput(`'${p.name}' is too long. The limit is ${MAX_INPUT} characters.`);
+      const max = p.max ?? MAX_INPUT;
+      if (text.length > max) throw new BadInput(`'${p.name}' is too long. The limit is ${max} characters.`);
       q[p.name] = text;
       break;
     }

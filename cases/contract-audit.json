@@ -1,0 +1,237 @@
+{
+ "cases": [
+  {
+   "q": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.5.0;\n\ncontract Reentrancy_insecure {\n\n\n    mapping (address => uint) private userBalances;\n\n    function withdrawBalance() public {\n        uint amountToWithdraw = userBalances[msg.sender];\n\n        (bool success, ) = msg.sender.call.value(amountToWithdraw)(\"\");\n        require(success);\n        userBalances[msg.sender] = 0;\n    }\n}"
+   },
+   "ref": "dataset/reentrancy/reentrancy_insecure.sol",
+   "expect": {
+    "category": "reentrancy",
+    "lines": [
+     17
+    ]
+   }
+  },
+  {
+   "q": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.2;\n\ncontract SimpleDAO {\n  mapping (address => uint) public credit;\n\n  function donate(address to) payable {\n    credit[to] += msg.value;\n  }\n\n  function withdraw(uint amount) {\n    if (credit[msg.sender]>= amount) {\n\n      bool res = msg.sender.call.value(amount)();\n      credit[msg.sender]-=amount;\n    }\n  }\n\n  function queryCredit(address to) returns (uint){\n    return credit[to];\n  }\n}"
+   },
+   "ref": "dataset/reentrancy/simple_dao.sol",
+   "expect": {
+    "category": "reentrancy",
+    "lines": [
+     19
+    ]
+   }
+  },
+  {
+   "q": {
+    "source": "\n\n\n\n\n\n\npragma solidity ^0.4.0;\n\ncontract SimpleSuicide {\n\n  function sudicideAnyone() {\n    selfdestruct(msg.sender);\n  }\n\n}"
+   },
+   "ref": "dataset/access_control/simple_suicide.sol",
+   "expect": {
+    "category": "access_control",
+    "lines": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "q": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.24;\n\ncontract Proxy {\n\n  address owner;\n\n  constructor() public {\n    owner = msg.sender;\n  }\n\n  function forward(address callee, bytes _data) public {\n\n    require(callee.delegatecall(_data));\n  }\n\n}"
+   },
+   "ref": "dataset/access_control/proxy.sol",
+   "expect": {
+    "category": "access_control",
+    "lines": [
+     19
+    ]
+   }
+  },
+  {
+   "q": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.0;\ncontract SendBack {\n    mapping (address => uint) userBalances;\n    function withdrawBalance() {\n\t\tuint amountToWithdraw = userBalances[msg.sender];\n\t\tuserBalances[msg.sender] = 0;\n\n\t\tmsg.sender.send(amountToWithdraw);\n\t}\n}"
+   },
+   "ref": "dataset/unchecked_low_level_calls/mishandled.sol",
+   "expect": {
+    "category": "unchecked_low_level_calls",
+    "lines": [
+     14
+    ]
+   }
+  },
+  {
+   "q": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.16;\n\ncontract RealOldFuckMaker {\n    address fuck = 0xc63e7b1DEcE63A77eD7E4Aeef5efb3b05C81438D;\n\n\n\n    function makeOldFucks(uint32 number) {\n        uint32 i;\n        for (i = 0; i < number; i++) {\n\n            fuck.call(bytes4(sha3(\"giveBlockReward()\")));\n        }\n    }\n}"
+   },
+   "ref": "dataset/unchecked_low_level_calls/0xf2570186500a46986f3139f65afedc2afe4f445d.sol",
+   "expect": {
+    "category": "unchecked_low_level_calls",
+    "lines": [
+     18
+    ]
+   }
+  },
+  {
+   "q": {
+    "source": "\n\n\n\n\n\n\n\n\npragma solidity ^0.4.19;\n\ncontract IntegerOverflowAdd {\n    uint public count = 1;\n\n    function run(uint256 input) public {\n\n        count += input;\n    }\n}"
+   },
+   "ref": "dataset/arithmetic/integer_overflow_add.sol",
+   "expect": {
+    "category": "arithmetic",
+    "lines": [
+     17
+    ]
+   }
+  },
+  {
+   "q": {
+    "source": "\n\n\n\n\n\n\n\n\npragma solidity ^0.4.19;\n\ncontract IntegerOverflowMul {\n    uint public count = 2;\n\n    function run(uint256 input) public {\n\n        count *= input;\n    }\n}"
+   },
+   "ref": "dataset/arithmetic/integer_overflow_mul.sol",
+   "expect": {
+    "category": "arithmetic",
+    "lines": [
+     17
+    ]
+   }
+  },
+  {
+   "q": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.25;\n\n\ncontract RandomNumberGenerator {\n\n  uint256 private salt =  block.timestamp;\n\n  function random(uint max) view private returns (uint256 result) {\n\n    uint256 x = salt * 100 / max;\n\n    uint256 y = salt * block.number / (salt % 5);\n\n    uint256 seed = block.number / 3 + (salt % 300) + y;\n\n    uint256 h = uint256(blockhash(seed));\n\n    return uint256((h / x)) % max + 1;\n  }\n}"
+   },
+   "ref": "dataset/bad_randomness/random_number_generator.sol",
+   "expect": {
+    "category": "bad_randomness",
+    "lines": [
+     12,
+     18,
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "q": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.21;\n\ncontract GuessTheRandomNumberChallenge {\n    uint8 answer;\n\n    function GuessTheRandomNumberChallenge() public payable {\n        require(msg.value == 1 ether);\n\n        answer = uint8(keccak256(block.blockhash(block.number - 1), now));\n    }\n\n    function isComplete() public view returns (bool) {\n        return address(this).balance == 0;\n    }\n\n    function guess(uint8 n) public payable {\n        require(msg.value == 1 ether);\n\n        if (n == answer) {\n            msg.sender.transfer(2 ether);\n        }\n    }\n}"
+   },
+   "ref": "dataset/bad_randomness/guess_the_random_number.sol",
+   "expect": {
+    "category": "bad_randomness",
+    "lines": [
+     15
+    ]
+   }
+  },
+  {
+   "q": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.15;\n\n\ncontract DosAuction {\n  address currentFrontrunner;\n  uint currentBid;\n\n\n  function bid() payable {\n    require(msg.value > currentBid);\n\n\n\n    if (currentFrontrunner != 0) {\n\n\n      require(currentFrontrunner.send(currentBid));\n    }\n\n    currentFrontrunner = msg.sender;\n    currentBid         = msg.value;\n  }\n}"
+   },
+   "ref": "dataset/denial_of_service/auction.sol",
+   "expect": {
+    "category": "denial_of_service",
+    "lines": [
+     23
+    ]
+   }
+  },
+  {
+   "q": {
+    "source": "\n\n\n\n\n\npragma solidity ^0.4.25;\n\ncontract DosNumber {\n\n    uint numElements = 0;\n    uint[] array;\n\n    function insertNnumbers(uint value,uint numbers) public {\n\n\n\n        for(uint i=0;i<numbers;i++) {\n            if(numElements == array.length) {\n                array.length += 1;\n            }\n            array[numElements++] = value;\n        }\n    }\n\n    function clear() public {\n        require(numElements>1500);\n        numElements = 0;\n    }\n\n\n    function clearDOS() public {\n\n\n        require(numElements>1500);\n        array = new uint[](0);\n        numElements = 0;\n    }\n\n    function getLengthArray() public view returns(uint) {\n        return numElements;\n    }\n\n    function getRealLengthArray() public view returns(uint) {\n        return array.length;\n    }\n}"
+   },
+   "ref": "dataset/denial_of_service/dos_number.sol",
+   "expect": {
+    "category": "denial_of_service",
+    "lines": [
+     18,
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "q": {
+    "contract": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+    "chain": "Ethereum"
+   }
+  },
+  {
+   "q": {
+    "contract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "chain": "Ethereum"
+   }
+  },
+  {
+   "q": {
+    "contract": "0x6982508145454Ce325dDbE47a25d4ec3d2311933",
+    "chain": "Ethereum"
+   }
+  },
+  {
+   "q": {
+    "contract": "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE",
+    "chain": "Ethereum"
+   }
+  },
+  {
+   "q": {
+    "contract": "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+    "chain": "Ethereum"
+   }
+  },
+  {
+   "q": {
+    "contract": "0x55d398326f99059fF775485246999027B3197955",
+    "chain": "BNB Smart Chain"
+   }
+  },
+  {
+   "q": {
+    "contract": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "chain": "Solana"
+   }
+  },
+  {
+   "q": {
+    "contract": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "chain": "Solana"
+   }
+  }
+ ],
+ "failures": [
+  {
+   "q": {
+    "contract": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+    "chain": "Ethereum"
+   },
+   "status": [
+    200
+   ],
+   "absent": "highest_severity",
+   "says": "no contract"
+  },
+  {
+   "q": {
+    "source": "use anchor_lang::prelude::*;\n#[program]\npub mod vault { pub fn take(ctx: Context<Take>) -> Result<()> { Ok(()) } }"
+   },
+   "status": [
+    200
+   ],
+   "absent": "highest_severity",
+   "says": "Solidity only"
+  },
+  {
+   "q": {
+    "contract": "0x123"
+   },
+   "status": [
+    400
+   ],
+   "absent": "highest_severity",
+   "says": "full contract address"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+version: '1'
+kind: miner
+slug: last-mile-contract-audit
+protocol: generic
+name: Last Mile Contract Check
+description: 'Checks a smart contract with fixed rules. Send Solidity source, or a contract address and chain: it names known faults with function, line, SWC number and fix, and says who can mint, freeze, pause or upgrade. For Solana tokens it reads the mint and freeze authority. An automated check, not a full audit.'
+base_url: https://last-mile-services.vercel.app
+auth:
+  type: none
+endpoints:
+  - path: /contract-audit
+    external_path: /v1/contract-audit
+    method: POST
+    description: 'Checks a smart contract with fixed rules. Send Solidity source, or a contract address and chain: it names known faults with function, line, SWC number and fix, and says who can mint, freeze, pause or upgrade. For Solana tokens it reads the mint and freeze authority. An automated check, not a full audit.'
+    intents:
+      - SMART_CONTRACT_AUDIT_GENERAL
+    params:
+      body:
+        optional:
+          - name: source
+            type: string
+            intents:
+              - '*'
+            description: The Solidity source code to check, exactly as written, with its line breaks. Use this when the question includes code.
+          - name: contract
+            type: string
+            intents:
+              - '*'
+            description: 'The contract or token address, with its chain if known: "0x… on Base". Use this when the question names a deployed contract. A well-known token symbol also works.'
+          - name: chain
+            type: string
+            intents:
+              - '*'
+            description: Chain name, if it is not already part of contract.
+semantics:
+  signal_mapping:
+    reason_field: answer
+  supported_intents:
+    - SMART_CONTRACT_AUDIT_GENERAL

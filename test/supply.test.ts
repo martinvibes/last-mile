@@ -80,3 +80,7 @@ test('when CoinGecko cannot be reached, CoinPaprika answers and is named', async
 });
 
 test('wrapped and staked tokens are known on their chains', () => { for (const [s, c] of [['WBTC', 'ethereum'], ['stETH', 'ethereum'], ['cbBTC', 'base'], ['WMATIC', 'polygon']]) assert.ok(findCoin(s, c)?.at[c], s); });
+
+test('a token issued on several chains defaults to Ethereum when that is where it lives', () => {
+  for (const symbol of ['WBTC', 'WETH', 'CBBTC']) assert.equal(Object.keys(findCoin(symbol)!.at)[0], 'ethereum', symbol);
+});

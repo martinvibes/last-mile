@@ -1,0 +1,232 @@
+import { cached, getJson, HttpError } from '../kit/fetch.ts';
+import { asAddress, chainByKey, CHAIN_NAMES, evmChains, findChain, isAddress, isSolana, pickBlock, selector, tryRead, withNode, ZERO, type Call, type Chain } from '../kit/evm.ts';
+import { nowIso } from '../kit/num.ts';
+import { isSolanaAddress, readMint, slotTime } from '../kit/solana.ts';
+import { check, type Finding, type Power } from '../kit/solidity.ts';
+import { coinAt, findCoin } from '../kit/tokens.ts';
+import { BadInput, SourcesDown, type Reply, type Service, type Source } from '../kit/types.ts';
+import { splitToken } from './supply.ts';
+
+const NOT_AN_AUDIT = 'This is an automated check with fixed rules, not a full audit by a person.';
+const LIMITS = [
+  `${NOT_AN_AUDIT} It cannot see mistakes in the business logic, and it can miss a fault or flag a harmless line.`,
+  'On 71 contracts from SmartBugs Curated that were kept aside while the rules were written, it pointed at the right place for 60 of 71 labelled faults.',
+];
+const RULES: Source = { name: 'SWC Registry (the numbered list of known contract faults)', url: 'https://swcregistry.io', read_at: '', note: 'names and numbers of the faults' };
+const SOLIDITY = /\b(?:contract|library|interface)\s+\w+[^;{]*\{|\bfunction\b[^;{]*\([^)]*\)[^;{]*\{|\bconstructor\s*\([^)]*\)[^;{]*\{|\bpragma\s+solidity\b/;
+const OTHER = /\buse\s+(?:anchor_lang|solana_program|ink|cosmwasm_std)\b|#\[(?:program|ink|entry_point)|\bpub\s+(?:fn|mod)\b/;
+const VYPER = /^\s*@(?:external|internal|view|payable|deploy)\b|^\s*#\s*@version|^\s*def\s+\w+\(/m;
+
+const POWER_WORDS: Record<Power['power'], string> = { mint: 'create new tokens', freeze: 'freeze or block accounts', pause: 'pause the contract or trading', upgrade: 'replace the code', seize: 'take or destroy other people\'s tokens', fees: 'change the fees' };
+const list = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
+const nouns = (n: number, s: string) => `${n} ${s}${n === 1 ? '' : 's'}`;
+
+type Named = Omit<Finding, 'contract'> & { contract?: string; file?: string };
+const place = (f: Named) => `${f.function ? `in ${f.function}()` : 'in the file'}, ${f.file ? `${f.file} ` : ''}line ${f.line}`;
+
+/** The findings in words: the worst first, each with its number, its place and its fix. */
+function tell(findings: Named[]): string {
+  const real = findings.filter((f) => f.severity !== 'low'), low = findings.filter((f) => f.severity === 'low');
+  const one = (f: Named) => `${f.severity.toUpperCase()}: ${f.title}${f.swc ? ` (${f.swc})` : ''} ${place(f)}. ${f.why} Fix: ${f.fix}`;
+  if (!findings.length) return 'The rules found no known fault. That is not proof that the code is safe.';
+  if (!real.length) return `The rules found no known fault of high or medium severity, which does not mean the code is safe. ${low.length === 1 ? 'One low-severity note' : `${low.length} low-severity notes`}: ${low.slice(0, 4).map((f) => `${f.title.toLowerCase()}${f.swc ? ` (${f.swc})` : ''} ${place(f)}`).join('; ')}.`;
+  return `The rules found ${list((['high', 'medium', 'low'] as const).map((s) => [findings.filter((f) => f.severity === s).length, s] as const).filter(([n]) => n).map(([n, s]) => `${n} ${s}`))}-severity ${findings.length === 1 ? 'problem' : 'problems'}. ${real.slice(0, 4).map(one).join(' ')}${real.length > 4 ? ` ${nouns(real.length - 4, 'more')} in the findings list.` : ''}`;
+}
+const RANK = { high: 0, medium: 1, low: 2 };
+const counts = (f: Named[]) => ({ high: f.filter((x) => x.severity === 'high').length, medium: f.filter((x) => x.severity === 'medium').length, low: f.filter((x) => x.severity === 'low').length });
+const worst = (f: Named[]) => f[0]?.severity ?? 'no known fault found';
+
+function fromCode(source: string): Reply {
+  if (!SOLIDITY.test(source)) {
+    const language = OTHER.test(source) ? 'Rust' : VYPER.test(source) ? 'Vyper' : null;
+    if (!language) throw new BadInput('That does not look like contract code. Send Solidity source, or a contract address with its chain.');
+    return { fields: { language }, answer: `This is ${language} code. The fixed rules here cover Solidity only, so it was not checked and nothing is claimed about it.`, as_of: nowIso(), sources: [] };
+  }
+  const r = check(source);
+  const { findings, powers } = r;
+  return {
+    fields: { highest_severity: worst(findings), finding_counts: counts(findings), contracts: r.contracts, ...(r.solidity ? { solidity: r.solidity } : {}), powers, findings },
+    answer: `Automated check of the Solidity code sent. ${tell(findings)}${powers.length ? ` Whoever holds the special roles can ${list(powers.map((p) => `${POWER_WORDS[p.power]} (${p.functions.join(', ')})`))}.` : ''} ${NOT_AN_AUDIT}`,
+    as_of: nowIso(), sources: [{ ...RULES, read_at: nowIso() }], limits: LIMITS,
+  };
+}
+
+type Published = { compilation: { name: string; compilerVersion: string }; proxyResolution?: { isProxy: boolean; implementations?: { address: string }[] }; abi?: any[]; sources?: Record<string, { content: string }> };
+const pageOf = (chain: Chain, address: string) => `https://repo.sourcify.dev/${chain.id}/${address}`;
+/** The published source, null when nobody published it. Any other trouble is an error. */
+const published = (chain: Chain, address: string) => cached<Published | null>(`source ${chain.id} ${address.toLowerCase()}`, 60 * 60_000, () =>
+  getJson<Published>(`https://sourcify.dev/server/v2/contract/${chain.id}/${address}?fields=proxyResolution,compilation,abi,sources`, { timeoutMs: 9000 }).catch((e) => { if (e instanceof HttpError && e.status === 404) return null; throw e; }));
+
+/** Checks a published contract, and gives each finding its own file and line. */
+function checkPublished(p: Published) {
+  const files = Object.entries(p.sources ?? {}).filter(([k]) => !/\.(?:vy|json)$/.test(k));
+  const starts: { name: string; from: number }[] = [];
+  let text = '', line = 1;
+  for (const [name, { content }] of files) { starts.push({ name: name.split('/').at(-1)!, from: line }); text += `${content}\n`; line += content.split('\n').length; }
+  const r = check(text, { contract: p.compilation.name, version: p.compilation.compilerVersion });
+  const findings: Named[] = r.findings.map((f) => { const at = starts.findLast((s) => s.from <= f.line)!; return { ...f, line: f.line - at.from + 1, ...(files.length > 1 ? { file: at.name } : {}) }; });
+  return { ...r, findings, solidity: files.length > 0 };
+}
+
+const ADMIN_SLOT = '0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103';
+const IMPL_SLOT = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc';
+/** The same two slots in older OpenZeppelin proxies, such as USDC's. */
+const OLD_ADMIN_SLOT = '0x10d6a54a4754c8869d6886b5f5d7fbfa5b4522237ea5c60d11bc4e7a1ff9390b';
+const OLD_IMPL_SLOT = '0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3';
+const ROLES = /^(?:_?owner|getOwner|admin|minter|masterMinter|pauser|blacklister|rescuer|governor|governance|authority|controller|timelock|guardian|operator|supplyController|assetProtectionRole|proxyOwner|pendingOwner|treasury)$/;
+type Holder = { role: string; address: string; kind: string };
+
+/** What sort of address holds a role. */
+async function kindOf(call: Call, address: string, block: string): Promise<string> {
+  if (address === ZERO || /^0x0{36}dead$/i.test(address)) return 'nobody (given up)';
+  const code = await call<string>('eth_getCode', [address, block]);
+  if (code === '0x' || code.startsWith('0xef0100')) return 'ordinary wallet';
+  const [need, owners, delay] = await Promise.all(['getThreshold()', 'getOwners()', 'getMinDelay()'].map((f) => tryRead(call, address, f, [], block).catch(() => null)));
+  if (need && owners && owners.length >= 130) { const n = Number(need), all = Number(`0x${owners.slice(66, 130)}`); if (n > 0 && n <= all && all < 100) return `multisig, ${n} of ${all} signers`; }
+  if (delay && delay.length === 66 && Number(delay) > 0 && Number(delay) < 1e8) return `timelock, ${Math.round(Number(delay) / 360) / 10} hours`;
+  return 'contract';
+}
+
+const KNOWN: [Power['power'], string[]][] = [
+  ['mint', ['mint(address,uint256)', 'mint(uint256)', 'issue(uint256)']],
+  ['freeze', ['blacklist(address)', 'addBlackList(address)', 'freeze(address)', 'setBots(address[])', 'addBots(address[])']],
+  ['pause', ['pause()', 'setTradingEnabled(bool)']],
+  ['upgrade', ['upgradeTo(address)', 'upgradeToAndCall(address,bytes)']],
+];
+
+async function fromChain(chain: Chain, address: string): Promise<Reply | null> {
+  const outside = published(chain, address).then((value) => ({ value }), (error: Error) => ({ error }));
+  const { value: r, node } = await withNode(chain.key, async (call) => {
+    const block = await pickBlock(call);
+    const code = await call<string>('eth_getCode', [address, block.hex]);
+    if (code === '0x' || code.startsWith('0xef0100')) return { block, code: null };
+    const slots = await Promise.all([ADMIN_SLOT, OLD_ADMIN_SLOT, IMPL_SLOT, OLD_IMPL_SLOT].map((s) => call<string>('eth_getStorageAt', [address, s, block.hex]).then(asAddress).catch(() => ZERO)));
+    const admin = slots.slice(0, 2).find((a) => a !== ZERO) ?? ZERO, impl = slots.slice(2).find((a) => a !== ZERO) ?? ZERO;
+    const own = await outside;
+    const first = 'value' in own ? own.value : null;
+    const minimal = /^0x363d3d373d3d3d363d73([0-9a-f]{40})5af4/i.exec(code)?.[1];
+    const facets = await tryRead(call, address, 'facetAddresses()', [], block.hex).catch(() => null);
+    const n = facets && facets.length >= 130 ? Number(`0x${facets.slice(66, 130)}`) : 0;
+    const listed = n > 1 && facets!.length >= 130 + n * 64 ? Array.from({ length: n }, (_, i) => asAddress(facets!.slice(130 + i * 64, 194 + i * 64))) : [];
+    const parts = listed.length ? listed : impl !== ZERO ? [impl] : minimal ? [`0x${minimal}`] : first?.proxyResolution?.isProxy ? (first.proxyResolution.implementations ?? []).map((x) => x.address) : [];
+    const target = parts[0];
+    const behind = parts.length ? await Promise.all(parts.slice(0, 24).map((p) => published(chain, p).then((value) => ({ value }), (error: Error) => ({ error })))) : [own];
+    const second = behind.some((b) => 'value' in b && b.value);
+    const getters = [...new Set([...(first?.abi ?? []), ...behind.flatMap((b) => ('value' in b && b.value?.abi) || [])].filter((f) => f.type === 'function' && !f.inputs?.length && f.outputs?.length === 1 && f.outputs[0].type === 'address' && ROLES.test(f.name)).map((f) => f.name as string))];
+    const names = parts.length > 1 || !second ? [...new Set(['owner', ...getters])] : getters;
+    const held = await Promise.all(names.slice(0, 10).map(async (role) => ({ role, raw: await tryRead(call, address, `${role}()`, [], block.hex).catch(() => null) })));
+    const roles = [...(admin !== ZERO ? [{ role: 'proxy admin', address: admin }] : []), ...held.filter((h) => h.raw?.length === 66).map((h) => ({ role: h.role, address: asAddress(h.raw!) }))];
+    const kinds = new Map(await Promise.all([...new Set(roles.map((x) => x.address))].map(async (a) => [a, await kindOf(call, a, block.hex).catch(() => 'not read')] as const)));
+    const code2 = target ? await call<string>('eth_getCode', [target, block.hex]).catch(() => '0x') : code;
+    const holders = roles.filter((x, i) => !(x.role === 'pendingOwner' && x.address === ZERO) && !(x.role === 'getOwner' && roles.some((y, j) => j !== i && y.role === 'owner' && y.address === x.address)))
+      .map((x): Holder => ({ ...x, kind: kinds.get(x.address)! })).map((x) => (x.kind.startsWith('nobody') && !/owner|admin/i.test(x.role) ? { ...x, kind: 'nobody' } : x));
+    return { block, code, code2, target, parts, front: first, behind, holders };
+  });
+  if (r.code === null) return null;
+
+  const { block, target, parts, front, behind, holders, code2 } = r;
+  const coin = coinAt(address), diamond = parts.length > 1;
+  const got = behind.flatMap((b) => ('value' in b && b.value ? [b.value] : [])), unread = behind.some((b) => 'error' in b);
+  const checks = got.map(checkPublished).filter((c) => c.solidity);
+  const src = (diamond ? front : got[0]) ?? got[0], solid = checks.length > 0;
+  const findings = checks.flatMap((c) => c.findings).filter((f, i, all) => all.findIndex((g) => g.id === f.id && g.file === f.file && g.function === f.function && g.line === f.line) === i).sort((a, b) => RANK[a.severity] - RANK[b.severity]);
+
+  const seen: Power[] = solid ? checks.flatMap((c) => c.powers) : KNOWN.map(([power, sigs]) => ({ power, functions: sigs.filter((s) => code2.includes(`63${selector(s).slice(2)}`)) })).filter((p) => p.functions.length);
+  if (target && front) seen.push(...checkPublished(front).powers.filter((p) => p.power === 'upgrade'));
+  if (target && holders.some((h) => h.role === 'proxy admin')) seen.push({ power: 'upgrade', functions: ['upgradeTo'] });
+  const powers: Power[] = [];
+  for (const p of seen) { const old = powers.find((x) => x.power === p.power); if (old) old.functions = [...new Set([...old.functions, ...p.functions])]; else powers.push({ ...p }); }
+  const upgrade = target && powers.some((p) => p.power === 'upgrade');
+  const active = holders.filter((h) => !h.kind.startsWith('nobody')), abandoned = holders.length > 0 && !active.length;
+
+  const name = coin ? (coin.name === coin.symbol ? coin.symbol : `${coin.name} (${coin.symbol})`) : src?.compilation.name ?? 'the contract';
+  const who = holders.length ? ` Held by: ${holders.map((h) => `${h.role} ${h.address} (${h.kind})`).join('; ')}.` : '';
+  const can = list(powers.map((p) => `${POWER_WORDS[p.power]} (${p.functions.join(', ')})`));
+  const says = [
+    `Automated check of ${name} at ${address} on ${chain.name}.`,
+    diamond ? `It is a proxy made of ${parts.length} parts, each a contract of its own. The published source of ${checks.length} of them was checked${checks.length < parts.length ? `; the other ${parts.length - checks.length} ${unread ? 'could not all be read just now' : 'have no published source'}, so nothing is claimed about those` : ''}.` : target ? `It is a proxy: the code runs from ${target}${upgrade ? ' and can be replaced by whoever controls the proxy' : ''}.` : '',
+    !powers.length ? (solid ? `No function was found that lets an owner mint, freeze, pause or upgrade.${who}` : who.trim()) : abandoned ? `The code has functions to ${can}, but the owner role was given up, so no owner is left to use them.${who}` : solid ? `The people in control can ${can}.${who}` : `Its bytecode has functions to ${can}.${who}`,
+    solid ? tell(findings) : got.length ? 'The published source is not Solidity, so the fixed rules did not check it.' : unread ? 'Sourcify could not be read just now, so the source was not checked. Try again shortly.' : 'It has no published source on Sourcify, so the code itself could not be checked. Treat that as a warning.',
+    NOT_AN_AUDIT,
+  ];
+  return {
+    fields: {
+      ...(solid ? { highest_severity: worst(findings), finding_counts: counts(findings) } : {}),
+      contract: address, chain: chain.name, ...(src ? { contract_name: src.compilation.name, compiler: src.compilation.compilerVersion } : {}),
+      ...(!got.length && unread ? {} : { verified_source: got.length > 0 }), is_proxy: !!target, ...(diamond ? { parts_checked: `${checks.length} of ${parts.length}`, implementations: parts } : target ? { implementation: target } : {}),
+      powers, controlled_by: holders, ...(abandoned ? { ownership: 'given up' } : {}), findings: findings.slice(0, 25), block: block.number,
+    },
+    answer: says.filter(Boolean).join(' '),
+    as_of: block.time,
+    sources: [
+      ...(got.length ? [{ name: 'Sourcify (published source that matches the code on the chain)', url: pageOf(chain, diamond ? address : target ?? address), read_at: nowIso() }] : []),
+      { name: `${chain.name} node (${new URL(node).hostname})`, url: `${chain.explorer}/address/${address}`, read_at: nowIso(), note: `block ${block.number}` },
+      ...(solid ? [{ ...RULES, read_at: nowIso() }] : []),
+    ],
+    limits: [...LIMITS, ...(powers.length && !holders.length ? ['Who holds these powers is not readable from a public function here.'] : [])],
+  };
+}
+
+const EXTENSIONS: Record<string, string> = {
+  permanentDelegate: 'its permanent delegate can take tokens out of any wallet', transferFeeConfig: 'it can charge a fee on every transfer', transferHook: 'it runs extra code on every transfer, which can block one',
+  pausableConfig: 'all transfers can be paused', defaultAccountState: 'new accounts can start out frozen', nonTransferable: 'the token cannot be transferred', mintCloseAuthority: 'the token itself can be closed',
+};
+
+async function fromSolana(chain: Chain, address: string): Promise<Reply | null> {
+  const { value: m, node } = await withNode(chain.key, async (call) => { const mint = await readMint(call, address); return mint && { ...mint, time: await slotTime(call, mint.slot) }; });
+  if (!m) return null;
+  const coin = coinAt(address), name = coin ? `${coin.name} (${coin.symbol})` : 'this token';
+  const extra = m.extensions.filter((e) => EXTENSIONS[e]);
+  const powers = [...(m.mint_authority ? [{ power: 'mint', functions: ['MintTo'] }] : []), ...(m.freeze_authority ? [{ power: 'freeze', functions: ['FreezeAccount'] }] : []), ...extra.map((e) => ({ power: e, functions: [e] }))];
+  return {
+    fields: { token: address, chain: chain.name, token_program: m.program, decimals: m.decimals, mint_authority: m.mint_authority ?? 'nobody (given up)', freeze_authority: m.freeze_authority ?? 'nobody (given up)', powers, ...(m.extensions.length ? { extensions: m.extensions } : {}), slot: m.slot },
+    answer: `Automated check of ${name} at ${address} on ${chain.name}, a token of the ${m.program === 'SPL Token' ? 'SPL Token' : 'Token-2022'} program with ${m.decimals} decimals. ${m.mint_authority ? `Its mint authority ${m.mint_authority} can create new tokens at any time.` : 'Its mint authority was given up, so nobody can create new tokens.'} ${m.freeze_authority ? `Its freeze authority ${m.freeze_authority} can freeze any holder's account.` : 'It has no freeze authority, so nobody can freeze accounts.'}${extra.length ? ` Also: ${extra.map((e) => EXTENSIONS[e]).join('; ')}.` : ''} Solana tokens run on a shared, public program, so there is no separate token code to check. ${NOT_AN_AUDIT}`,
+    as_of: m.time,
+    sources: [{ name: `${chain.name} node (${new URL(node).hostname})`, url: `${chain.explorer}/token/${address}${chain.key === 'solana-devnet' ? '?cluster=devnet' : ''}`, read_at: nowIso(), note: `slot ${m.slot}` }],
+    limits: [NOT_AN_AUDIT, 'It reads who controls the token. It does not judge the project, its website or its trading pools.'],
+  };
+}
+
+export const audit: Service = {
+  id: 'contract-audit',
+  intent: 'SMART_CONTRACT_AUDIT_GENERAL',
+  title: 'Last Mile Contract Check',
+  description: 'Checks a smart contract with fixed rules. Send Solidity source, or a contract address and chain: it names known faults with function, line, SWC number and fix, and says who can mint, freeze, pause or upgrade. For Solana tokens it reads the mint and freeze authority. An automated check, not a full audit.',
+  method: 'POST',
+  params: [
+    { name: 'source', type: 'string', required: false, max: 400_000, description: 'The Solidity source code to check, exactly as written, with its line breaks. Use this when the question includes code.', aliases: ['code', 'source_code', 'contract_code', 'solidity', 'content', 'text'] },
+    { name: 'contract', type: 'string', required: false, description: 'The contract or token address, with its chain if known: "0x… on Base". Use this when the question names a deployed contract. A well-known token symbol also works.', aliases: ['address', 'contract_address', 'token', 'token_address', 'mint', 'q', 'query', 'question'] },
+    { name: 'chain', type: 'string', required: false, description: 'Chain name, if it is not already part of contract.', aliases: ['network', 'blockchain'] },
+  ],
+  example: { contract: '0xdAC17F958D2ee523a2206206994597C13D831ec7', chain: 'Ethereum' },
+  async run(q) {
+    const looksLikeCode = (s?: string) => !!s && (SOLIDITY.test(s) || OTHER.test(s) || VYPER.test(s));
+    const code = [q.source, q.contract].find(looksLikeCode);
+    if (code) return fromCode(code);
+    const asked = q.contract ?? (/0x[0-9a-fA-F]{40}\b/.test(q.source ?? '') ? q.source : undefined);
+    if (!asked) return fromCode(q.source ?? '');
+    const { token, chain: named } = splitToken(asked);
+    if (q.chain && !findChain(q.chain)) return { fields: { requested_chain: q.chain }, answer: `The chain "${q.chain}" is not supported, so nothing was checked. Supported: ${CHAIN_NAMES}.`, sources: [] };
+    const chain = q.chain ? findChain(q.chain) : named ? chainByKey(named) : null;
+    const coin = isAddress(token) || isSolanaAddress(token) ? coinAt(token) : findCoin(token, chain?.key);
+    let address = token;
+    if (!isAddress(token) && !isSolanaAddress(token)) {
+      const at = coin && (chain ? coin.at[chain.key] : Object.values(coin.at)[0]);
+      if (!at) {
+        if (/^0x/i.test(token) || !/^[\w$.-]{2,12}$/.test(token)) throw new BadInput('Give a full contract address and its chain, or the Solidity source.');
+        return { fields: { token }, answer: `No contract called "${token}" is known${chain ? ` on ${chain.name}` : ''}, so nothing was checked. Send its address and chain, or its Solidity source.`, as_of: nowIso(), sources: [] };
+      }
+      address = at;
+    }
+    const home = coin && Object.keys(coin.at).find((k) => coin.at[k].toLowerCase() === address.toLowerCase());
+    const where = chain ? [chain] : home ? [chainByKey(home)] : isAddress(address) ? evmChains : [chainByKey('solana'), chainByKey('solana-devnet')];
+    if (where.some((c) => isSolana(c) !== !isAddress(address))) throw new BadInput(`${address} is not an address on ${where[0].name}.`);
+    const tried = await Promise.all(where.map((c) => (isSolana(c) ? fromSolana(c, address) : fromChain(c, address)).catch((e: Error) => e)));
+    const hit = tried.find((r) => r && !(r instanceof Error));
+    if (hit) return hit as Reply;
+    const failed = tried.find((r) => r instanceof Error);
+    if (failed) throw failed instanceof BadInput ? failed : new SourcesDown((failed as Error).message);
+    const what = isAddress(address) ? 'contract' : 'token';
+    return { fields: { contract: address, checked_chains: where.map((c) => c.name) }, answer: `There is no ${what} at ${address} on ${list(where.map((c) => c.name))}, so nothing was checked. ${isAddress(address) ? 'It may be an ordinary wallet, or a contract on another chain.' : 'It may be a wallet or a program.'}`, as_of: nowIso(), sources: where.map((c) => ({ name: `${c.name} node`, url: c.explorer, read_at: nowIso() })) };
+  },
+};

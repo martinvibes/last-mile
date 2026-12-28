@@ -20,7 +20,8 @@ export const EXTRA: Record<string, Record<string, string>> = {
   sepolia: { USDC: '0x1c7d4b196cb0c7b01d743fbc6116a902379c7238', WETH: '0xfff9976782d46cc05630d1f6ebab18b2324d6b14', LINK: '0x779877a7b0d9e8603169ddbd7836e478b4624789' },
   'solana-devnet': { USDC: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU' },
 };
-for (const [chain, list] of Object.entries(EXTRA)) for (const [symbol, address] of Object.entries(list)) {
+// Ethereum first, so a token this list adds has its home there.
+for (const [chain, list] of Object.entries(EXTRA).sort(([a], [b]) => Number(b === 'ethereum') - Number(a === 'ethereum'))) for (const [symbol, address] of Object.entries(list)) {
   const coin = coins.find((c) => c.symbol === symbol);
   if (coin) coin.at[chain] ??= address; else coins.push({ id: '', symbol, name: symbol, at: { [chain]: address } });
 }

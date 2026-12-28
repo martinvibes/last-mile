@@ -124,6 +124,23 @@ const checks: Record<string, Check> = {
       return { expected: `${valid}${name && name !== '---' ? `, ${name}` : ''}`, ok: String(d.valid) === valid && (d.registered_name ?? '---') === (name || '---') };
     },
   },
+  'contract-audit': {
+    field: 'found', against: 'SmartBugs Curated (faults labelled by researchers, contracts kept aside while the rules were written) and GoPlus token security', rule: 'code: a finding of the labelled kind within 3 lines of the label; tokens: same answer to "can new tokens be made"',
+    judge: async (d, c) => {
+      if (c.q.source) {
+        const { category, lines } = c.expect as { category: string; lines: number[] };
+        const found = d.findings.filter((f: any) => FAULTS[category].test(f.id) && lines.some((l) => Math.abs(l - f.line) <= 3));
+        d.found = d.findings.map((f: any) => `${f.id} line ${f.line}`).join(', ');
+        return { expected: `${category} at line ${lines.join(', ')} (${c.ref})`, ok: found.length > 0 };
+      }
+      const solana = c.q.chain === 'Solana';
+      const [r] = Object.values((await json(`https://api.gopluslabs.io/api/v1/${solana ? 'solana/token_security' : `token_security/${c.q.chain === 'Ethereum' ? 1 : 56}`}?contract_addresses=${c.q.contract}`)).result) as any[];
+      const theirs = solana ? r.mintable.status === '1' : r.is_mintable === '1';
+      const ours = d.powers.some((p: any) => p.power === 'mint') && d.ownership !== 'given up';
+      d.found = `can mint: ${ours}`;
+      return { expected: `can mint: ${theirs}`, ok: ours === theirs };
+    },
+  },
   unemployment: {
     field: 'rate_pct', against: "World Bank's live service", rule: 'same to 0.001',
     judge: async (d, c) => {
@@ -132,6 +149,9 @@ const checks: Record<string, Check> = {
     },
   },
 };
+
+/** Which of our findings count as each label. */
+const FAULTS: Record<string, RegExp> = { reentrancy: /^reentrancy$/, access_control: /^(open-|tx-origin|array-length|no-visibility)/, unchecked_low_level_calls: /^unchecked-call$/, arithmetic: /^overflow$/, bad_randomness: /^weak-random$/, denial_of_service: /^(loop-|blocked-refund)/ };
 
 /** Nodes the services never use, asked with calls written out by hand. */
 const OTHER_NODES: Record<string, string> = { Ethereum: 'mainnet', Base: 'base', 'OP Mainnet': 'optimism', Polygon: 'polygon', 'Ethereum Sepolia': 'sepolia', 'Avalanche C-Chain': 'avalanche' };
@@ -154,7 +174,8 @@ const exactly = (raw: bigint, decimals: bigint, said: string): Verdict => {
 
 async function ask(base: string, id: string, q: Record<string, string>) {
   const t = performance.now();
-  const r = await fetch(`${base}/v1/${id}?${new URLSearchParams(q)}`, { signal: AbortSignal.timeout(60_000) });
+  const signal = AbortSignal.timeout(60_000);
+  const r = q.source ? await fetch(`${base}/v1/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q), signal }) : await fetch(`${base}/v1/${id}?${new URLSearchParams(q)}`, { signal });
   const body: any = await r.json();
   return { status: r.status, body, ms: Math.round(performance.now() - t) };
 }

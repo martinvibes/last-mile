@@ -20,6 +20,8 @@ export type Param = {
   description: string;
   /** Other names callers use for the same thing. Accepted, not advertised. */
   aliases?: string[];
+  /** The longest text accepted, when it is not the usual limit. */
+  max?: number;
 };
 
 /** How Telegraph's fields map to ours. Written into the setup file. */
@@ -34,6 +36,8 @@ export type Service = {
   intent: string;
   title: string;
   description: string;
+  /** POST sends the inputs as a JSON body, for text too long for an address. */
+  method?: 'POST';
   params: Param[];
   example: Record<string, string>;
   mapping?: IntentMapping;

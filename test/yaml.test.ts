@@ -32,9 +32,11 @@ for (const s of services) {
     only(e, ['path', 'external_path', 'method', 'description', 'intents', 'params'], 'endpoint');
     assert.deepEqual(e.intents, [s.intent]);
     assert.equal(e.external_path, `/v1/${s.id}`);
-    only(e.params, ['query'], 'params');
-    only(e.params.query, ['required', 'optional'], 'params.query');
-    const named = [...(e.params.query.required ?? []), ...(e.params.query.optional ?? [])];
+    const where = s.method === 'POST' ? 'body' : 'query';
+    assert.equal(e.method, s.method ?? 'GET');
+    only(e.params, [where], 'params');
+    only(e.params[where], ['required', 'optional'], `params.${where}`);
+    const named = [...(e.params[where].required ?? []), ...(e.params[where].optional ?? [])];
     for (const p of named) {
       only(p, ['name', 'type', 'intents', 'description'], p.name);
       assert.ok(['string', 'integer', 'number'].includes(p.type));
