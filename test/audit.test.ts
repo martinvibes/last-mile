@@ -250,3 +250,27 @@ test('line numbers match the code as it was sent, blank lines at the top include
   const res = await createApp([audit])(new Request('http://x/v1/contract-audit', { method: 'POST', body: JSON.stringify({ source }) }));
   assert.equal(((await res.json()) as any).findings.find((f: any) => f.id === 'open-selfdestruct').line, 8);
 });
+
+test('a check that anyone can pass once is not an owner check', () => {
+  const map = 'mapping(address => bool) claimed; mapping(address => bool) admins; ';
+  const pay = '(bool ok,) = msg.sender.call{value: 1 ether}(""); require(ok);';
+  for (const once of ['require(!claimed[msg.sender], "claimed");', 'if (claimed[msg.sender]) revert();', 'if (claimed[msg.sender]) { revert(); }', 'if (claimed[msg.sender] == true) revert();', 'require(claimed[msg.sender] == false);', 'require(msg.sender == tx.origin);', 'require(tx.origin == msg.sender, "no contracts");', 'require(msg.sender != address(0));']) has('reentrancy', `${map}function claim() external { ${once} ${pay} claimed[msg.sender] = true; }`);
+  for (const real of ['require(admins[msg.sender]);', 'if (!admins[msg.sender]) revert();', 'if (!admins[msg.sender]) { revert(); }', 'if (admins[msg.sender] == false) revert();', 'require(admins[msg.sender] == true);', 'require(msg.sender == owner);', 'if (msg.sender != owner) revert();', 'if (owner != msg.sender) { revert(); }']) not('open-mint', `${map}function mint(address to, uint a) public { ${real} balances[to] += a; }`);
+  has('open-mint', 'function mint(address to, uint a) public { require(msg.sender != address(0)); balances[to] += a; }');
+});
+
+test("taking back an admin's rights is not freezing an account", () => {
+  const maker = 'mapping(address => uint) wards; modifier auth { require(wards[msg.sender] == 1); _; } function deny(address u) external auth { wards[u] = 0; }';
+  const powers = (body: string) => check(wrap(body)).powers.map((p) => p.power);
+  assert.deepEqual(powers(`${maker} function rely(address u) external auth { wards[u] = 1; }`), []);
+  assert.deepEqual(powers('mapping(address => bool) denied; function deny(address u) external onlyOwner { denied[u] = true; }'), ['freeze']);
+});
+
+test('a pool that locks itself and takes payment through a callback raises no alarm', () => {
+  const pool = 'struct Slot { bool unlocked; } Slot slot0; function balance0() private view returns (uint) { return total; } ';
+  not('reentrancy', `${pool}function swap(address to, uint a) external { require(slot0.unlocked, "LOK"); slot0.unlocked = false; IERC20(to).transfer(to, a); ICallback(msg.sender).swapCallback(a); slot0.unlocked = true; }`);
+  has('reentrancy', `${pool}function swap(address to, uint a) external { ICallback(msg.sender).swapCallback(a); total = a; }`);
+  not('open-mint', `${pool}function mint(address to, uint a) external { uint before = balance0(); balances[to] += a; IMintCallback(msg.sender).mintCallback(a); require(before + a <= balance0(), "M0"); }`);
+  has('open-mint', `${pool}function mint(address to, uint a) external { balances[to] += a; IMintCallback(msg.sender).mintCallback(a); }`);
+  assert.ok(!check('pragma solidity =0.7.6; contract P { using LowGasSafeMath for uint256; uint total; mapping(address => uint) balances; function burn(uint a) external { balances[msg.sender] = total - a; } }').findings.some((f) => f.id === 'overflow'));
+});

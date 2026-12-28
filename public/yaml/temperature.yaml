@@ -21,7 +21,7 @@ endpoints:
             type: string
             intents:
               - '*'
-            description: City or place name (add the country or state if the name is common), a four-letter airport code, or latitude,longitude.
+            description: City or place name (add the country or state if the name is common), an airport code or name, or latitude,longitude.
 intent_mapping:
   WEATHER_CHECK_TEMPERATURE:
     endpoint: /temperature
