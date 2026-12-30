@@ -1,14 +1,16 @@
 {
  "dns": {
-  "state": "rejected",
+  "state": "sent",
   "registration_id": "7432",
   "slug": "last-mile-dns",
   "intent": "DNS_RECORD_LOOKUP_GENERAL",
-  "hash": "0xcaf59b94c2750255d0e5877337c53ce282ee1c2b619a6074a6fb4c598b18fe09",
+  "hash": "0x231c9013e704fa47608dd317c187c350937b9dd572dcfc680c24a99e0f6ee10b",
   "url": "https://last-mile-services.vercel.app/yaml/dns.yaml",
   "sent_at": "2026-12-28T10:00:27Z",
   "tx": "0x942c069a148542d9c339b5c8e8c0b4cbd3abef70d7264b50fca28b5829f9eff5",
-  "reason": "YAML schema validation failed: [(root): Must validate \"then\" as \"if\" was valid (root): input_schema is required (root): output_schema is required]. This will NOT be retried: fix the YAML and re-submit the registration with updateMiner()."
+  "reason": "YAML schema validation failed: [(root): Must validate \"then\" as \"if\" was valid (root): input_schema is required (root): output_schema is required]. This will NOT be retried: fix the YAML and re-submit the registration with updateMiner().",
+  "update_tx": "0x16df1a5033547ce13fd303b929170bdf10145fd41f01336b54d42c9f31477462",
+  "updated_at": "2026-12-30T10:10:01Z"
  },
  "crypto-price": {
   "state": "active",
@@ -21,15 +23,17 @@
   "tx": "0x8bff80232e5077147cd5be510c7c021a77178578cbbdec13bdc7ec75d5b00900"
  },
  "currency": {
-  "state": "rejected",
+  "state": "sent",
   "registration_id": "7434",
   "slug": "last-mile-currency",
   "intent": "CURRENCY_EXCHANGE_CONVERT",
-  "hash": "0xa5a61cb1d9843b0981d971bb5acb0e32060ed904e98db4917e1f985e05c328f7",
+  "hash": "0x29ed66e4c0d09543105542430d23ddbaaf023896bc2740fca12184b555f58bae",
   "url": "https://last-mile-services.vercel.app/yaml/currency.yaml",
   "sent_at": "2026-12-28T10:31:29Z",
   "tx": "0xf2ea08cd2c6cc35003f6bb2a37c79f29ef2e7e8708c4f5b0b64901b0c3582bf3",
-  "reason": "failed validation for CURRENCY_EXCHANGE_CONVERT: answered 1 of 1; 0 of 1 graded answers matched the reference within tolerance; needs 1. This will NOT be retried: fix the miner and re-submit the registration with updateMiner()."
+  "reason": "failed validation for CURRENCY_EXCHANGE_CONVERT: answered 1 of 1; 0 of 1 graded answers matched the reference within tolerance; needs 1. This will NOT be retried: fix the miner and re-submit the registration with updateMiner().",
+  "update_tx": "0xc92d40a810961e71829a3fcf0b4c7bea81df32c8ec9d7ed2a9b517ba88a2b789",
+  "updated_at": "2026-12-30T10:11:01Z"
  },
  "temperature": {
   "state": "active",
@@ -42,15 +46,17 @@
   "tx": "0xb8b56cc2524f58a372e3cb8aa4c5de0009972061d194c0c793b91450a12d6bea"
  },
  "cve": {
-  "state": "rejected",
+  "state": "sent",
   "registration_id": "7436",
   "slug": "last-mile-cve",
   "intent": "CVE_LOOKUP_CVSS",
-  "hash": "0x96495a4b8de843b3a1dd3718c95d247083328795134704b85603aa2ca0706241",
+  "hash": "0x736a392b808980472c275b42b99123920b021d22c86d7f076950f7a3d180e839",
   "url": "https://last-mile-services.vercel.app/yaml/cve.yaml",
   "sent_at": "2026-12-28T10:32:13Z",
   "tx": "0xfc90e8afeea03ca1bfdbea852930fd9ad6dd41faba019e0bab9d1c29aae4d5d2",
-  "reason": "YAML schema validation failed: [(root): Must validate \"then\" as \"if\" was valid (root): intent_mapping is required]. This will NOT be retried: fix the YAML and re-submit the registration with updateMiner()."
+  "reason": "YAML schema validation failed: [(root): Must validate \"then\" as \"if\" was valid (root): intent_mapping is required]. This will NOT be retried: fix the YAML and re-submit the registration with updateMiner().",
+  "update_tx": "0x41467cd31f4ae00080525843821d115dc84d45d270199fb7d6f3aa4ea4f33385",
+  "updated_at": "2026-12-30T10:10:38Z"
  },
  "ssl": {
   "state": "active",
@@ -136,14 +142,16 @@
   "tx": "0x96ae824d58cf208ba5d7129043ccdad88f9048a6bd60fdcc3c45a95cfa4c80e8"
  },
  "contract-audit": {
-  "state": "rejected",
+  "state": "sent",
   "registration_id": "7445",
   "slug": "last-mile-contract-audit",
   "intent": "SMART_CONTRACT_AUDIT_GENERAL",
-  "hash": "0x291eaef91da0ddb52de05e59a36a04b098478a99653f440ace1a2aec9b3443d7",
+  "hash": "0xb43d20b010fabb1fba972da9308041b72e66fd2149a8b99437d27af5807f5db1",
   "url": "https://last-mile-services.vercel.app/yaml/contract-audit.yaml",
   "sent_at": "2026-12-28T10:36:23Z",
   "tx": "0x23ab8c3c645440bfad9a9045f3cfbb71146bb2f2141a0b4d7cb9b7d4ccf3fd28",
-  "reason": "YAML schema validation failed: [(root): Must validate \"then\" as \"if\" was valid (root): intent_mapping is required]. This will NOT be retried: fix the YAML and re-submit the registration with updateMiner()."
+  "reason": "YAML schema validation failed: [(root): Must validate \"then\" as \"if\" was valid (root): intent_mapping is required]. This will NOT be retried: fix the YAML and re-submit the registration with updateMiner().",
+  "update_tx": "0xc524af0f8d51e3deaea2493323b75244947b9db8b90c9535cce4dc21eab6e276",
+  "updated_at": "2026-12-30T10:10:50Z"
  }
 }
