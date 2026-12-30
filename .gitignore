@@ -7,5 +7,4 @@ dist/
 *.log
 .DS_Store
 entry/preview.md
-demo/.hyperframes/
-demo/renders/
+demo/

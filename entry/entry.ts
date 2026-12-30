@@ -1,6 +1,7 @@
 /** The hackathon entry: its text, the limits it must keep to, and the message the wallet signs. Nothing here sends anything. */
 import { calls, inventory, pair, sample, SITE, underLoad, uptime, type Row } from './inventory.ts';
 import { consumption, mcpEvidence } from './uses.ts';
+import { results, summary } from '../proof/table.ts';
 
 export type Contact = { contactName: string; contactEmail: string; discordUsername: string };
 export type Entry = Contact & { projectName: string; githubUrl: string; accessUrl: string; howToRun: string; evidence: string; publicSummary: string; missions: string[]; details: Record<string, string>; demoUrl?: string; liveUrl?: string; contentLinks?: string[] };
@@ -51,7 +52,7 @@ ${r.refusedAnswers.map((a) => `- ${short(JSON.stringify(a.question), 160)}: "${s
 Load, all services together: ${underLoad()}
 Uptime, all services together: ${uptime()} ${REPO}/blob/main/evidence/uptime.jsonl
 
-Whole jobs done by an AI agent with and without our services, graded blind, every run published: ${REPO}/tree/main/proof
+Whole jobs from Telegraph's published benchmark, done by an AI agent with and without our services and graded blind by a model we ran ourselves. ${summary(results())} Every run is published, also the failed ones: ${REPO}/tree/main/proof
 Sources, licences and running costs of all services: ${REPO}/blob/main/SERVICES.md`,
     details: {
       pairs: pair(r),

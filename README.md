@@ -7,7 +7,7 @@ Last Mile is a set of small answer services for [Telegraph](https://telegraphpro
 - **All services with an example for each:** <https://last-mile-services.vercel.app/health>
 - **Each service on one page,** with a request to copy, a real answer and its limits: [services](services)
 - **What each reads from, on what terms, and what it costs to run:** [SERVICES.md](SERVICES.md)
-- **Whole jobs done by an AI agent with and without these services,** every run published: [proof](proof)
+- **Whole jobs done by an AI agent with and without these services:** three of five finished with them, two without. Every run is published, also the failed ones: [proof](proof)
 
 ## What it answers, and how well
 

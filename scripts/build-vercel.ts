@@ -18,7 +18,9 @@ cpSync('data', join(fn, 'data'), { recursive: true });
 await build({ plugins: [dataApart], supported: { 'import-attributes': true }, entryPoints: ['src/vercel.ts'], outfile: join(fn, 'index.mjs'), bundle: true, platform: 'node', target: 'node22', format: 'esm', minifySyntax: true, logLevel: 'warning' });
 writeFileSync(join(fn, '.vc-config.json'), JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 60 }));
 
-cpSync('public/yaml', join(web, 'yaml'), { recursive: true });
+cpSync('public', web, { recursive: true });
+cpSync('src/front/style.css', join(web, 'style.css'));
+await build({ entryPoints: ['src/front/main.ts'], outfile: join(web, 'app.js'), bundle: true, platform: 'browser', target: 'es2022', format: 'esm', minify: true, logLevel: 'warning' });
 const results = new Map<string, Result>();
 if (existsSync('evidence')) {
   cpSync('evidence', join(web, 'evidence'), { recursive: true });

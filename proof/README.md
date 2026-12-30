@@ -2,6 +2,8 @@
 
 Telegraph published [a benchmark of commercial research jobs](https://github.com/telegraphprotocol/specialist-advantage). We took five of its jobs that need facts our services sell, and gave each one to the same AI agent, three times with our services on offer and three times without them. CH06 has had one run of each so far.
 
+In the benchmark's own [published results](https://github.com/telegraphprotocol/specialist-advantage/blob/main/data/case_results.csv), five AI systems, Telegraph's among them, made 18 tries at each of these jobs. None of the 90 was graded as fulfilled.
+
 **These are our own tests, graded by an AI model we ran ourselves.** Every finished run is published here, whether it passed or not, so you can check or repeat it.
 
 ## Results
@@ -47,6 +49,7 @@ A fresh session gets the benchmark's own grading prompt, the job's list of requi
 
 ## What this does not show
 
+- **Our results cannot be set against the published ones.** Those systems used other models, most tries had no web tools, and Telegraph graded them. Our agent finished two of the jobs even without our services.
 - **The agent has no shell or code tools.** With them it could read a blockchain by itself, and our on-chain services would help it less.
 - **The list is an advantage.** The agent with our services does not have to search for them. Without the list it would have to find them the way any other buyer does.
 - **Three runs are few.** Small differences in time or cost can be chance.
