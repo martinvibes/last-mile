@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { docs } from '../src/docs.ts';
 import { llms, openapi } from '../src/machine.ts';
 import { samples } from '../src/front/samples.ts';
@@ -98,4 +99,10 @@ test('the front page leads to the docs, from the top and from each service', () 
   const front = page(services, new Map());
   assert.match(front, /<nav[^>]*>.*<a href="\/docs">Docs<\/a>.*<\/nav>/s);
   for (const s of services) assert.ok(front.includes(`href="/docs#${s.id}"`), s.id);
+});
+
+test('when a code tab is open, the form behind it is not shown', () => {
+  const css = readFileSync(new URL('../src/front/docs.css', import.meta.url), 'utf8') + readFileSync(new URL('../src/front/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.address\{display:flex/, 'the form sets its own display, which beats the browser’s rule for hidden elements');
+  assert.match(css, /\.address\[hidden\]\{display:none\}/);
 });

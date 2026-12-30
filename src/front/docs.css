@@ -3,7 +3,7 @@
 .docs .ground{padding-bottom:3rem;min-height:24rem}
 nav a[aria-current=page]{opacity:1!important}
 
-.address{display:flex;align-items:flex-end;justify-content:space-between;gap:1.5rem}
+.address{display:flex;align-items:flex-end;justify-content:space-between;gap:1.5rem}.address[hidden]{display:none}
 .url{min-width:0;font-size:1.2rem;line-height:1.75;letter-spacing:-.01em;overflow-wrap:anywhere}
 .url .base{color:#8fa9ab}.url .path{color:#fff;font-weight:550}
 .slot{display:inline}
