@@ -7,7 +7,7 @@ An agent can screen a counterparty on four official lists at once and see the en
 | | |
 | --- | --- |
 | Task type | `SANCTIONS_SCREENING_MATCH_GENERAL` |
-| On Telegraph | `last-mile-sanctions`, registration 7442, Ethereum Sepolia |
+| On Telegraph | `last-mile-sanctions`, registration [7442](https://eth-sepolia.blockscout.com/tx/0x77882e0875a4593cd0287bb2890cee2df548c9b66d7d19d2a399bcd7484e6270), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/sanctions.yaml> |
 | Code | [src/services/sanctions.ts](../../src/services/sanctions.ts) |

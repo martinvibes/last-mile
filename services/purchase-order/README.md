@@ -7,7 +7,7 @@ An agent can check a purchase order against the public contract register, or che
 | | |
 | --- | --- |
 | Task type | `PURCHASE_ORDER_VERIFY_GENERAL` |
-| On Telegraph | `last-mile-purchase-order`, registration 7842, Ethereum Sepolia |
+| On Telegraph | `last-mile-purchase-order`, registration [7842](https://eth-sepolia.blockscout.com/tx/0x9b5e0adaaa2b93114f34fc5b64ec4079efcc3580dcf612d7bed886908cc13865), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/purchase-order.yaml> |
 | Code | [src/services/purchase-order.ts](../../src/services/purchase-order.ts) |

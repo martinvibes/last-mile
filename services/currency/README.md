@@ -7,7 +7,7 @@ An agent can put an invoice, a budget or a stablecoin payment into another curre
 | | |
 | --- | --- |
 | Task type | `CURRENCY_EXCHANGE_CONVERT` |
-| On Telegraph | `last-mile-currency`, registration 7434, Ethereum Sepolia |
+| On Telegraph | `last-mile-currency`, registration [7434](https://eth-sepolia.blockscout.com/tx/0xf2ea08cd2c6cc35003f6bb2a37c79f29ef2e7e8708c4f5b0b64901b0c3582bf3), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/currency.yaml> |
 | Code | [src/services/currency.ts](../../src/services/currency.ts) |

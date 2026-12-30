@@ -7,7 +7,7 @@ An agent can check that a site's certificate is genuine, current and not withdra
 | | |
 | --- | --- |
 | Task type | `SSL_VERIFICATION_CERT` |
-| On Telegraph | `last-mile-ssl`, registration 7437, Ethereum Sepolia |
+| On Telegraph | `last-mile-ssl`, registration [7437](https://eth-sepolia.blockscout.com/tx/0x9db77593880ddfb9161013fdb831a467bf1791028184991aa67e5c7cbf75508e), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/ssl.yaml> |
 | Code | [src/services/ssl.ts](../../src/services/ssl.ts) |

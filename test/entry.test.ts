@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { services } from '../src/services/index.ts';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { inventory, page, readmeTable, servicesPage, underLoad, uptime } from '../entry/inventory.ts';
-import { entries, message, problems } from '../entry/entry.ts';
+import { closed, entries, message, problems } from '../entry/entry.ts';
 import { signer, submit } from '../entry/send.ts';
 import { paid, uses } from '../entry/uses.ts';
 
@@ -33,6 +33,42 @@ test('each service has a page with a request to copy, a real answer, what it ref
 test('the lists in README.md and SERVICES.md are current', () => {
   assert.ok(readFileSync(new URL('../README.md', import.meta.url), 'utf8').includes(readmeTable()), 'run "node entry/inventory.ts"');
   assert.equal(readFileSync(new URL('../SERVICES.md', import.meta.url), 'utf8'), servicesPage());
+});
+
+test('a reader of the README can tell what each service was compared with', () => {
+  assert.match(readmeTable(), /curl, reading the same certificate/);
+  assert.doesNotMatch(readmeTable(), /this computer|Fawazahmed0/);
+});
+
+test('each registration number leads to its transaction on the explorer', () => {
+  for (const r of inventory()) {
+    const link = `[${r.registration_id}](https://eth-sepolia.blockscout.com/tx/${r.tx})`;
+    assert.match(r.tx, /^0x[0-9a-f]{64}$/, r.id);
+    assert.ok(servicesPage().includes(link), `SERVICES.md: ${r.id}`);
+    assert.ok(page(r).includes(link), r.id);
+  }
+});
+
+test('the README gives the totals that are on record, and what it links to exists', () => {
+  const t = readFileSync(new URL('../README.md', import.meta.url), 'utf8'), rows = inventory(), sum = (k: 'right' | 'of' | 'refused' | 'refusals') => rows.reduce((n, r) => n + r[k], 0), active = rows.filter((r) => r.state === 'active').length;
+  assert.ok(t.includes(`${sum('right')} of ${sum('of')}`), 'questions right');
+  assert.ok(t.includes(`${sum('refused')} of ${sum('refusals')}`), 'questions refused');
+  assert.ok(t.includes(active === rows.length ? `All ${active} are active` : `${active} of the ${rows.length} are active`), 'services active');
+  const links = [...t.matchAll(/\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? m[2]), own = links.filter((l) => !/^https?:/.test(l));
+  assert.ok(own.length > 30, `${own.length} links`);
+  for (const l of own) {
+    if (l.startsWith('#')) assert.ok([...t.matchAll(/^#+ (.+)$/gm)].some((h) => `#${h[1].toLowerCase().replace(/[^a-z0-9 -]/g, '').replaceAll(' ', '-')}` === l), `no heading for ${l}`);
+    else assert.ok(existsSync(new URL(`../${l.split('#')[0]}`, import.meta.url)), `no file for ${l}`);
+  }
+});
+
+test('a link in the entries that does not open is found before sending', async () => {
+  const all = entries(contact, 'https://example.com/demo.mp4').slice(0, 2), asked: string[] = [];
+  const answer = (bad: RegExp) => (async (u: string) => { asked.push(u); if (/offline/.test(bad.source)) throw new Error('offline'); return new Response(null, { status: bad.test(u) ? 404 : 200 }); }) as unknown as typeof fetch;
+  assert.deepEqual(await closed(all, answer(/nothing/)), []);
+  assert.equal(new Set(asked).size, asked.length, 'each address is asked once');
+  assert.deepEqual(await closed(all, answer(/demo\.mp4/)), ['https://example.com/demo.mp4 answers 404']);
+  assert.match((await closed(all, answer(/offline/))).join(), /demo\.mp4 does not answer/);
 });
 
 test('there is one entry for each registered service, each with its own folder and its own words', () => {

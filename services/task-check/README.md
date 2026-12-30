@@ -7,7 +7,7 @@ An agent can test another agent's work before paying for it: each requirement is
 | | |
 | --- | --- |
 | Task type | `TASK_EXECUTION_QUALITY_GENERAL` |
-| On Telegraph | `last-mile-task-check`, registration 7836, Ethereum Sepolia |
+| On Telegraph | `last-mile-task-check`, registration [7836](https://eth-sepolia.blockscout.com/tx/0x8e0162de7b63fe41fe95d0f9b87141709187364640de202543cb66d7034a8e32), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/task-check.yaml> |
 | Code | [src/services/checker.ts](../../src/services/checker.ts) |

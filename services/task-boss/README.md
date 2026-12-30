@@ -7,7 +7,7 @@ An agent can hand over a whole small job and get the finished result with a chec
 | | |
 | --- | --- |
 | Task type | `TASK_COMPLETION_GENERAL` |
-| On Telegraph | `last-mile-task-boss`, registration 7835, Ethereum Sepolia |
+| On Telegraph | `last-mile-task-boss`, registration [7835](https://eth-sepolia.blockscout.com/tx/0x4e2c46df01fd85df4bb43fd740fe2e763717a1b75f6a26082e2d8ea771a93259), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/task-boss.yaml> |
 | Code | [src/services/boss.ts](../../src/services/boss.ts) |

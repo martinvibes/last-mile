@@ -7,7 +7,7 @@ An agent can check a staking provider's claim: balance, status, any slashing and
 | | |
 | --- | --- |
 | Task type | `VALIDATOR_PERFORMANCE_VERIFY_GENERAL` |
-| On Telegraph | `last-mile-validator`, registration 7838, Ethereum Sepolia |
+| On Telegraph | `last-mile-validator`, registration [7838](https://eth-sepolia.blockscout.com/tx/0xcd6ad88b3f618915c07d96be68aa94024deb331c27a6b230c5c7ffe492da9a8b), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/validator.yaml> |
 | Code | [src/services/validator.ts](../../src/services/validator.ts) |

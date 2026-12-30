@@ -7,7 +7,7 @@ An agent can check a new supplier before the first payment: the VAT number, the 
 | | |
 | --- | --- |
 | Task type | `VENDOR_VERIFY_GENERAL` |
-| On Telegraph | `last-mile-vendor`, registration 7443, Ethereum Sepolia |
+| On Telegraph | `last-mile-vendor`, registration [7443](https://eth-sepolia.blockscout.com/tx/0xe7485f4ec51fa3c62d2fd5e253ff098912e21688a8155b5479d0edb31e1e846d), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/vendor.yaml> |
 | Code | [src/services/vendor.ts](../../src/services/vendor.ts) |

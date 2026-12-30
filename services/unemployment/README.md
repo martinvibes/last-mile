@@ -7,7 +7,7 @@ An agent can compare labour markets with one consistent yearly series for most c
 | | |
 | --- | --- |
 | Task type | `MACRO_ECONOMIC_INDICATOR_GENERAL` |
-| On Telegraph | `last-mile-unemployment`, registration 7438, Ethereum Sepolia |
+| On Telegraph | `last-mile-unemployment`, registration [7438](https://eth-sepolia.blockscout.com/tx/0x7f0323dc9f0ffe6d545df967535c541b80fcd1da81cd812ef9b4087797ec7e02), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/unemployment.yaml> |
 | Code | [src/services/unemployment.ts](../../src/services/unemployment.ts) |

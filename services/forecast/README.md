@@ -7,7 +7,7 @@ An agent can decide whether to send a crew or start field work: for airports the
 | | |
 | --- | --- |
 | Task type | `WEATHER_FORECAST_GENERAL` |
-| On Telegraph | `last-mile-forecast`, registration 7444, Ethereum Sepolia |
+| On Telegraph | `last-mile-forecast`, registration [7444](https://eth-sepolia.blockscout.com/tx/0x96ae824d58cf208ba5d7129043ccdad88f9048a6bd60fdcc3c45a95cfa4c80e8), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/forecast.yaml> |
 | Code | [src/services/forecast.ts](../../src/services/forecast.ts) |

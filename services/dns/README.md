@@ -7,7 +7,7 @@ An agent can find where a domain points, who receives its mail and what its owne
 | | |
 | --- | --- |
 | Task type | `DNS_RECORD_LOOKUP_GENERAL` |
-| On Telegraph | `last-mile-dns`, registration 7432, Ethereum Sepolia |
+| On Telegraph | `last-mile-dns`, registration [7432](https://eth-sepolia.blockscout.com/tx/0x942c069a148542d9c339b5c8e8c0b4cbd3abef70d7264b50fca28b5829f9eff5), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/dns.yaml> |
 | Code | [src/services/dns.ts](../../src/services/dns.ts) |

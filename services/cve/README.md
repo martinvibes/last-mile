@@ -7,7 +7,7 @@ A security agent can read how serious a known weakness is, from the official dat
 | | |
 | --- | --- |
 | Task type | `CVE_LOOKUP_CVSS` |
-| On Telegraph | `last-mile-cve`, registration 7436, Ethereum Sepolia |
+| On Telegraph | `last-mile-cve`, registration [7436](https://eth-sepolia.blockscout.com/tx/0xfc90e8afeea03ca1bfdbea852930fd9ad6dd41faba019e0bab9d1c29aae4d5d2), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/cve.yaml> |
 | Code | [src/services/cve.ts](../../src/services/cve.ts) |

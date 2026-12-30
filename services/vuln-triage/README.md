@@ -7,7 +7,7 @@ A security agent can rank a list of weaknesses by what attackers are really usin
 | | |
 | --- | --- |
 | Task type | `VULNERABILITY_TRIAGE_GENERAL` |
-| On Telegraph | `last-mile-vuln-triage`, registration 7839, Ethereum Sepolia |
+| On Telegraph | `last-mile-vuln-triage`, registration [7839](https://eth-sepolia.blockscout.com/tx/0x4e84581a9f82d198b54f13d7c34573b7b1c556e311b0615b89da3b68e7115898), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/vuln-triage.yaml> |
 | Code | [src/services/triage.ts](../../src/services/triage.ts) |

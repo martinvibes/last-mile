@@ -7,7 +7,7 @@ An agent can act on the temperature at a place now, with the nearest airport's o
 | | |
 | --- | --- |
 | Task type | `WEATHER_CHECK_TEMPERATURE` |
-| On Telegraph | `last-mile-temperature`, registration 7435, Ethereum Sepolia |
+| On Telegraph | `last-mile-temperature`, registration [7435](https://eth-sepolia.blockscout.com/tx/0xb8b56cc2524f58a372e3cb8aa4c5de0009972061d194c0c793b91450a12d6bea), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/temperature.yaml> |
 | Code | [src/services/temperature.ts](../../src/services/temperature.ts) |

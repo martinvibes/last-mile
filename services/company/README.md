@@ -7,7 +7,7 @@ An agent can settle which legal company it is dealing with: registered name, num
 | | |
 | --- | --- |
 | Task type | `CORPORATE_REGISTRY_LOOKUP_GENERAL` |
-| On Telegraph | `last-mile-company`, registration 7840, Ethereum Sepolia |
+| On Telegraph | `last-mile-company`, registration [7840](https://eth-sepolia.blockscout.com/tx/0x5ac40c9214a336e735d161de314c9c65bf5c66ba88a8a4bbc8fa95fe8089931c), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/company.yaml> |
 | Code | [src/services/company.ts](../../src/services/company.ts) |

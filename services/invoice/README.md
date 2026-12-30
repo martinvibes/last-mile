@@ -7,7 +7,7 @@ An agent can find why an invoice and a ledger disagree, to the cent, and name th
 | | |
 | --- | --- |
 | Task type | `INVOICE_LEDGER_RECONCILE_GENERAL` |
-| On Telegraph | `last-mile-invoice`, registration 7841, Ethereum Sepolia |
+| On Telegraph | `last-mile-invoice`, registration [7841](https://eth-sepolia.blockscout.com/tx/0x9f6b9830aab3e3f74104275f578d601441d3af887e0fd8628e43bf64a906a35c), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/invoice.yaml> |
 | Code | [src/services/invoice.ts](../../src/services/invoice.ts) |

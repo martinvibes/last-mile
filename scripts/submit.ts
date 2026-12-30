@@ -4,7 +4,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { promisify } from 'node:util';
-import { entries, problems } from '../entry/entry.ts';
+import { closed, entries, problems } from '../entry/entry.ts';
 import { signer, submit } from '../entry/send.ts';
 
 const run = promisify(execFile), [mode, approved] = process.argv.slice(2), env = (k: string) => process.env[k]?.trim() ?? '';
@@ -16,8 +16,9 @@ const wrong = [...new Set(all.flatMap((x) => problems(x.entry)))], waiting = all
 console.log(`${all.length} entries written to entry/preview.md for you to read.`);
 if (!env('ANJOMAN_ACCOUNT')) wrong.push('ANJOMAN_ACCOUNT is missing');
 if (!env('DEMO_URL')) wrong.push('DEMO_URL is missing');
+wrong.push(...await closed(ready, fetch));
 if (waiting.length) console.log(`Not active on Telegraph, so left out: ${waiting.map((x) => x.id).join(', ')}`);
-for (const p of wrong) console.log(`missing: ${p}`);
+for (const p of wrong) console.log(`to fix: ${p}`);
 if (mode === 'check') { console.log(wrong.length ? 'Not ready.' : 'Ready. Nothing was sent.'); process.exit(wrong.length ? 1 : 0); }
 
 if (approved !== '--approved') { console.error('Refused: this signs with the wallet and sends the entries. Ask the owner, then add --approved.'); process.exit(3); }

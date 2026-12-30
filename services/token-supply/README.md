@@ -7,7 +7,7 @@ An agent can read how many units of a token exist now, from the contract itself 
 | | |
 | --- | --- |
 | Task type | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` |
-| On Telegraph | `last-mile-token-supply`, registration 7441, Ethereum Sepolia |
+| On Telegraph | `last-mile-token-supply`, registration [7441](https://eth-sepolia.blockscout.com/tx/0xe3e12f0f29fd406679aa350bf20153f732d31751d7a6d8bcfcb145c57aad7566), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/token-supply.yaml> |
 | Code | [src/services/supply.ts](../../src/services/supply.ts) |

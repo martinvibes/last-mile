@@ -7,7 +7,7 @@ An agent can tell whether a forged invoice in a supplier's name would be stopped
 | | |
 | --- | --- |
 | Task type | `EMAIL_SECURITY_GENERAL` |
-| On Telegraph | `last-mile-email-security`, registration 7837, Ethereum Sepolia |
+| On Telegraph | `last-mile-email-security`, registration [7837](https://eth-sepolia.blockscout.com/tx/0xaf474fb9b65fdcd1f2bed1b426545a45110dfaa39692d6461c348d963c99f0ea), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/email-security.yaml> |
 | Code | [src/services/email.ts](../../src/services/email.ts) |

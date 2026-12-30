@@ -7,7 +7,7 @@ An agent can see whether a wallet can cover a payment before it is prepared, at 
 | | |
 | --- | --- |
 | Task type | `WALLET_BALANCE_CHECK_GENERAL` |
-| On Telegraph | `last-mile-wallet`, registration 7439, Ethereum Sepolia |
+| On Telegraph | `last-mile-wallet`, registration [7439](https://eth-sepolia.blockscout.com/tx/0x429ae4e1b60c2584f19c8048f74f47e1e67c4612fb9410af38a21a9cbc8bf03d), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/wallet.yaml> |
 | Code | [src/services/wallet.ts](../../src/services/wallet.ts) |

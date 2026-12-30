@@ -7,7 +7,7 @@ An agent can learn who can mint, freeze, pause or upgrade a token, and which kno
 | | |
 | --- | --- |
 | Task type | `SMART_CONTRACT_AUDIT_GENERAL` |
-| On Telegraph | `last-mile-contract-audit`, registration 7445, Ethereum Sepolia |
+| On Telegraph | `last-mile-contract-audit`, registration [7445](https://eth-sepolia.blockscout.com/tx/0x23ab8c3c645440bfad9a9045f3cfbb71146bb2f2141a0b4d7cb9b7d4ccf3fd28), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/contract-audit.yaml> |
 | Code | [src/services/audit.ts](../../src/services/audit.ts) |

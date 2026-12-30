@@ -7,7 +7,7 @@ An agent can check what a payment really did: whether it succeeded, who paid who
 | | |
 | --- | --- |
 | Task type | `ONCHAIN_TX_LOOKUP_GENERAL` |
-| On Telegraph | `last-mile-transaction`, registration 7440, Ethereum Sepolia |
+| On Telegraph | `last-mile-transaction`, registration [7440](https://eth-sepolia.blockscout.com/tx/0x62f84bb402995b379e3850b32385a6b38b763c4fefa2f87b61d5fb3cdee98e5b), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/transaction.yaml> |
 | Code | [src/services/transaction.ts](../../src/services/transaction.ts) |

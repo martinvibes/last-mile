@@ -60,13 +60,18 @@ export function calls(s: Service) {
   };
 }
 
+/** The registration number, leading to the transaction that made it. */
+const registration = (r: Row) => `[${r.registration_id}](https://eth-sepolia.blockscout.com/tx/${r.tx})`;
+
 /** The table in README.md, kept between two marks. */
 export const readmeTable = () => `<!-- services -->
 | Service | Telegraph task type | Right | Compared with |
 | --- | --- | --- | --- |
-${inventory().map((r) => `| [${r.title}](services/${r.id}) | \`${r.intent}\` | [${r.right}/${r.of}](evidence/${r.evidence}) | ${cell(r.compared_with[0].toUpperCase() + r.compared_with.slice(1))} |`).join('\n')}
+${inventory().map((r) => `| [${r.title}](services/${r.id}) | \`${r.intent}\` | [${r.right}/${r.of}](evidence/${r.evidence}) | ${cell(against(r.compared_with))} |`).join('\n')}
 <!-- /services -->`;
 
+/** The recorded words, as a table cell. A name that is written small stays small. */
+const against = (t: string) => (t === 'curl on this computer' ? 'curl, reading the same certificate' : /^fawazahmed0/.test(t) ? t : t[0].toUpperCase() + t.slice(1));
 const cell = (t: string) => t.replaceAll('|', '\\|');
 /** The newest load test in one line. */
 export function underLoad(): string {
@@ -88,7 +93,7 @@ Each service is registered on Telegraph's test network (Ethereum Sepolia) by the
 
 | Service | Registration | Task type | Right | Refused | Median | Slowest | Tested |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-${inventory().map((r) => `| [${r.title}](services/${r.id}) | ${r.registration_id} | \`${r.intent}\` | [${r.right}/${r.of}](evidence/${r.evidence}) | ${r.refused}/${r.refusals} | ${(r.median_ms / 1000).toFixed(1)} s | ${(r.slowest_ms / 1000).toFixed(1)} s | ${r.tested} |`).join('\n')}
+${inventory().map((r) => `| [${r.title}](services/${r.id}) | ${registration(r)} | \`${r.intent}\` | [${r.right}/${r.of}](evidence/${r.evidence}) | ${r.refused}/${r.refusals} | ${(r.median_ms / 1000).toFixed(1)} s | ${(r.slowest_ms / 1000).toFixed(1)} s | ${r.tested} |`).join('\n')}
 
 ## Under load and over time
 
@@ -119,7 +124,7 @@ ${r.use}
 | | |
 | --- | --- |
 | Task type | \`${r.intent}\` |
-| On Telegraph | \`${r.slug}\`, registration ${r.registration_id}, Ethereum Sepolia |
+| On Telegraph | \`${r.slug}\`, registration ${registration(r)}, Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <${SITE}/yaml/${r.id}.yaml> |
 | Code | [${r.code}](../../${r.code}) |

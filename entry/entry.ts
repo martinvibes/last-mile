@@ -78,4 +78,11 @@ export function problems(e: Entry): string[] {
   ];
 }
 
+/** Addresses in the entries that do not open, so that a dead film link is found here and not by a judge. */
+export async function closed(all: { entry: Entry }[], ask: typeof fetch): Promise<string[]> {
+  const links = [...new Set(all.flatMap(({ entry: e }) => [...LINKS.map((k) => e[k]), ...(e.contentLinks ?? [])]).filter((l): l is string => !!l))];
+  const said = await Promise.all(links.map((l) => ask(l, { method: 'HEAD', signal: AbortSignal.timeout(20_000) }).then((r) => (r.ok ? '' : `${l} answers ${r.status}`), () => `${l} does not answer`)));
+  return said.filter(Boolean);
+}
+
 export const message = (m: { action: 'submit' | 'edit' | 'withdraw'; item: string; account: string; at: Date }) => ['Telegraph Hackathon S2P2', `Action: ${m.action}`, 'Track: MINER', `Item: ${m.item}`, `Account: ${m.account}`, `Issued: ${m.at.toISOString().replace(/\.\d+Z$/, 'Z')}`].join('\n');

@@ -7,7 +7,7 @@ An agent can value a payment or a holding in dollars without trusting one exchan
 | | |
 | --- | --- |
 | Task type | `CRYPTO_PRICE_USD` |
-| On Telegraph | `last-mile-crypto-price`, registration 7433, Ethereum Sepolia |
+| On Telegraph | `last-mile-crypto-price`, registration [7433](https://eth-sepolia.blockscout.com/tx/0x8bff80232e5077147cd5be510c7c021a77178578cbbdec13bdc7ec75d5b00900), Ethereum Sepolia |
 | Price | $0.01 in test USDC for each answer |
 | Setup file | <https://last-mile-services.vercel.app/yaml/crypto-price.yaml> |
 | Code | [src/services/crypto-price.ts](../../src/services/crypto-price.ts) |
