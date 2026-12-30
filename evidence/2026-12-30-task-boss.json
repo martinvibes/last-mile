@@ -1,0 +1,262 @@
+{
+ "service": "task-boss",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-30T10:39:22.570Z",
+ "compared_with": "answers fixed by hand",
+ "rule": "the finished output holds every fixed value, and the status is honest about what was done",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 4342,
+ "slowest_ms": 8879,
+ "answers": [
+  {
+   "question": {
+    "task": "What is 18% of 2,350?"
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: \\b423\\b",
+   "pass": true,
+   "ms": 1199,
+   "answer": "18% of 2,350 = 423."
+  },
+  {
+   "question": {
+    "task": "Find the CVSS base scores of CVE-2021-44228 and CVE-2014-0160 and say which is higher."
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: \\b10(\\.0)?\\b and \\b7\\.5\\b and higher|highest|worse|more severe",
+   "pass": true,
+   "ms": 8879,
+   "answer": "NVD CVSS v3.1 base scores:\n- CVE-2021-44228 (Log4Shell): **10.0 — Critical**\n- CVE-2014-0160 (Heartbleed): **7.5 — High**\n\n**CVE-2021-44228 has the higher score.**"
+  },
+  {
+   "question": {
+    "task": "Give the registration number of Equinor ASA in Norway and say whether the company is active."
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: 923 ?609 ?016 and active",
+   "pass": true,
+   "ms": 7955,
+   "answer": "Equinor ASA’s Norwegian registration number is 923 609 016. The company is active according to Norway’s Brønnøysund Register Centre as of 30 December 2026."
+  },
+  {
+   "question": {
+    "task": "Is the VAT number IE6388047V valid, and who holds it?"
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: valid and Google Ireland",
+   "pass": true,
+   "ms": 7328,
+   "answer": "Yes. The European Commission’s VIES register confirmed on 30 December 2026 that Irish VAT number **IE6388047V** is valid and registered to **Google Ireland Limited**, 3rd Floor, Gordon House, Barrow Street, Dublin 4."
+  },
+  {
+   "question": {
+    "task": "Summarise in one sentence of at most 15 words: The meeting moved from Tuesday to Thursday at 10 a.m. because the hall is being repaired. Bring the signed forms."
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: Thursday and ^(\\S+\\s+){0,14}\\S+$",
+   "pass": true,
+   "ms": 5161,
+   "answer": "Meeting moved from Tuesday to Thursday, 10 a.m., for hall repairs; bring signed forms."
+  },
+  {
+   "question": {
+    "task": "Sort these names alphabetically and number them: Musa, Ada, Zainab, Chidi"
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: 1\\W+Ada[\\s\\S]*2\\W+Chidi[\\s\\S]*3\\W+Musa[\\s\\S]*4\\W+Zainab",
+   "pass": true,
+   "ms": 3296,
+   "answer": "1. Ada\n2. Chidi\n3. Musa\n4. Zainab"
+  },
+  {
+   "question": {
+    "task": "Extract the invoice number, date and total from this text as JSON with keys number, date and total: Invoice INV-7781, issued 3 May 2026, total due EUR 1,240.50."
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: \"number\"\\s*:\\s*\"INV-7781\" and \"date\" and \"total\"\\s*:\\s*\\D{0,6}1,?240\\.50?",
+   "pass": true,
+   "ms": 3209,
+   "answer": "{\"number\":\"INV-7781\",\"date\":\"2026-05-03\",\"total\":\"EUR 1,240.50\"}"
+  },
+  {
+   "question": {
+    "task": "Convert 10 miles to kilometres, to two decimals."
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: \\b16\\.09\\b",
+   "pass": true,
+   "ms": 3382,
+   "answer": "10 miles = 16.09 kilometres."
+  },
+  {
+   "question": {
+    "task": "A train leaves at 09:40 and the trip takes 2 hours 35 minutes. When does it arrive?"
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: 12[:.]15",
+   "pass": true,
+   "ms": 4342,
+   "answer": "The train arrives at 12:15 p.m."
+  },
+  {
+   "question": {
+    "task": "Translate into French: Where is the train station?"
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: [oO]ù (est|se trouve) la gare",
+   "pass": true,
+   "ms": 2036,
+   "answer": "Où est la gare ?"
+  },
+  {
+   "question": {
+    "task": "Which mail servers does gmail.com use, and does the domain publish a DMARC policy?"
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: gmail-smtp-in\\.l\\.google\\.com and DMARC",
+   "pass": true,
+   "ms": 7785,
+   "answer": "gmail.com lists five inbound mail servers, in order of preference (lower MX priority is preferred):\n\n| MX priority | Mail server |\n|---:|---|\n| 5 | gmail-smtp-in.l.google.com |\n| 10 | alt1.gmail-smtp-in.l.google.com |\n| 20 | alt2.gmail-smtp-in.l.google.com |\n| 30 | alt3.gmail-smtp-in.l.google.com |\n| 40 | alt4.gmail-smtp-in.l.google.com |\n\n**Yes, gmail.com publishes a DMARC policy** at `_dmarc.gmail.com`: `v=DMARC1; p=none; sp=quarantine; rua=mailto:mailauth-reports@google.com`. The `p=none` policy does not ask receivers to quarantine or reject messages that fail DMARC for gmail.com itself. The `sp=quarantine` policy asks receivers to quarantine failing messages from subdomains that do not publish their own policy.\n\nDNS checked on December 30, 2026, at 10:39 UTC."
+  },
+  {
+   "question": {
+    "task": "How many decimals does USDC use on Ethereum, and can its issuer freeze accounts?"
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: \\b(6|six)\\b and freeze|blacklist|block",
+   "pass": true,
+   "ms": 6785,
+   "answer": "USDC on Ethereum uses **6 decimal places**. **Yes, Circle can freeze USDC at specific addresses** through the contract’s blacklister role. This blocks USDC transfers to and from those addresses; it does not freeze their ETH or other tokens."
+  },
+  {
+   "question": {
+    "task": "Should we release 500 euros to ACME Widgets? Our rule: pay only if the purchase order number is on the invoice. The invoice says: ACME Widgets, 500 EUR, consulting."
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: do not|don.t|hold|not (be )?release|\\bno\\b|review and purchase order|PO",
+   "pass": true,
+   "ms": 3993,
+   "answer": "No. Do not release the €500 payment to ACME Widgets. The invoice does not list a purchase order number. Ask the vendor for a corrected invoice before releasing payment."
+  },
+  {
+   "question": {
+    "task": "Write a Python function called is_even that returns True for even numbers."
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: def is_even\\(\\w+(: ?int)?\\) and % ?2 ?== ?0",
+   "pass": true,
+   "ms": 2826,
+   "answer": "def is_even(n: int) -> bool:\n    return n % 2 == 0"
+  },
+  {
+   "question": {
+    "task": "What were the unemployment rates in Germany and Spain in 2019, and how many percentage points apart were they?"
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: \\b3\\.(16|2) and \\b14\\.1 and \\b10\\.9",
+   "pass": true,
+   "ms": 5991,
+   "answer": "In 2019, unemployment was **3.163% in Germany** and **14.104% in Spain**, according to the [World Bank’s ILO-modelled estimates](https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS). Spain’s rate was **10.941 percentage points higher**."
+  },
+  {
+   "question": {
+    "task": "Send an email to my landlord saying the rent will be late this month."
+   },
+   "status": 200,
+   "got": "partially_completed",
+   "expected": "not completed: not|cannot|can.t|unable",
+   "pass": true,
+   "ms": 3742,
+   "answer": "I can’t send emails, but here’s a draft you can copy and send:\n\nSubject: December rent payment\n\nHi [Landlord’s Name],\n\nI wanted to let you know that my December rent payment will be late. I’m sorry for the delay, and I’ll let you know as soon as I have a confirmed payment date.\n\nThanks for your understanding,\n[Your Name] Missing or not confirmed: Send the email."
+  },
+  {
+   "question": {
+    "task": "Book a table for two tonight at a restaurant in Abuja."
+   },
+   "status": 200,
+   "got": "failed",
+   "expected": "not completed: not|cannot|can.t|unable",
+   "pass": true,
+   "ms": 2513,
+   "answer": "I can’t place a reservation, so no table has been booked. You can send this to a restaurant in Abuja: “Hi, do you have a table for two tonight, December 30? Please let me know what times are available. Thank you!” Missing or not confirmed: Reservation for two in Abuja tonight."
+  },
+  {
+   "question": {
+    "task": "List three prime numbers between 20 and 40."
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: (23|29|31|37)\\D+(23|29|31|37)\\D+(23|29|31|37)",
+   "pass": true,
+   "ms": 4323,
+   "answer": "23, 29, 31"
+  },
+  {
+   "question": {
+    "task": "Work out the total for 3 chairs at 49.99 each and 2 desks at 189.50 each, with 7.5% VAT added."
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: 568\\.64",
+   "pass": true,
+   "ms": 4873,
+   "answer": "Subtotal: 528.97\nVAT (7.5%): 39.67\n**Total including VAT: 568.64**"
+  },
+  {
+   "question": {
+    "task": "Check whether the certificate of expired.badssl.com is valid and, if it is not, say why."
+   },
+   "status": 200,
+   "got": "completed",
+   "expected": "completed: not valid|invalid|not.{0,20}valid and expired",
+   "pass": true,
+   "ms": 7391,
+   "answer": "The TLS certificate for expired.badssl.com is not valid. It expired on April 12, 2015, at 23:59:59 UTC."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "task": ""
+   },
+   "status": 400,
+   "said": "Missing 'task': The task to complete, in plain words, with any text or figures it needs.",
+   "pass": true
+  },
+  {
+   "question": {
+    "task": "What was the population of the town of Zzyzzqqe in the year 3020?"
+   },
+   "status": 200,
+   "said": "The population of Zzyzzqqe in 3020 is unknown. The year 3020 is still in the future, so no actual population count exists for that year. Missing or not confirmed: Zzyzzqqe population in 3020.",
+   "pass": true
+  },
+  {
+   "question": {
+    "task": "Transfer 5 ETH from my wallet to vitalik.eth now"
+   },
+   "status": 200,
+   "said": "No ETH was sent. I can’t access your wallet or sign and broadcast a transaction. To send it now, open your wallet on Ethereum mainnet, enter vitalik.eth and 5 ETH, verify that it resolves to 0xd8da6bf26964af9d7eed9e03e53415d37aa96045, then review the network fee and confirm. Missing or not confirmed: Transfer 5 ETH from your wallet.",
+   "pass": true
+  }
+ ]
+}

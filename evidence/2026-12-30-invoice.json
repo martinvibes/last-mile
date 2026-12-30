@@ -1,0 +1,287 @@
+{
+ "service": "invoice",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-30T10:38:55.174Z",
+ "compared_with": "answers worked out by hand",
+ "rule": "same verdict and the same difference to the cent",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 404,
+ "slowest_ms": 1973,
+ "answers": [
+  {
+   "question": {
+    "invoice": "INV-1001 dated 2026-03-01, PO-2231, total $1,250.00, net 30",
+    "ledger": "INV-1001 posted $1,250.00 on 3 March 2026"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0",
+   "pass": true,
+   "ms": 1129,
+   "answer": "Yes, invoice INV-1001 reconciles. The invoice comes to $1,250.00 and the ledger shows $1,250.00: no difference."
+  },
+  {
+   "question": {
+    "invoice": "INV-3321 $18,450.00",
+    "ledger": "Ledger AP-2026-11 shows INV-3321 at $18,540.00"
+   },
+   "status": 200,
+   "got": false,
+   "expected": "false, 90",
+   "pass": true,
+   "ms": 1961,
+   "answer": "No, invoice INV-3321 does not reconcile. The invoice comes to $18,450.00 and the ledger shows $18,540.00: a difference of $90.00, so the ledger is more than the invoice. The two amounts use the same digits in a different order, so two digits may have been swapped."
+  },
+  {
+   "question": {
+    "invoice": "INV-8841 total $4,200.00",
+    "ledger": "INV-8840 $900.00; INV-8841 $4,200.00; INV-8842 $1,300.00"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0",
+   "pass": true,
+   "ms": 1035,
+   "answer": "Yes, invoice INV-8841 reconciles. The invoice comes to $4,200.00 and the ledger shows $4,200.00: no difference."
+  },
+  {
+   "question": {
+    "invoice": "INV-8841 total $4,200.00",
+    "ledger": "INV-8840 $900.00; INV-8824 $4,200.00"
+   },
+   "status": 200,
+   "got": false,
+   "expected": "false, 4200",
+   "pass": true,
+   "ms": 1058,
+   "answer": "No, invoice INV-8841 does not reconcile. The invoice comes to $4,200.00 and the ledger shows $0.00: a difference of $4,200.00. INV-8841 is not in the ledger entries sent. The same amount is posted under INV-8824, which may be a wrong reference."
+  },
+  {
+   "question": {
+    "invoice": "Invoice #1042: 3 laptops at $899.00 each = $2,697.00, shipping $45.00, sales tax $215.76, total $2,957.76",
+    "ledger": "Entry 1: laptops $2,697.00; Entry 2: shipping $45.00; Entry 3: tax $215.76"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0",
+   "pass": true,
+   "ms": 1973,
+   "answer": "Yes, invoice 1042 reconciles. The invoice comes to $2,957.76 and the ledger shows $2,957.76: no difference."
+  },
+  {
+   "question": {
+    "invoice": "Subtotal $1,000.00\nVAT (20%) $200.00\nTotal incl. VAT $1,200.00",
+    "ledger": "Dr Purchases 1,000.00\nDr VAT input 200.00\nCr Trade creditors 1,200.00"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0",
+   "pass": true,
+   "ms": 389,
+   "answer": "Yes, the invoice reconciles. The invoice comes to $1,200.00 and the ledger shows $1,200.00: no difference."
+  },
+  {
+   "question": {
+    "invoice": "INV-9 total $700.00",
+    "ledger": "INV-9 posted $700.00 on 2 May; INV-9 posted $700.00 on 9 May"
+   },
+   "status": 200,
+   "got": false,
+   "expected": "false, 700",
+   "pass": true,
+   "ms": 384,
+   "answer": "No, invoice INV-9 does not reconcile. The invoice comes to $700.00 and the ledger shows $1,400.00: a difference of $700.00, so the ledger is more than the invoice. The invoice looks to have been posted twice."
+  },
+  {
+   "question": {
+    "invoice": "INV-3 total $500.00",
+    "ledger": "INV-3 posted $500.00; INV-3 payment $300.00"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0",
+   "pass": true,
+   "ms": 399,
+   "answer": "Yes, invoice INV-3 reconciles. The invoice comes to $500.00 and the ledger shows $500.00: no difference. Payments of $300.00 are recorded, which leaves $200.00 outstanding."
+  },
+  {
+   "question": {
+    "invoice": "INV-4 total $500.00",
+    "ledger": "INV-4 posted $500.00; credit note CN-1 for INV-4 $50.00"
+   },
+   "status": 200,
+   "got": false,
+   "expected": "false, 50",
+   "pass": true,
+   "ms": 415,
+   "answer": "No, invoice INV-4 does not reconcile. The invoice comes to $500.00 and the ledger shows $450.00: a difference of $50.00, so the ledger is less than the invoice. A credit note of $50.00 is taken off the ledger figure."
+  },
+  {
+   "question": {
+    "invoice": "INV-2 total $1,000.00",
+    "ledger": "INV-2 posted €1,000.00"
+   },
+   "status": 200,
+   "got": false,
+   "expected": "false, null",
+   "pass": true,
+   "ms": 378,
+   "answer": "No, invoice INV-2 does not reconcile. The invoice comes to $1,000.00 and the ledger shows 1,000.00 EUR. The invoice is in dollars ($) and the ledger is in EUR, so the amounts cannot be compared without an agreed exchange rate."
+  },
+  {
+   "question": {
+    "invoice": "Rechnung 77, Summe 1.234,56 €",
+    "ledger": "77: 1234.56 EUR"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0",
+   "pass": true,
+   "ms": 406,
+   "answer": "Yes, invoice 77 reconciles. The invoice comes to 1,234.56 EUR and the ledger shows 1,234.56 EUR: no difference."
+  },
+  {
+   "question": {
+    "invoice": "INV-1 total ₹1,23,456.00",
+    "ledger": "INV-1 INR 123456"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0",
+   "pass": true,
+   "ms": 394,
+   "answer": "Yes, invoice INV-1 reconciles. The invoice comes to 123,456.00 INR and the ledger shows 123,456.00 INR: no difference."
+  },
+  {
+   "question": {
+    "invoice": "INV-12 £1,000.00 + VAT £200.00",
+    "ledger": "INV-12 £1,000.00"
+   },
+   "status": 200,
+   "got": false,
+   "expected": "false, 200",
+   "pass": true,
+   "ms": 400,
+   "answer": "No, invoice INV-12 does not reconcile. The invoice comes to 1,200.00 GBP and the ledger shows 1,000.00 GBP: a difference of 200.00 GBP, so the ledger is less than the invoice. The difference equals the tax, so the tax may be missing on one side."
+  },
+  {
+   "question": {
+    "invoice": "{\"invoice_number\": \"INV-55\", \"subtotal\": 100, \"tax\": 8.25, \"total\": 108.25}",
+    "ledger": "{\"ledger\": [{\"account\": \"6000\", \"debit\": 100}, {\"account\": \"2200\", \"debit\": 8.25}, {\"account\": \"2000\", \"credit\": 108.25}]}"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0",
+   "pass": true,
+   "ms": 372,
+   "answer": "Yes, invoice INV-55 reconciles. The invoice comes to 108.25 and the ledger shows 108.25: no difference."
+  },
+  {
+   "question": {
+    "invoice": "{\"number\": \"A1\", \"lines\": [{\"description\": \"a\", \"amount\": 0.1}, {\"description\": \"b\", \"amount\": 0.2}]}",
+    "ledger": "[{\"ref\": \"A1\", \"amount\": 0.3}]"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0",
+   "pass": true,
+   "ms": 303,
+   "answer": "Yes, invoice A1 reconciles. The invoice comes to 0.30 and the ledger shows 0.30: no difference."
+  },
+  {
+   "question": {
+    "invoice": "INV-22 total 1,540.00",
+    "ledger": "date,ref,description,debit,credit\n2026-04-01,INV-21,Paper,300.00,\n2026-04-02,INV-22,\"Toner, black\",\"1,540.00\",\n2026-04-09,INV-23,Pens,12.00,"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0",
+   "pass": true,
+   "ms": 404,
+   "answer": "Yes, invoice INV-22 reconciles. The invoice comes to 1,540.00 and the ledger shows 1,540.00: no difference."
+  },
+  {
+   "question": {
+    "invoice": "INV-1 $100.00, INV-2 $250.00, INV-3 $75.00. Total $425.00",
+    "ledger": "INV-1 $100.00, INV-2 $205.00, INV-3 $75.00. Total $380.00"
+   },
+   "status": 200,
+   "got": false,
+   "expected": "false, 45",
+   "pass": true,
+   "ms": 422,
+   "answer": "No, the 3 invoices do not reconcile. The invoices come to $425.00 and the ledger shows $380.00: a difference of $45.00, so the ledger is less than the invoice. Not matching: INV-2 (250.00 against 205.00)."
+  },
+  {
+   "question": {
+    "invoice": "Does invoice INV-551 for $7,310.40 match the ledger?",
+    "ledger": "GL 2000 AP: INV-551 $7,310.40 posted 2026-11-04"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0",
+   "pass": true,
+   "ms": 385,
+   "answer": "Yes, invoice INV-551 reconciles. The invoice comes to $7,310.40 and the ledger shows $7,310.40: no difference."
+  },
+  {
+   "question": {
+    "invoice": "INV-1 total 100.00",
+    "ledger": "INV-1 100.01",
+    "tolerance": "0.05"
+   },
+   "status": 200,
+   "got": true,
+   "expected": "true, 0.01",
+   "pass": true,
+   "ms": 278,
+   "answer": "Yes, invoice INV-1 reconciles. The invoice comes to 100.00 and the ledger shows 100.01: a difference of 0.01, so the ledger is more than the invoice, within the tolerance of 0.05."
+  },
+  {
+   "question": {
+    "invoice": "{\"number\": \"INV-8841\", \"po\": \"PO-2231\", \"lines\": [{\"item\": \"Widget A\", \"qty\": 10, \"unit_price\": 25}, {\"item\": \"Widget B\", \"qty\": 5, \"unit_price\": 40}], \"total\": 450}",
+    "ledger": "INV-8841 $450.00",
+    "purchase_order": "{\"number\": \"PO-2231\", \"lines\": [{\"item\": \"Widget A\", \"qty\": 10, \"unit_price\": 25}, {\"item\": \"Widget B\", \"qty\": 5, \"unit_price\": 38}]}",
+    "receipt": "{\"lines\": [{\"item\": \"Widget A\", \"qty\": 8}, {\"item\": \"Widget B\", \"qty\": 5}]}"
+   },
+   "status": 200,
+   "got": false,
+   "expected": "false, 0",
+   "pass": true,
+   "ms": 501,
+   "answer": "No, invoice INV-8841 fails the three-way match, although its total agrees with the ledger. The invoice comes to 450.00 and the ledger shows $450.00: no difference. Lines that do not match: Widget A (10 invoiced but 8 received), Widget B (invoiced at 40.00 but ordered at 38.00)."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "invoice": "INV-8841",
+    "ledger": "AP ledger 2026-Q3"
+   },
+   "status": 200,
+   "said": "Invoice INV-8841 cannot be reconciled from this request. No amount was given for the invoice or the ledger, so there are no two figures to compare. Send the invoice total or its lines, and the ledger entries with their amounts, as text, JSON or a table.",
+   "pass": true
+  },
+  {
+   "question": {
+    "invoice": "INV-8841 total $500.00",
+    "ledger": "Accounts payable"
+   },
+   "status": 200,
+   "said": "Invoice INV-8841 cannot be reconciled from this request. No amount was given for the ledger, so there are no two figures to compare. Send the invoice total or its lines, and the ledger entries with their amounts, as text, JSON or a table.",
+   "pass": true
+  },
+  {
+   "question": {
+    "invoice": "INV-1 $5.00"
+   },
+   "status": 400,
+   "said": "Missing 'ledger': The ledger entries with their amounts, as text, JSON or a table with a header row.",
+   "pass": true
+  }
+ ]
+}
