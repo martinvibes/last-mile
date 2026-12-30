@@ -88,9 +88,9 @@ export function page(services: Service[], results: Map<string, Result>, film = f
 ${groups.map((g) => `<div class="group"><h3>${esc(g.title)}</h3><div class="list"><p class="names">${g.services.map((s) => `<button type="button" aria-expanded="false" aria-controls="about-${s.id}">${esc(s.name)}</button>`).join(' ')}</p>
 ${g.services.map((s) => service(byId.get(s.id)!, s, results.get(s.id))).join('\n')}</div></div>`).join('\n')}
 </section>
-${film ? `<section class="film"><h2>An agent checks a payment.</h2><video controls preload="metadata" width="1920" height="1080">
+${film ? `<section class="film"><h2>Watch an agent ask before it pays.</h2><video controls preload="none" poster="/film.jpg" width="1920" height="1080">
 <source src="/demo.mp4" type="video/mp4">
-<track kind="captions" src="/demo.vtt" srclang="en" label="English" default>
+<track kind="captions" src="/demo.vtt" srclang="en" label="English">
 </video><p class="small"><a href="/demo.vtt">Read the spoken text</a></p></section>` : ''}
 ${tests(services, results)}
 <section class="connect" id="connect">

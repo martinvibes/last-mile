@@ -37,6 +37,7 @@ test('the packaged site answers requests and carries every setup file unchanged'
 
 test('the front page shows the film with its captions once there is one', () => {
   const html = page(services, new Map(), true);
-  assert.match(html, /<video[^>]* controls[^>]* preload="metadata"[^>]*>\s*<source src="\/demo\.mp4" type="video\/mp4">\s*<track kind="captions" src="\/demo\.vtt" srclang="en" label="English" default>/);
+  assert.match(html, /<video[^>]* controls[^>]* preload="none"[^>]* poster="\/film\.jpg"[^>]*>\s*<source src="\/demo\.mp4" type="video\/mp4">\s*<track kind="captions" src="\/demo\.vtt" srclang="en" label="English">/);
+  assert.ok(existsSync(new URL('../public/film.jpg', import.meta.url)), 'the poster is there');
   assert.doesNotMatch(page(services, new Map()), /<video/);
 });
