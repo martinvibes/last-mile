@@ -231,10 +231,36 @@ function sameParty(a: number, b: number): boolean {
   return a === b || names(b).some((n) => mine.has(n));
 }
 
+/** The words that tell one organisation from another: not legal forms, not trade words, not very short ones. */
+const own = (s: string) => words(s).filter((w) => w.length > 3 && !LIGHT.has(w) && !GENERIC.has(w));
+let byName: Map<string, number[]> | undefined;
+/** Listings of organisations by the telling words of each of their names. A name without a word of its own joins nothing. */
+function organisations(): Map<string, number[]> {
+  if (byName) return byName;
+  byName = new Map();
+  (data.entries as unknown as Row[]).forEach((r, row) => {
+    if (r[2] !== 'o') return;
+    for (const key of new Set((r.slice(4) as string[]).filter((n) => own(n).length > 0).map(telling))) { const a = byName!.get(key); if (a) a.push(row); else byName!.set(key, [row]); }
+  });
+  return byName;
+}
+type Linked = Found & { via: List };
+/** The same organisation on lists that hold none of the names asked for: Garantex Europe OU is Garantex on the EU list, and the US entry has both names.
+ * The name that joins them must hold a word of the name that matched: Hezbollah and the Houthis are both also called Ansar Allah. */
+function elsewhere(party: Found[]): Linked[] {
+  const on = new Set(party.map((m) => m.list)), out = new Map<List, Linked>();
+  for (const m of party) if (rowOf(m.row)[2] === 'o') for (const name of (rowOf(m.row).slice(4) as string[]).filter((n) => own(n).some((w) => own(m.name).includes(w)))) for (const row of organisations().get(telling(name)) ?? []) {
+    const list = rowOf(row)[0];
+    if (!on.has(list) && !out.has(list)) out.set(list, { ...asMatch(row, (rowOf(row).slice(4) as string[]).find((n) => telling(n) === telling(name))!, m.score), via: m.list });
+  }
+  return [...out.values()];
+}
+
 /** Listings close enough to count, and among them those that share a name with the closest one. */
-export function possible(name: string): { all: Found[]; hits: Found[]; party: Found[] } {
+export function possible(name: string): { all: Found[]; hits: Found[]; party: Found[]; linked: Linked[] } {
   const all = look(name), hits = all.filter((m) => m.score >= MATCH);
-  return { all, hits, party: hits.filter((m) => sameParty(hits[0].row, m.row)) };
+  const party = hits.filter((m) => sameParty(hits[0].row, m.row));
+  return { all, hits, party, linked: elsewhere(party) };
 }
 
 export type Owner = { name: string; percent: number };
@@ -266,10 +292,10 @@ const OWNERSHIP_RULES = {
   US: '50% or more held in total by blocked persons. Control without ownership is not enough.',
   UK: 'More than 50% held, or control by a listed person.',
   EU: '50% or more held, or control by a listed person.',
-  UN: 'No percentage rule in the list itself.',
+  UN: 'The UN sets no percentage. Its resolutions freeze what a listed party owns or controls, directly or indirectly, and each member state applies them through its own law.',
 };
 function ownership(text: string) {
-  const parsed = parseOwners(text).map((o) => ({ ...o, found: look(o.name).filter((m) => m.score >= 0.9) }));
+  const parsed = parseOwners(text).map((o) => { const found = look(o.name).filter((m) => m.score >= 0.9); return { ...o, found: [...found, ...elsewhere(found.filter((m) => sameParty(found[0].row, m.row)))] }; });
   // One party under two of its names is one owner, on the same lists. Its share may have been written down twice.
   const same = (a: Found[], b: Found[]) => a.length > 0 && b.length > 0 && sameParty(a[0].row, b[0].row);
   const owners = parsed.map(({ found, ...o }) => ({ ...o, lists: [...new Set(parsed.filter((p) => p.found === found || same(p.found, found)).flatMap((p) => p.found.map((m) => m.list)))] }));
@@ -318,15 +344,15 @@ export const sanctions: Service = {
     }
     // Several people can share a name, so the lists named are those that hold the best match.
     const listed = wallet ? (wallets[/^0x/i.test(wallet) ? wallet.toLowerCase() : wallet] ?? []).map((row) => asMatch(row, mainName(row), 1)) : [];
-    const { all, hits, party } = wallet ? { all: listed, hits: listed, party: listed } : possible(held ?? name), others = hits.filter((m) => !party.includes(m));
-    const top = [...party, ...others].slice(0, 5);
+    const { all, hits, party, linked } = wallet ? { all: listed, hits: listed, party: listed, linked: [] } : possible(held ?? name), others = hits.filter((m) => !party.includes(m));
+    const top = [...party, ...linked.map(({ via, ...m }) => m), ...others].slice(0, 5);
     const lists = ALL.filter((l) => party.some((m) => m.list === l));
     const best = all[0]?.score ?? 0;
     const owned = q.owners ? ownership(q.owners) : null;
     const when = `US ${dates.US}, UK ${dates.UK}, EU ${dates.EU}, UN ${dates.UN}`;
     const on = `${and(lists.map((l) => `${LISTS[l].short} (entry ${party.find((m) => m.list === l)!.reference})`))} sanctions ${lists.length > 1 ? 'lists' : 'list'}`;
-    const off = ALL.filter((l) => l !== 'US-NONSDN' && !lists.includes(l) && !others.some((m) => m.list === l)).map((l) => (l === 'US' && lists.includes('US-NONSDN') ? 'US SDN' : LISTS[l].short));
-    const effect = () => ` ${top[0].list_name}: ${top[0].restricts}.${off.length ? ` No match by that ${wallet ? 'address' : 'name'} on the ${and(off)} list${off.length > 1 ? 's' : ''}.` : ''}`;
+    const off = ALL.filter((l) => l !== 'US-NONSDN' && !lists.includes(l) && ![...others, ...linked].some((m) => m.list === l)).map((l) => (l === 'US' && lists.includes('US-NONSDN') ? 'US SDN' : LISTS[l].short));
+    const effect = () => ` ${top[0].list_name}: ${top[0].restricts}.${linked.map((m) => ` The ${LISTS[m.list].short} list has it as ${m.name} (entry ${m.reference}), a name the ${LISTS[m.via].short} entry gives for it.`).join('')}${off.length ? ` No match by that ${wallet ? 'address' : 'name'} on the ${and(off)} list${off.length > 1 ? 's' : ''}.` : ''}`;
     const known = party.map((m) => identifiers(m.row)).find((a) => a.length)?.slice(0, 2).join(', ');
     let answer: string;
     if (wallet) {
@@ -341,7 +367,7 @@ export const sanctions: Service = {
       answer = `No, the name "${name}" is not on the US, UK, EU or UN sanctions lists, and no listed name is close enough to count (lists dated ${when}).${all.length ? ` The nearest listed name is ${all[0].name} (${LISTS[all[0].list].short}, a ${all[0].type.replace('organisation', 'company or group')}).` : ''}`;
     }
     return {
-      fields: { name, matched: hits.length > 0, match_score: best, lists: lists.map((l) => LISTS[l].name), matches: top.map(shown), ...owned?.fields },
+      fields: { name, matched: hits.length > 0, match_score: best, lists: ALL.filter((l) => lists.includes(l) || linked.some((m) => m.list === l)).map((l) => LISTS[l].name), matches: top.map(shown), ...owned?.fields },
       answer: answer + (owned?.answer ?? ''),
       as_of: `${data.read}T00:00:00Z`,
       sources: (['US', 'UK', 'EU', 'UN'] as List[]).map((l) => ({ name: LISTS[l].name, url: LISTS[l].url, read_at: `${data.read}T00:00:00Z`, note: `list dated ${dates[l]}` })),

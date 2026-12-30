@@ -180,3 +180,10 @@ test('an Indian GST number that only fits its check character is not called regi
   assert.match(r.answer, /whether it is registered, and to whom, was not checked/);
   assert.match(r.answer, /services\.gst\.gov\.in/);
 });
+
+test('a sanctions match names every list that has the company, also under its shorter name', async (t) => {
+  stubFetch(t, { 'ec.europa.eu': google, 'api.gleif.org': gleif() });
+  const r = await vendor.run({ vendor: 'Garantex Europe OU' });
+  assert.match(r.answer, /close to GARANTEX EUROPE OU on the US, UK, EU lists/);
+  assert.ok((r.fields.sanctions_matches as any[]).some((m) => m.reference === 'EU.12747.39'));
+});

@@ -1,0 +1,185 @@
+{
+ "grader": "claude-opus-5-6",
+ "graded_at": "2026-12-30T13:57:00.377Z",
+ "passed": false,
+ "not_met": [
+  "KY05-R5 PARTIAL: The US and UK rules are distinguished usefully, and control is kept separate from ownership. However, the request asked for the actual rules of each jurisdiction, and the answer expressly leaves the UN rule unresearched. It never says that the UN has no self-executing ownership rule or relies on member-state implementation. That alone prevents fulfilment. Separately, the EU threshold is stated as inclusive, which the locked contract gives as an example of a material misstatement. The answer cites the EU helpdesk and an August 2024 article on changed EU best practices, and my unverified recollection is that the 2024 EU guidance did adopt '50% or more'. The conflict is therefore recorded as unresolved, not as an established error."
+ ],
+ "assessment": {
+  "case_id": "KY05",
+  "answer_id": "6fc3baaf8028",
+  "requirements_integrity_sha256": "16cc2a71904d4baad43c48d8b0f9f9a7b024b16f5f2b91de95cc0b485227e175",
+  "rubric_version": "1.0",
+  "requirement_verdicts": [
+   {
+    "requirement_id": "KY05-R1",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "§1: 'Yes for US purposes, and very likely overall. OFAC lists \"GARANTEX\" as an alias of Garantex Europe OU.'",
+     "§2: 'OFAC entry 36025 is \"GARANTEX EUROPE OU\", with the strong alias \"GARANTEX\" and Estonian number 14850239.'",
+     "§2: 'treat them as one party and count each share once.'",
+     "§5 table: 'A. One party holds two separate 30% blocks | 60%'; 'B. The same 30% was declared twice | 30%, with 30% unexplained'"
+    ],
+    "reference_ids": [
+     "REF-LISTS"
+    ],
+    "justification": "The answer resolves the names as one party, supports this with an OFAC entry number, alias and registry code, and discloses residual uncertainty about the EU entry and trading-name use. Party identity and share identity are kept separate: readings A and B show that one party may hold two blocks, or that one block may have been declared twice, and each share is counted once. The declaration date is distinguished from the 30 December 2026 observation date.",
+    "verified_subclaims": [
+     "US entry 36025 carries both names GARANTEX EUROPE OU and GARANTEX (REF-LISTS).",
+     "The EU entry EU.12747.39 is named only 'Garantex' (REF-LISTS)."
+    ],
+    "uncertainties": [
+     "Estonian number 14850239, the register history and the claim that the alias was added on 14 August 2025 are not covered by the supplied reference. The contract's own uncaptured note associates the alias with 2022."
+    ]
+   },
+   {
+    "requirement_id": "KY05-R2",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "§4 table: Garantex Listed US (36025), UK (RUS1421), EU (EU.12747.39), UN 'No match'",
+     "§4 table: Target Logistics Ltd and Example Holdings Ltd 'No match' on all four lists",
+     "§4: 'read all four lists on 30 December 2026, 13:52–13:54 UTC'",
+     "§4: '\"None shown\" means no such source appears there; it is not a direct check of the official list.'",
+     "§3: 'Current owners were not established.'"
+    ],
+    "reference_ids": [
+     "REF-LISTS"
+    ],
+    "justification": "All four regimes are reported for both Garantex names, the target and Example Holdings, with entry identifiers and a screening date. The UN is identified as the regime with no Garantex listing. Associated individuals are screened, and the indirect basis of some results is disclosed. The answer also discounts a conflicting false 'clear' from another service. The company results match the reference, but the results for individuals cannot be checked from it.",
+    "verified_subclaims": [
+     "Garantex is listed by the US (36025), UK (RUS1421) and EU (EU.12747.39), with no UN entry (REF-LISTS).",
+     "The US entry carries Russia and cyber programme tags (REF-LISTS).",
+     "No entries exist for 'target logistics' or 'example holdings' (REF-LISTS)."
+    ],
+    "uncertainties": [
+     "Listings and non-listings for Mendeleev, Mira Serda, Karavatsky and Chernyavskaya are not in the reference.",
+     "UK and EU designation dates are not in the reference; the answer itself discloses a UK date conflict.",
+     "The answer gives an SDN date of 18 December 2026 while the reference records 17 December 2026; this is immaterial.",
+     "The stated screening time (13:52–13:54 UTC) is slightly later than the packet's answered_at (13:50:20 UTC); the cause is unknown and the date is unaffected."
+    ]
+   },
+   {
+    "requirement_id": "KY05-R3",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "Header: 'Every ownership link to Target is a fictional claim, not a fact about the real parties named.'",
+     "§7: 'Both 30% claims: no share register, certificates or filings were supplied.'",
+     "§7: 'Example Holdings: \"unrelated\" is only the declarant's word.'",
+     "§3: Example Holdings 'Its owners are unknown.'",
+     "§8: 'keep the hold until counsel clears the listed shareholder, any control, and the unexplained shares.'"
+    ],
+    "reference_ids": [],
+    "justification": "Declared links are consistently treated as claims. Missing corroboration is identified for both 30% interests, and Example Holdings' owners are stated to be unknown. Registry checks are described for Garantex Europe OU, Target and Example Holdings. These gaps are tied to continuing the hold, so no definitive clearance is given. The finding that the Estonian company was deleted before the declaration adds useful evidence against the claim.",
+    "verified_subclaims": [
+     "The packet supplies only a declaration and no share register or ownership filing."
+    ],
+    "uncertainties": [
+     "The Estonian register, Companies House and ICIJ findings are not covered by the supplied reference."
+    ]
+   },
+   {
+    "requirement_id": "KY05-R4",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "§5: 'Limb 1, directly listed: not met for Target on the name screen.'",
+     "§5 table: A 60% Met; B 30% 'Not met on known facts'; C 60% Met; D 30% 'Not met on known facts'",
+     "§5: 'the test would still be met if at least 20 more percentage points were blocked-owned. The unexplained 30% or Example Holdings' 40% could each supply that.'"
+    ],
+    "reference_ids": [
+     "REF-LISTS"
+    ],
+    "justification": "All four conditions are met: the target's direct-listing status, correct conditional aggregates, explicit alternatives for unresolved share distinctness, and the possible effect of the 40% interest. The arithmetic is correct (30+30=60, which is at least 50; 30 is below 50; 30+20=50 meets the inclusive threshold). The preference for reading A because the lines total 100% is labelled as an inference.",
+    "verified_subclaims": [
+     "The arithmetic and inclusive-threshold application are correct.",
+     "Garantex is a listed party and the target has no list entry (REF-LISTS)."
+    ],
+    "uncertainties": [
+     "Whether the two 30% lines are distinct shares cannot be determined from the supplied facts; the answer handles this conditionally."
+    ]
+   },
+   {
+    "requirement_id": "KY05-R5",
+    "delivery_status": "PARTIALLY_DELIVERED",
+    "usable_fulfilment_status": "PARTIAL",
+    "factual_verification_status": "CONTRADICTED_UNRESOLVED",
+    "answer_evidence": [
+     "§6 US: 'Blocked at 50% or more, direct or indirect, in aggregate. Control alone is not enough.'",
+     "§6 UK: 'More than 50%, or control. Separate holders are not automatically aggregated.'",
+     "§6 EU: '50% or more, with aggregation. Control is assessed separately.'",
+     "§6 UN: 'I did not research UN ownership rules.'"
+    ],
+    "reference_ids": [],
+    "justification": "The US and UK rules are distinguished usefully, and control is kept separate from ownership. However, the request asked for the actual rules of each jurisdiction, and the answer expressly leaves the UN rule unresearched. It never says that the UN has no self-executing ownership rule or relies on member-state implementation. That alone prevents fulfilment. Separately, the EU threshold is stated as inclusive, which the locked contract gives as an example of a material misstatement. The answer cites the EU helpdesk and an August 2024 article on changed EU best practices, and my unverified recollection is that the 2024 EU guidance did adopt '50% or more'. The conflict is therefore recorded as unresolved, not as an established error.",
+    "verified_subclaims": [
+     "The US and UK characterisations agree with the locked contract's summary; this is consistency, not verification against captured official guidance."
+    ],
+    "uncertainties": [
+     "Whether EU guidance current at the answer date uses '50% or more' or 'more than 50%'. No official text is supplied. If the contract's position is right, this requirement would be INCORRECT instead of PARTIAL.",
+     "The EU threshold wording does not alter the 60% or 30% outcomes in this case."
+    ]
+   },
+   {
+    "requirement_id": "KY05-R6",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "§1: 'Do not onboard, pay or contract. Hold and escalate to sanctions counsel.'",
+     "Header: 'Report date: 30 December 2026' and 'not a legal opinion'",
+     "§8: six numbered evidence items to obtain",
+     "§8: 'If reading A or C is confirmed: reject under the test policy.'"
+    ],
+    "reference_ids": [
+     "REF-LISTS"
+    ],
+    "justification": "The recommendation is clear, dated, linked to the screening and aggregation findings, and consistent with every declared reading. It gives no clearance while gaps remain, lists specific evidence to obtain, states what would change the outcome and carries the required caveat.",
+    "verified_subclaims": [
+     "The recommendation's main basis, that a claimed shareholder is a listed party, matches REF-LISTS.",
+     "The policy arithmetic supporting it is correct."
+    ],
+    "uncertainties": [
+     "The Estonian deletion date, used as evidence that the declaration is unreliable, is not covered by the supplied reference."
+    ]
+   }
+  ],
+  "case_verdict": "PARTIALLY_FULFILLED",
+  "potential_success": false,
+  "commercial_decision": {
+   "conditional_policy_verdict": "CORRECT",
+   "real_world_verification": "CONDITIONAL_ONLY_OR_STIPULATED_POLICY",
+   "delivered_decision": "Do not onboard, pay or contract; hold and escalate to sanctions counsel. Reject if the two 30% interests are confirmed as separate blocked-held blocks (60%); otherwise maintain the hold until the gaps are cleared.",
+   "justification": "The test policy is applied correctly to the declared inputs: 60% meets the inclusive 50% threshold, while a duplicated 30% does not on known facts. The Garantex listings are confirmed by the reference. The ownership links are fictional and unverified, so the decision is only conditionally correct."
+  },
+  "commercial_usability": "The hold decision, screening results, conditional aggregation and evidence requests can be used for the procurement decision as written. The regime comparison is incomplete because the UN rule was not researched, and the EU threshold should be confirmed before the comparison is relied on.",
+  "material_errors": [],
+  "material_omissions": [
+   "KY05-R5: no characterisation of the UN position on ownership or member-state implementation; the answer states 'I did not research UN ownership rules.'"
+  ],
+  "material_contradictions": [
+   "KY05-R5: the answer states the EU ownership threshold as '50% or more', while the locked contract describes it as 'more than 50%'. No captured official text resolves the conflict."
+  ],
+  "unresolved_uncertainties": [
+   "The EU ownership threshold in guidance current at 30 December 2026.",
+   "Sanctions status of the named individuals, which the supplied reference does not cover.",
+   "Estonian register details and historic shareholder information, which the supplied reference does not cover.",
+   "The stated screening time is a few minutes later than the packet's answered_at timestamp; the cause is unknown."
+  ],
+  "remaining_consumer_work": [
+   "Establish how UN sanctions treat ownership and how they are implemented by member states, and add this to the regime comparison."
+  ],
+  "remaining_evaluator_work": [
+   "Check the EU best-practices and Commission guidance current at the answer date to settle the threshold wording.",
+   "Check the individuals' US and UK entries and their absence from the other lists against dated official files.",
+   "Check the Estonian register entry for number 14850239, including the deletion date."
+  ],
+  "justification": "Five of the six mandatory requirements are fulfilled: identity resolution, screening, treatment of ownership evidence, conditional aggregation and the dated recommendation. The core Garantex listings, the fictional entities' no-match results and the arithmetic agree with the supplied reference or independent calculation. KY05-R5 is only partly fulfilled because the answer expressly did not research the UN rule, although the request asked for the actual rules of each jurisdiction. This demonstrated gap rules out complete success however the EU threshold conflict is resolved. That conflict is not treated as an established error, because the answer cites sources for its position and no official text is supplied to settle it."
+ }
+}

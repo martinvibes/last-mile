@@ -1,6 +1,6 @@
 # Do the services help an agent finish real work?
 
-Telegraph published [a benchmark of commercial research jobs](https://github.com/telegraphprotocol/specialist-advantage). We took five of its jobs that need facts our services sell, and gave each one to the same AI agent several times: with our services on offer, and without them.
+Telegraph published [a benchmark of commercial research jobs](https://github.com/telegraphprotocol/specialist-advantage). We took five of its jobs that need facts our services sell, and gave each one to the same AI agent, three times with our services on offer and three times without them. CH06 has had one run of each so far.
 
 **These are our own tests, graded by an AI model we ran ourselves.** Every finished run is published here, whether it passed or not, so you can check or repeat it.
 
@@ -9,15 +9,29 @@ Telegraph published [a benchmark of commercial research jobs](https://github.com
 <!-- results -->
 | Job | Our services | Runs | Finished | Time | Telegraph | Model |
 | --- | --- | --- | --- | --- | --- | --- |
+| CH04 | with | [pass](runs/CH04/with-1) [pass](runs/CH04/with-2) [pass](runs/CH04/with-3) | yes | 152 s | $0.12 | $0.58 |
+| CH04 | without | [pass](runs/CH04/without-1) [fail](runs/CH04/without-2) [fail](runs/CH04/without-3) | no | 278 s | $0.08 | $0.93 |
 | CH05 | with | [pass](runs/CH05/with-1) [pass](runs/CH05/with-2) [pass](runs/CH05/with-3) | yes | 259 s | $0.09 | $0.71 |
 | CH05 | without | [pass](runs/CH05/without-1) [pass](runs/CH05/without-2) [pass](runs/CH05/without-3) | yes | 371 s | $0.05 | $1.07 |
 | CH06 | with | [fail](runs/CH06/with-1) | 1 of 3 runs done | 418 s | $0.13 | $0.86 |
 | CH06 | without | [fail](runs/CH06/without-1) | 1 of 3 runs done | 361 s | $0.11 | $0.87 |
+| KY05 | with | [fail](runs/KY05/with-1) [fail](runs/KY05/with-2) [fail](runs/KY05/with-3) | no | 193 s | $0.14 | $1.00 |
+| KY05 | without | [fail](runs/KY05/without-1) [fail](runs/KY05/without-2) [fail](runs/KY05/without-3) | no | 332 s | $0.11 | $0.92 |
 | WX03 | with | [pass](runs/WX03/with-1) [pass](runs/WX03/with-2) [pass](runs/WX03/with-3) | yes | 72 s | $0.02 | $0.23 |
 | WX03 | without | [pass](runs/WX03/without-1) [pass](runs/WX03/without-2) [pass](runs/WX03/without-3) | yes | 179 s | $0.05 | $0.31 |
 <!-- /results -->
 
 "Finished" means that at least two of the three runs pass. Time and cost are the middle value of the runs. "Telegraph" is what the run paid services on Telegraph's test network. "Model" is what the agent's own model use would cost at list price.
+
+**In short:** with our services the agent finished three of the five jobs, and without them two. On the two jobs that both finished, it was faster with ours. Nobody finished CH06 or KY05.
+
+## What the failures showed
+
+- **CH04, without our services.** Two of three runs did not find who controls the token, and one of them could not read the payment or the wallet balances either. All of it was public on Solana's devnet.
+- **KY05, both setups.** The job asks how four authorities treat a company owned by sanctioned people. Four of the six runs left out the UN. In all six the grader also questioned one figure: they give the EU test as "50% or more", and the benchmark expects "more than 50%". The EU [changed its guidance to "50% or more" in July 2024](https://www.skadden.com/insights/publications/2024/09/eu-updates-sanctions-best-practices), so we kept the current rule.
+- **CH06, both setups.** Both reports left out how many decimals USDC has, and did not say whether "top 10 holders" counts accounts or owners.
+
+After these runs we changed our sanctions service: it now explains the UN's position, and finds a company on every list that has it under another of its listed names. We did not repeat the KY05 runs, so the table shows the service as it was.
 
 ## How a run works
 

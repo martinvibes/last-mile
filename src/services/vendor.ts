@@ -131,7 +131,8 @@ export const vendor: Service = {
 
     const screened = [...new Set([name, regName].filter((n): n is string => Boolean(n)))];
     const hits = screened.map((n) => ({ asked: n, ...possible(n) })).filter((s) => s.hits.length).sort((a, b) => b.hits[0].score - a.hits[0].score);
-    const lists = [...new Set(hits[0]?.party.map((m) => LISTS[m.list].short))];
+    const sameCompany = hits.length ? [...hits[0].party, ...hits[0].linked] : [];
+    const lists = [...new Set(sameCompany.map((m) => LISTS[m.list].short))];
     if (hits.length) say.push(`Possible sanctions match: "${hits[0].asked}" is close to ${hits[0].hits[0].name} on the ${lists.join(', ')} ${lists.length > 1 ? 'lists' : 'list'}. Check before paying.`);
     else if (screened.length) say.push('No close match on the US, UK, EU or UN sanctions lists.');
 
@@ -147,7 +148,7 @@ export const vendor: Service = {
         ...(regName ? { registered_name: regName } : {}), ...(regAddress ? { registered_address: regAddress } : {}),
         ...(agrees === null ? {} : { name_matches: agrees }), ...(screened.length ? { sanctions_possible_match: hits.length > 0 } : {}),
         ...(found && !leiAsked ? { company_register: found } : {}),
-        ...(hits.length ? { sanctions_matches: hits[0].party.slice(0, 3).map((m) => ({ name: m.name, list: m.list_name, reference: m.reference, score: m.score })) } : {}),
+        ...(hits.length ? { sanctions_matches: sameCompany.slice(0, 4).map((m) => ({ name: m.name, list: m.list_name, reference: m.reference, score: m.score })) } : {}),
       },
       answer: say.join(' '),
       as_of: read?.read_at ?? nowIso(),

@@ -218,3 +218,39 @@ test('long or hostile text is refused quickly', async () => {
   await assert.rejects(run('Igor Sechin and '.repeat(500)), BadInput);
   assert.ok(performance.now() - start < 1500, `${Math.round(performance.now() - start)} ms`);
 });
+
+test('an organisation listed elsewhere under another of its listed names is found there too', async () => {
+  const r = await run('Garantex Europe OU');
+  assert.match(r.answer, /^Yes, the name "Garantex Europe OU" is on the US \(entry 36025\) and UK \(entry RUS1421\) sanctions lists/, 'the EU list does not hold this name, so it is not said to');
+  assert.match(r.answer, /The EU list has it as Garantex \(entry EU\.12747\.39\), a name the US entry gives for it\./);
+  assert.match(r.answer, /No match by that name on the UN list\./);
+  assert.ok((r.fields.lists as string[]).some((l) => l.startsWith('EU')));
+  assert.ok((r.fields.matches as any[]).some((m) => m.reference === 'EU.12747.39'));
+  const short = await run('Garantex');
+  assert.match(short.answer, /The UK list has it as GARANTEX EUROPE OU \(entry RUS1421\), a name the US entry gives for it\./);
+});
+
+test('an owner counts on every list that has it under one of its listed names', async () => {
+  for (const owner of ['Garantex Europe OU', 'Garantex']) {
+    const r = await run('Target Logistics Ltd', `${owner} 60%, Jane Doe 40%`);
+    assert.deepEqual(r.fields.listed_ownership_pct, { US: 60, UK: 60, EU: 60 }, owner);
+  }
+});
+
+test('people who share a listed name are not joined to one another', async () => {
+  const r = await run('Igor Sechin');
+  assert.doesNotMatch(r.answer, /list has it as/);
+});
+
+test('two organisations that share one alias but nothing of the name asked for are not joined', async () => {
+  const r = await run('Hezbollah');
+  assert.doesNotMatch(r.answer, /ANSAR ALLAH/i, 'the US entry gives Hezbollah that alias; on the EU and UN lists it is the Houthis');
+});
+
+test('the UN rule on owned companies says what it covers and who applies it', async () => {
+  const r = await run('Target Logistics Ltd', 'Garantex Europe OU 60%, Jane Doe 40%');
+  const un = (r.checks!.ownership_rules as any).UN;
+  assert.match(un, /no percentage/i);
+  assert.match(un, /owns or controls, directly or indirectly/);
+  assert.match(un, /each member state applies .* its own law/);
+});
