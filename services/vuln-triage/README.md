@@ -69,6 +69,6 @@ Both differ from the comparison source on the score only. The service gives the 
 
 ## Sources and their terms
 
-CISA's list of exploited vulnerabilities (CC0); FIRST EPSS (free and open); NVD (US government data, public domain).
+CISA's list of exploited vulnerabilities (CC0); FIRST EPSS (free and open); NVD (US government data, public domain); OSV for GitHub advisory numbers (CC BY 4.0).
 
 This page is written by `node entry/inventory.ts` from the registration, the code and the test record.

@@ -53,7 +53,7 @@ Each service is registered on Telegraph's test network (Ethereum Sepolia) by the
 | Weather Forecast | MET Norway (CC BY 4.0); aviationweather.gov and api.weather.gov (US government data, public domain); GeoNames (CC BY 4.0) |
 | Contract Check | contract source code published on Sourcify (each contract has its own licence); public blockchain nodes; tested on SmartBugs Curated (Apache 2.0) |
 | Email Security Check | Cloudflare and Google public DNS resolvers |
-| Vulnerability Triage | CISA's list of exploited vulnerabilities (CC0); FIRST EPSS (free and open); NVD (US government data, public domain) |
+| Vulnerability Triage | CISA's list of exploited vulnerabilities (CC0); FIRST EPSS (free and open); NVD (US government data, public domain); OSV for GitHub advisory numbers (CC BY 4.0) |
 | Ethereum Validator Check | public Ethereum beacon nodes (PublicNode, ChainSafe Lodestar) |
 | Company Register Lookup | national registers of Norway (NLOD 2.0), France (Licence Ouverte), Czechia (ARES), Finland (CC BY 4.0) and Ireland (CC BY 4.0); the global LEI register (CC0) |
 | Invoice Reconciliation | only the figures in the question; no outside source |

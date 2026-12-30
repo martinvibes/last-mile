@@ -25,7 +25,7 @@ const SOURCES: Record<string, string> = {
   vendor: 'VIES, the European Commission\'s VAT register; the global LEI register (CC0); the four sanctions lists named above',
   'contract-audit': 'contract source code published on Sourcify (each contract has its own licence); public blockchain nodes; tested on SmartBugs Curated (Apache 2.0)',
   'email-security': 'Cloudflare and Google public DNS resolvers',
-  'vuln-triage': `CISA's list of exploited vulnerabilities (CC0); FIRST EPSS (free and open); NVD (${US})`,
+  'vuln-triage': `CISA's list of exploited vulnerabilities (CC0); FIRST EPSS (free and open); NVD (${US}); OSV for GitHub advisory numbers (CC BY 4.0)`,
   validator: 'public Ethereum beacon nodes (PublicNode, ChainSafe Lodestar)',
   company: 'national registers of Norway (NLOD 2.0), France (Licence Ouverte), Czechia (ARES), Finland (CC BY 4.0) and Ireland (CC BY 4.0); the global LEI register (CC0)',
   invoice: 'only the figures in the question; no outside source',

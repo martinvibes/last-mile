@@ -92,3 +92,14 @@ test('a flaw scored only under CVSS v4 is ranked on that score', async (t) => {
   const r = await triage.run({ cve_id: 'CVE-2025-57799' });
   assert.deepEqual([r.fields.cvss_base_score, r.fields.cvss_version, r.fields.priority], [8.7, '4.0', 'soon']);
 });
+
+test('a GitHub advisory number is turned into its CVE number, and the answer says so', async (t) => {
+  const calls = stubFetch(t, { 'api.osv.dev/v1/vulns/GHSA-jfh8-c2jp-5v3q': { id: 'GHSA-jfh8-c2jp-5v3q', aliases: ['CVE-2021-44228'] }, 'api.osv.dev/v1/vulns/GHSA-9999-9999-9999': { id: 'GHSA-9999-9999-9999', aliases: [], database_specific: { severity: 'HIGH' } }, 'api.osv.dev': 404, ...net() });
+  const r = await triage.run({ cve_id: 'ghsa-JFH8-c2jp-5v3q' });
+  assert.equal(r.fields.cve_id, 'CVE-2021-44228');
+  assert.match(r.answer, /^GHSA-jfh8-c2jp-5v3q is CVE-2021-44228\. /);
+  assert.ok(r.sources.some((s) => /OSV/.test(s.name)));
+  assert.ok(calls.length > 1);
+  await assert.rejects(triage.run({ cve_id: 'GHSA-9999-9999-9999' }), /no CVE number.*HIGH/s);
+  await assert.rejects(triage.run({ cve_id: 'GHSA-2222-2222-2222' }), /does not know GHSA-2222-2222-2222/);
+});
