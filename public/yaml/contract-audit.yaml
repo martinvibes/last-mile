@@ -144,6 +144,28 @@ output_schema:
     limits:
       type: array
       description: What this answer does not cover.
+intent_mapping:
+  SMART_CONTRACT_AUDIT_GENERAL:
+    endpoint: /contract-audit
+    input:
+      source:
+        from: source
+        how: The contract code in the question, exactly as written. Leave out when the question names a deployed contract instead.
+      contract:
+        from: contract
+        how: The contract or token address in the question. Leave out when the question includes the code.
+      chain:
+        from: chain
+        how: The chain the question names, such as ethereum, base or solana.
+    output:
+      highest_severity:
+        path: highest_severity
+      findings:
+        path: findings
+      powers:
+        path: powers
+      verified_source:
+        path: verified_source
 semantics:
   signal_mapping:
     reason_field: answer

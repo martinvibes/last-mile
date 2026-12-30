@@ -23,20 +23,39 @@ test('amounts with commas, signs and words are understood', () => {
   for (const s of ['-5', 'abc', '1e99', '1.2.3']) assert.throws(() => parseAmount(s), BadInput, s);
 });
 
-test('uses the live market rate for major currencies and shows the official one', async (t) => {
-  stubFetch(t, ok);
+test('uses the published reference rate, and shows the live market rate beside it', async (t) => {
+  stubFetch(t, { ...ok, frankfurter: { ...ecb, date: '2026-12-29' }, kraken: { error: [], result: { ZEURZUSD: { b: ['1.0640'], a: ['1.0644'] } } } });
   const r = await currency.run({ from_currency: 'USD', to_currency: 'EUR', amount: '100' });
   assert.equal(r.fields.converted_amount, 93.4579);
   assert.equal(r.fields.rate, 0.934579);
-  assert.match(r.answer, /100 USD.*93\.4579 EUR/);
-  assert.ok((r.checks as { official_rate: number }).official_rate);
+  assert.match(r.answer, /100 USD is 93\.4579 EUR at the European Central Bank reference rate for 2026-12-29/);
+  assert.match(r.answer, /live market.*93\.9673/);
+  assert.equal((r.checks as { live_market_rate: number }).live_market_rate, 0.939673);
+  assert.equal((r.checks as { difference_pct: number }).difference_pct, 0.545);
+  assert.equal(r.sources.length, 2);
+  assert.match(r.sources[0].name, /European Central Bank/);
 });
 
-test('a live rate far from the official one is not used', async (t) => {
+test('without the live market the published rate still answers, and with only the live market that one does', async (t) => {
+  stubFetch(t, { ...ok, kraken: 'down' });
+  const r = await currency.run({ from_currency: 'USD', to_currency: 'EUR', amount: '100' });
+  assert.equal(r.fields.converted_amount, 93.4579);
+  assert.doesNotMatch(r.answer, /live/);
+  forgetAll();
+  t.mock.restoreAll();
+  stubFetch(t, { frankfurter: 'down', 'er-api': 'down', kraken: live });
+  const only = await currency.run({ from_currency: 'EUR', to_currency: 'USD', amount: '100' });
+  assert.equal(only.fields.converted_amount, 107);
+  assert.match(only.answer, /live market rate/);
+  assert.match((only.limits ?? []).join(' '), /could not be reached/);
+});
+
+test('a live rate far from the published one is reported as unusual, not as a cross-check', async (t) => {
   stubFetch(t, { ...ok, kraken: { error: [], result: { ZEURZUSD: { b: ['2'], a: ['2'] } } } });
   const r = await currency.run({ from_currency: 'EUR', to_currency: 'USD' });
-  assert.equal(r.fields.converted_amount, 1.06952);
+  assert.equal(r.fields.converted_amount, 1.07);
   assert.match((r.limits ?? []).join(' '), /market/i);
+  assert.doesNotMatch(r.answer, /live/);
 });
 
 test('other currencies use the official rate, then open.er-api.com', async (t) => {
@@ -80,6 +99,7 @@ test('a live quote with a wide gap between buy and sell is not used', async (t) 
   stubFetch(t, { ...ok, 'er-api': 'down', kraken: { error: [], result: { ZEURZUSD: { b: ['1.060'], a: ['1.080'] } } } });
   const r = await currency.run({ from_currency: 'EUR', to_currency: 'USD', amount: '100' });
   assert.equal(r.fields.converted_amount, 107);
+  assert.equal(r.checks, undefined);
 });
 
 test('decimal commas are read as decimals, and unclear amounts are refused', () => {
@@ -100,4 +120,15 @@ test('when the official rate is days old and a newer daily rate is known, the ne
   stubFetch(t, { frankfurter: { ...ecb, date: '2026-12-20' }, 'er-api': { ...er, rates: { ...er.rates, JPY: 163 } }, kraken: 'down' });
   const r = await currency.run({ from_currency: 'USD', to_currency: 'JPY', amount: '1' });
   assert.equal(r.fields.converted_amount, 163);
+});
+
+test('the central bank rate stays in use over a weekend or a holiday, when the other table is a few days newer', async (t) => {
+  for (const date of ['2026-12-25', '2026-12-22']) {
+    forgetAll();
+    t.mock.restoreAll();
+    stubFetch(t, { frankfurter: { ...ecb, date }, 'er-api': { ...er, rates: { ...er.rates, EUR: 0.95 } }, kraken: 'down' });
+    const r = await currency.run({ from_currency: 'USD', to_currency: 'EUR', amount: '100' });
+    assert.equal(r.fields.converted_amount, 93.4579, date);
+    assert.match(r.answer, new RegExp(`European Central Bank reference rate for ${date}`));
+  }
 });

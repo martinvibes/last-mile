@@ -53,6 +53,7 @@ export const cve: Service = {
   description: 'CVSS v3 base score (or v4 where there is no v3), severity, description and references for a CVE id, from the US National Vulnerability Database and checked against CVE.org.',
   params: [{ name: 'cve_id', type: 'string', required: true, description: 'CVE id, such as CVE-2021-44228.', aliases: ['cve', 'id', 'key', 'query', 'q'] }],
   example: { cve_id: 'CVE-2021-44228' },
+  mapping: { input: { cve_id: { from: 'cve_id', how: 'The CVE id in the question, such as CVE-2021-44228.' } }, output: { cvss_score: { path: 'cvss_score' } } },
   async run(q) {
     const id = parseCveId(q.cve_id);
     const live = `https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${id}`;

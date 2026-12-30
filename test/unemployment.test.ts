@@ -68,3 +68,11 @@ test('a month is read as its year, and more country names are known', async () =
   assert.equal((await unemployment.run({ country: 'Nigeria', year: '2023-12' })).fields.year, 2023);
   for (const country of ['Palestine', 'Macau', 'Congo', 'OECD', 'Hong Kong SAR']) assert.equal(typeof (await unemployment.run({ country })).fields.rate_pct, 'number', country);
 });
+
+test('the answer gives the figure for the year asked and no other figure; the year before is in the checks', async () => {
+  const r = await ask('Germany', '2023');
+  assert.deepEqual(r.answer.match(/\d+\.\d+%/g), [`${data.areas.DEU.rates['2023']}%`]);
+  assert.doesNotMatch(r.answer, /2022/);
+  assert.equal((r.checks as any).previous_year_rate_pct, data.areas.DEU.rates['2022']);
+  assert.equal('previous_year_rate_pct' in r.fields, false);
+});

@@ -50,8 +50,9 @@ for (const s of services) {
     assert.deepEqual(Object.keys(y.output_schema.properties), Object.keys(allReturns(s.id)));
     for (const [k, v] of Object.entries(y.output_schema.properties) as [string, any][]) { only(v, ['type', 'description'], k); assert.ok(['string', 'number', 'integer', 'boolean', 'object', 'array'].includes(v.type)); assert.ok(v.description.length > 3); }
     for (const v of Object.values(s.mapping?.output ?? {})) assert.ok(y.output_schema.properties[v.path], `${v.path} is mapped but not declared`);
-    if (!s.mapping) return assert.equal(y.intent_mapping, undefined);
-    const m = y.intent_mapping[s.intent];
+    const m = y.intent_mapping?.[s.intent];
+    assert.ok(m, 'the node also refuses a file without intent_mapping, even where the task publishes no fields');
+    assert.ok(Object.keys(m.input).length && Object.keys(m.output).length);
     only(y.intent_mapping, [s.intent], 'intent_mapping');
     only(m, ['endpoint', 'input', 'output'], 'mapping');
     assert.equal(m.endpoint, e.path);

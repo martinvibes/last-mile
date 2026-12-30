@@ -62,6 +62,21 @@ function getIndex(): Index {
 }
 
 export type Match = { name: string; list: List; list_name: string; reference: string; type: string; programme: string; restricts: string; score: number };
+const rowOf = (row: number) => (data.entries as unknown as Row[])[row];
+const latin = (s: string) => !/[^\u0000-\u024F\u1E00-\u1EFF]/.test(s);
+/** The first name the list gives in Latin letters. */
+const mainName = (row: number): string => { const names = rowOf(row).slice(4) as string[]; return names.find(latin) ?? names[0]; };
+const identifiers = (row: number): string[] => (data.about as Record<string, string[]>)[row] ?? [];
+/** A match with what the listing says about the party: its other names, and the dates and numbers that tell it from others. */
+function shown({ row, list, list_name, ...m }: Found) {
+  const others = (rowOf(row).slice(4) as string[]).filter((n) => n !== m.name && latin(n)).slice(0, 5), known = identifiers(row);
+  return { ...m, list: list_name, ...(others.length ? { also_listed_as: others } : {}), ...(known.length ? { identifiers: known } : {}) };
+}
+function asMatch(row: number, name: string, score: number): Found {
+  const [list, ref, kind, what] = rowOf(row);
+  const [programme, effect] = list === 'UK' ? data.whats[what].split(' | ') : [data.whats[what], ''];
+  return { row, name, list, list_name: LISTS[list].name, reference: ref, type: KINDS[kind] ?? 'organisation', programme: programme.replace(/\] \[/g, ', '), restricts: effect ? effect.replace(/\|/g, ', ') : LISTS[list].restricts, score };
+}
 export const MATCH = 0.85;
 /** Below MATCH, so it is mentioned as the nearest name and never counted. */
 const NEAR = 0.8;
@@ -130,7 +145,7 @@ function lookFor(name: string): Found[] {
   const best = new Map<number, Found>();
   for (const [i, g] of got) {
     const n = ix.names[i];
-    const [list, ref, kind, what] = data.entries[n.row] as unknown as Row;
+    const kind = rowOf(n.row)[2];
     const asks = g.q / total;
     const covers = Math.min(1, g.c / n.weight);
     let score = asks * (0.75 + 0.25 * covers);
@@ -150,9 +165,7 @@ function lookFor(name: string): Found[] {
     cap(kind === 'p' && covers < 0.8 && rarest > 25);
     cap(isCompany && (kind === 's' || kind === 'a'));
     if (score < 0.6 || (best.get(n.row)?.score ?? 0) >= score) continue;
-    const about = data.whats[what];
-    const [programme, effect] = list === 'UK' ? about.split(' | ') : [about, ''];
-    best.set(n.row, { row: n.row, name: n.text, list, list_name: LISTS[list].name, reference: ref, type: KINDS[kind] ?? 'organisation', programme: programme.replace(/\] \[/g, ', '), restricts: effect ? effect.replace(/\|/g, ', ') : LISTS[list].restricts, score: Number(score.toFixed(3)) });
+    best.set(n.row, asMatch(n.row, n.text, Number(score.toFixed(3))));
   }
   return [...best.values()];
 }
@@ -160,7 +173,7 @@ function lookFor(name: string): Found[] {
 const telling = (s: string) => words(s).filter((w) => !LIGHT.has(w)).sort().join(' ');
 /** Two listings are taken for the same person or company when any of their names are the same words. */
 function sameParty(a: number, b: number): boolean {
-  const names = (row: number) => ((data.entries as unknown as Row[])[row].slice(4) as string[]).map(telling);
+  const names = (row: number) => (rowOf(row).slice(4) as string[]).map(telling);
   const mine = new Set(names(a));
   return a === b || names(b).some((n) => mine.has(n));
 }
@@ -188,49 +201,82 @@ export function parseOwners(text: string): Owner[] {
   return owners;
 }
 
+const OWNERSHIP_RULES = {
+  US: '50% or more held in total by blocked persons. Control without ownership is not enough.',
+  UK: 'More than 50% held, or control by a listed person.',
+  EU: '50% or more held, or control by a listed person.',
+  UN: 'No percentage rule in the list itself.',
+};
 function ownership(text: string) {
-  const owners = parseOwners(text).map((o) => ({ ...o, lists: [...new Set(screen(o.name).filter((m) => m.score >= 0.9).map((m) => m.list))] }));
+  const parsed = parseOwners(text).map((o) => ({ ...o, found: look(o.name).filter((m) => m.score >= 0.9) }));
+  // One party under two of its names is one owner, on the same lists. Its share may have been written down twice.
+  const same = (a: Found[], b: Found[]) => a.length > 0 && b.length > 0 && sameParty(a[0].row, b[0].row);
+  const owners = parsed.map(({ found, ...o }) => ({ ...o, lists: [...new Set(parsed.filter((p) => p.found === found || same(p.found, found)).flatMap((p) => p.found.map((m) => m.list)))] }));
   const sum = (l: List) => Number(owners.filter((o) => o.lists.includes(l)).reduce((s, o) => s + o.percent, 0).toFixed(4));
   const pct = { US: sum('US'), UK: sum('UK'), EU: sum('EU') };
   const over = { US: pct.US >= 50, UK: pct.UK > 50, EU: pct.EU >= 50 };
   const say = (Object.keys(pct) as (keyof typeof pct)[]).map((l) => `${l} ${pct[l]}% (${over[l] ? 'meets' : 'below'} the threshold of ${l === 'UK' ? 'more than 50%' : '50% or more'})`).join(', ');
+  const twice = parsed.flatMap((a, i) => parsed.slice(i + 1).filter((b) => same(a.found, b.found)).map((b) => {
+    const both = Number((a.percent + b.percent).toFixed(4)), { list, reference } = a.found[0];
+    return ` "${a.name}" and "${b.name}" are names of the same listed party (${LISTS[list].short} entry ${reference})${a.percent === b.percent ? `. If this is one holding written twice, count it once, ${a.percent}%; if they are two separate holdings, they add up to ${both}%` : `, so their shares add up to ${both}%`}.`;
+  }));
   return {
     fields: { owners: owners.map((o) => ({ ...o, lists: o.lists.map((l) => LISTS[l].short) })), listed_ownership_pct: pct, over_ownership_threshold: over },
-    answer: Object.values(pct).some(Boolean) ? ` Shares held by owners who closely match a listing: ${say}. Where the threshold is met, the company is treated as blocked too, even if it is not listed itself.` : ' None of the owners given closely matches a listing.',
+    answer: (Object.values(pct).some(Boolean) ? ` Shares held by owners who closely match a listing: ${say}. Where the threshold is met, the company is treated as blocked too, even if it is not listed itself.` : ' None of the owners given closely matches a listing.') + twice.join(''),
   };
 }
+
+const WALLET = /\b(?:0x[0-9a-fA-F]{40}|bc1[a-z0-9]{20,87}|(?=\w*\d)[1-9A-HJ-NP-Za-km-z]{25,44})\b/;
+const wallets = data.wallets as Record<string, number[]>;
+const and = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0] ?? '');
+const ALL: List[] = ['US', 'US-NONSDN', 'UK', 'EU', 'UN'];
 
 export const sanctions: Service = {
   id: 'sanctions',
   intent: 'SANCTIONS_SCREENING_MATCH_GENERAL',
   title: 'Last Mile Sanctions Screening',
-  description: 'Screens a person, company or ship against the US (OFAC), UK, EU and UN sanctions lists. Returns close matches with a score, what each listing restricts, and the date of each list. Can also add up the shares of listed owners.',
+  description: 'Screens a person, company, ship or crypto address against the US (OFAC), UK, EU and UN sanctions lists. Returns close matches with a score, what each listing restricts, and the date of each list. Can also add up the shares of listed owners.',
   params: [
-    { name: 'name', type: 'string', required: true, description: 'Name of the person, organisation or ship, in Latin letters.', aliases: ['entity', 'person', 'company', 'full_name', 'subject', 'query', 'q'] },
+    { name: 'name', type: 'string', required: true, description: 'Name of the person, organisation or ship, in Latin letters, or a crypto address.', aliases: ['entity', 'person', 'company', 'full_name', 'subject', 'query', 'q'] },
     { name: 'owners', type: 'string', required: false, description: 'Owners and their shares, such as "Jane Doe 30%, John Roe 25%". Used to apply the US, UK and EU ownership thresholds.', aliases: ['ownership', 'shareholders'] },
   ],
   example: { name: 'Igor Sechin' },
   mapping: { input: { name: { from: 'name' } }, output: Object.fromEntries(['name', 'matched', 'matches', 'lists', 'match_score'].map((f) => [f, { path: f }])) },
   async run(q): Promise<Reply> {
-    const name = nameIn(q.name);
-    if (!/[a-z]{2}/.test(norm(name))) throw new BadInput('Send the name in Latin letters, such as Igor Sechin.');
+    const wallet = WALLET.exec(q.name)?.[0];
+    const name = wallet ?? nameIn(q.name);
+    if (!wallet && !/[a-z]{2}/.test(norm(name))) throw new BadInput('Send the name in Latin letters, such as Igor Sechin.');
     // Several people can share a name, so the lists named are those that hold the best match.
-    const { all, hits, party } = possible(name), others = hits.filter((m) => !party.includes(m));
+    const listed = wallet ? (wallets[/^0x/i.test(wallet) ? wallet.toLowerCase() : wallet] ?? []).map((row) => asMatch(row, mainName(row), 1)) : [];
+    const { all, hits, party } = wallet ? { all: listed, hits: listed, party: listed } : possible(name), others = hits.filter((m) => !party.includes(m));
     const top = [...party, ...others].slice(0, 5);
-    const lists = (Object.keys(LISTS) as List[]).filter((l) => party.some((m) => m.list === l));
+    const lists = ALL.filter((l) => party.some((m) => m.list === l));
     const best = all[0]?.score ?? 0;
     const owned = q.owners ? ownership(q.owners) : null;
     const when = `US ${dates.US}, UK ${dates.UK}, EU ${dates.EU}, UN ${dates.UN}`;
-    const answer = hits.length
-      ? `Possible match: "${name}" closely matches ${top[0].name} (score ${top[0].score}) on the ${lists.map((l) => LISTS[l].short).join(', ')} sanctions ${lists.length > 1 ? 'lists' : 'list'}. ${top[0].list_name}: ${top[0].restricts}.${others.length ? ` ${others.length === 1 ? 'One other listed name is' : `${others.length} other listed names are`} also close, such as ${others[0].name} (${LISTS[others[0].list].short}).` : ''} A close name is not proof that it is the same ${top[0].type}; compare birth dates, addresses and identifiers.`
-      : `No match: "${name}" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: ${when}).${all.length ? ` The nearest listed name is ${all[0].name} (${LISTS[all[0].list].short}, a ${all[0].type.replace('organisation', 'company or group')}), which is not close enough to count.` : ''}`;
+    const on = `${and(lists.map((l) => `${LISTS[l].short} (entry ${party.find((m) => m.list === l)!.reference})`))} sanctions ${lists.length > 1 ? 'lists' : 'list'}`;
+    const off = ALL.filter((l) => l !== 'US-NONSDN' && !lists.includes(l) && !others.some((m) => m.list === l)).map((l) => LISTS[l].short);
+    const effect = () => ` ${top[0].list_name}: ${top[0].restricts}.${off.length ? ` No match by that ${wallet ? 'address' : 'name'} on the ${and(off)} list${off.length > 1 ? 's' : ''}.` : ''}`;
+    const known = party.map((m) => identifiers(m.row)).find((a) => a.length)?.slice(0, 2).join(', ');
+    let answer: string;
+    if (wallet) {
+      answer = hits.length ? `Match: the crypto address ${wallet} is given for ${mainName(top[0].row)} on the ${on}.${effect()}`
+        : `No match: ${wallet} is not one of the ${Object.keys(wallets).length.toLocaleString('en-US')} crypto addresses on the US, UK and EU sanctions lists (list dates: ${when}). That does not show who controls it.`;
+    } else if (hits.length) {
+      const main = mainName(top[0].row), exact = top[0].score >= 0.999;
+      answer = `${exact ? `Match: "${name}" is on the ${on}${norm(main) === norm(name) ? '' : `, listed as ${main}`}.` : `Possible match: "${name}" is close to ${top[0].name} (score ${top[0].score}), who is on the ${on}.`.replace(', who is', top[0].type === 'person' ? ', who is' : ', which is')}${effect()}`
+        + (others.length ? ` ${others.length === 1 ? 'One other listed name is' : `${others.length} other listed names are`} also close, such as ${others[0].name} (${LISTS[others[0].list].short}).` : '')
+        + ` A ${exact ? 'shared' : 'close'} name is not proof that it is the same ${top[0].type}: compare ${known ?? (top[0].type === 'person' ? 'birth dates and nationality' : 'addresses and registration numbers')}.`;
+    } else {
+      answer = `No match: "${name}" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: ${when}).${all.length ? ` The nearest listed name is ${all[0].name} (${LISTS[all[0].list].short}, a ${all[0].type.replace('organisation', 'company or group')}), which is not close enough to count.` : ''}`;
+    }
     return {
-      fields: { name, matched: hits.length > 0, match_score: best, lists: lists.map((l) => LISTS[l].name), matches: top.map(({ list, list_name, row, ...m }) => ({ ...m, list: list_name })), ...owned?.fields },
+      fields: { name, matched: hits.length > 0, match_score: best, lists: lists.map((l) => LISTS[l].name), matches: top.map(shown), ...owned?.fields },
       answer: answer + (owned?.answer ?? ''),
       as_of: `${data.read}T00:00:00Z`,
       sources: (['US', 'UK', 'EU', 'UN'] as List[]).map((l) => ({ name: LISTS[l].name, url: LISTS[l].url, read_at: `${data.read}T00:00:00Z`, note: `list dated ${dates[l]}` })),
-      checks: { list_dates: { US: dates.US, UK: dates.UK, EU: dates.EU, UN: dates.UN }, names_checked: getIndex().names.length },
-      limits: ['The lists are a copy from the dates shown, so later changes are not included.', 'Matching is by name only. It is a screening aid, not legal advice.', ...(owned ? ['UK guidance adds up separate owners\' shares only when they act together, so treat the UK total as a warning.'] : [])],
+      checks: { list_dates: { US: dates.US, UK: dates.UK, EU: dates.EU, UN: dates.UN }, ...(wallet ? { addresses_checked: Object.keys(wallets).length } : { names_checked: getIndex().names.length }), ...(owned ? { ownership_rules: OWNERSHIP_RULES } : {}) },
+      limits: ['The lists are a copy from the dates shown, so later changes are not included.', 'The EU list covers asset freezes. Other EU measures, such as limits on finance or trade with a named company, are in separate annexes and are not checked.', wallet ? 'Only addresses the lists themselves publish are checked, not addresses linked to them.' : 'Matching is by name only. It is a screening aid, not legal advice.', ...(owned ? ['UK guidance adds up separate owners\' shares only when they act together, so treat the UK total as a warning.'] : [])],
     };
   },
 };

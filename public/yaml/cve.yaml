@@ -84,6 +84,16 @@ output_schema:
     limits:
       type: array
       description: What this answer does not cover.
+intent_mapping:
+  CVE_LOOKUP_CVSS:
+    endpoint: /cve
+    input:
+      cve_id:
+        from: cve_id
+        how: The CVE id in the question, such as CVE-2021-44228.
+    output:
+      cvss_score:
+        path: cvss_score
 semantics:
   signal_mapping:
     reason_field: answer

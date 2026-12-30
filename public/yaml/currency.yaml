@@ -3,7 +3,7 @@ kind: miner
 slug: last-mile-currency
 protocol: generic
 name: Last Mile Currency
-description: Converts an amount between about 160 currencies. Major currencies use the live market rate checked against the European Central Bank rate; others use the latest published daily rate.
+description: Converts an amount between about 160 currencies. Uses the European Central Bank reference rate, or the latest published daily rate for currencies it does not cover, and shows the live market rate beside it for major currencies.
 base_url: https://last-mile-services.vercel.app
 auth:
   type: none
@@ -11,7 +11,7 @@ endpoints:
   - path: /currency
     external_path: /v1/currency
     method: GET
-    description: Converts an amount between about 160 currencies. Major currencies use the live market rate checked against the European Central Bank rate; others use the latest published daily rate.
+    description: Converts an amount between about 160 currencies. Uses the European Central Bank reference rate, or the latest published daily rate for currencies it does not cover, and shows the live market rate beside it for major currencies.
     intents:
       - CURRENCY_EXCHANGE_CONVERT
     params:

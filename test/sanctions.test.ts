@@ -22,11 +22,15 @@ test('ordinary companies and people are not flagged', async () => {
   }
 });
 
-test('a match is called possible, says where, and gives the date of each list', async () => {
+test('the exact listed name is called a match, with each entry, the lists it is not on, and what to compare', async () => {
   const r = await run('Igor Sechin');
-  assert.match(r.answer, /possible match/i);
-  assert.doesNotMatch(r.answer, /is sanctioned/i);
-  assert.match(r.answer, /UK/);
+  assert.match(r.answer, /^Match: "Igor Sechin" is on the US \(entry 16692\), UK \(entry RUS0273\) and EU \(entry EU\.7512\.14\) sanctions lists, listed as Igor Ivanovich SECHIN\./);
+  assert.match(r.answer, /No match by that name on the UN list\./);
+  assert.match(r.answer, /A shared name is not proof that it is the same person: compare born 07 Sep 1960, nationality Russia/);
+  assert.match((await run('Vladmir Putin')).answer, /^Possible match: "Vladmir Putin" is close to Vladimir .*PUTIN/i);
+  assert.match((await run('Rosneft')).answer, /^Match: "Rosneft" is on the US \(entry 17022\), US non-SDN \(entry 17022\) and UK/);
+  assert.match((await run('Rosneft')).limits!.join(' '), /EU list covers asset freezes.*separate annexes.*not checked/);
+  assert.match((await run('Hezbollah')).answer, /the same organisation: compare addresses and registration numbers\.$/);
   const top = (r.fields.matches as any[])[0];
   assert.match(top.name, /sechin/i);
   assert.ok(top.restricts && top.reference && top.list);
@@ -121,4 +125,53 @@ test('a well-known company is not flagged for one word that only looks like a li
 
 test('a common name inside a longer listed name is not enough', () => {
   for (const n of ['Juan Perez', 'Maria Garcia', 'Mohamed Salah', 'Jose Hernandez']) assert.ok(best(n) < 0.85, `${n}: ${best(n)} ${screen(n)[0]?.name}`);
+});
+
+test('a match shows its other listed names and what identifies it', async () => {
+  const both = await run('Garantex');
+  const us = (both.fields.matches as any[]).find((m) => m.list.startsWith('US'));
+  assert.equal(us.reference, '36025');
+  assert.deepEqual(us.also_listed_as, ['GARANTEX EUROPE OU']);
+  assert.match(us.identifiers.join(' '), /14850239 \(Estonia\)/);
+  const putin = (await run('Vladimir Putin')).fields.matches as any[];
+  assert.match(putin[0].identifiers.join(' '), /born .*1952/);
+});
+
+test('a crypto address is looked up among the addresses the lists publish', async () => {
+  const hit = await run('0x7ff9cfad3877f21d41da833e2f775db0569ee3d9');
+  assert.equal(hit.fields.matched, true);
+  assert.equal(hit.fields.match_score, 1);
+  assert.match((hit.fields.matches as any[])[0].name, /GARANTEX/);
+  assert.match(hit.answer, /GARANTEX/);
+  const cut = await run('TJkBr9TZ1xBeJoF7RNWqyEMbYqVJ6fXXHR'); // the list continues this record in a second file
+  assert.equal(cut.fields.matched, true, cut.answer);
+  for (const clean of ['0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', '3r428Z8YSgQFJpsyPcQyxmt1faQQBuNRpqz92m9ucbuL', 'Is AbXjyUWPfX3PjpkhebBdKbs83oK6xyRws9AYM8YYp9em sanctioned?']) {
+    const r = await run(clean);
+    assert.equal(r.fields.matched, false, clean);
+    assert.match(r.answer, /not one of the [\d,]+ crypto addresses/);
+    assert.match(r.answer, /does not show who controls it/);
+  }
+});
+
+test('two owners that are one listed party are pointed out, with both totals', async () => {
+  const r = await run('Target Logistics Ltd', 'Garantex Europe OU 30%, Garantex 30%, Example Holdings Ltd 40%');
+  assert.match(r.answer, /"Garantex Europe OU" and "Garantex" are names of the same listed party \(US entry 36025\)/);
+  assert.match(r.answer, /count it once, 30%/);
+  assert.match(r.answer, /two separate holdings.*60%/);
+  assert.deepEqual(r.fields.listed_ownership_pct, { US: 60, UK: 60, EU: 60 }, 'one party is on the same lists under both of its names');
+  assert.match(JSON.stringify(r.checks), /control/);
+  assert.doesNotMatch((await run('Target Logistics Ltd', 'Garantex 30%, Rosneft 30%')).answer, /same listed party/);
+});
+
+test('birth dates on the UK list are written year first, without the parts the list leaves open', async () => {
+  const uk = ((await run('Marina Sechina')).fields.matches as any[]).find((m) => m.list.startsWith('UK'));
+  assert.ok(uk.identifiers.includes('born 1962'), String(uk.identifiers));
+  const igor = ((await run('Igor Sechin')).fields.matches as any[]).find((m) => m.list.startsWith('UK'));
+  assert.ok(igor.identifiers.includes('born 1960-09-07'), String(igor.identifiers));
+});
+
+test('two listed owners that are one party but hold different shares are added up', async () => {
+  const r = await run('Target Logistics Ltd', 'Garantex Europe OU 30%, Garantex 15%');
+  assert.match(r.answer, /same listed party.*their shares add up to 45%/);
+  assert.doesNotMatch(r.answer, /count it once/);
 });

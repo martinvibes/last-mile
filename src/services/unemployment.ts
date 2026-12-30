@@ -57,9 +57,10 @@ export const unemployment: Service = {
     const before = rates[year - 1];
     const part = /^(england|scotland|wales|northern ireland)$/.test(norm(q.country));
     return {
-      fields: { rate_pct: rates[year], ...known, year, ...(before === undefined ? {} : { previous_year_rate_pct: before }) },
-      answer: `The unemployment rate in ${area.name} was ${rates[year]}% of the labour force in ${year}${year === years.at(-1) ? ', the latest year published' : ''}${before === undefined ? '' : `, compared with ${before}% in ${year - 1}`}. This is the World Bank figure (${CODE}), an ILO modelled estimate.`,
+      fields: { rate_pct: rates[year], ...known, year },
+      answer: `The unemployment rate in ${area.name} was ${rates[year]}% of the labour force in ${year}${year === years.at(-1) ? ', the latest year published' : ''}. This is the World Bank figure (${CODE}), an ILO modelled estimate.`,
       as_of, sources,
+      ...(before === undefined ? {} : { checks: { previous_year_rate_pct: before } }),
       limits: ['National statistics offices may publish different figures because they count unemployment differently.', ...(part ? [`This is for the ${area.name} as a whole, not ${q.country.trim()} alone.`] : [])],
     };
   },

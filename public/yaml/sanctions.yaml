@@ -3,7 +3,7 @@ kind: miner
 slug: last-mile-sanctions
 protocol: generic
 name: Last Mile Sanctions Screening
-description: Screens a person, company or ship against the US (OFAC), UK, EU and UN sanctions lists. Returns close matches with a score, what each listing restricts, and the date of each list. Can also add up the shares of listed owners.
+description: Screens a person, company, ship or crypto address against the US (OFAC), UK, EU and UN sanctions lists. Returns close matches with a score, what each listing restricts, and the date of each list. Can also add up the shares of listed owners.
 base_url: https://last-mile-services.vercel.app
 auth:
   type: none
@@ -11,7 +11,7 @@ endpoints:
   - path: /sanctions
     external_path: /v1/sanctions
     method: GET
-    description: Screens a person, company or ship against the US (OFAC), UK, EU and UN sanctions lists. Returns close matches with a score, what each listing restricts, and the date of each list. Can also add up the shares of listed owners.
+    description: Screens a person, company, ship or crypto address against the US (OFAC), UK, EU and UN sanctions lists. Returns close matches with a score, what each listing restricts, and the date of each list. Can also add up the shares of listed owners.
     intents:
       - SANCTIONS_SCREENING_MATCH_GENERAL
     params:
@@ -21,7 +21,7 @@ endpoints:
             type: string
             intents:
               - '*'
-            description: Name of the person, organisation or ship, in Latin letters.
+            description: Name of the person, organisation or ship, in Latin letters, or a crypto address.
         optional:
           - name: owners
             type: string
@@ -35,7 +35,7 @@ input_schema:
   properties:
     name:
       type: string
-      description: Name of the person, organisation or ship, in Latin letters.
+      description: Name of the person, organisation or ship, in Latin letters, or a crypto address.
     owners:
       type: string
       description: Owners and their shares, such as "Jane Doe 30%, John Roe 25%". Used to apply the US, UK and EU ownership thresholds.

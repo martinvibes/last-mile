@@ -199,6 +199,14 @@ export const audit: Service = {
     { name: 'chain', type: 'string', required: false, description: 'Chain name, if it is not already part of contract.', aliases: ['network', 'blockchain'] },
   ],
   example: { contract: '0xdAC17F958D2ee523a2206206994597C13D831ec7', chain: 'Ethereum' },
+  mapping: {
+    input: {
+      source: { from: 'source', how: 'The contract code in the question, exactly as written. Leave out when the question names a deployed contract instead.' },
+      contract: { from: 'contract', how: 'The contract or token address in the question. Leave out when the question includes the code.' },
+      chain: { from: 'chain', how: 'The chain the question names, such as ethereum, base or solana.' },
+    },
+    output: Object.fromEntries(['highest_severity', 'findings', 'powers', 'verified_source'].map((f) => [f, { path: f }])),
+  },
   async run(q) {
     const looksLikeCode = (s?: string) => !!s && (SOLIDITY.test(s) || OTHER.test(s) || VYPER.test(s));
     const code = [q.source, q.contract].find(looksLikeCode);

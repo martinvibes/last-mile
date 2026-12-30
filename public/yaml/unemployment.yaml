@@ -62,9 +62,6 @@ output_schema:
     year:
       type: integer
       description: Year of the figure.
-    previous_year_rate_pct:
-      type: number
-      description: The rate one year earlier.
     indicator:
       type: string
       description: World Bank indicator code.

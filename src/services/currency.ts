@@ -88,7 +88,7 @@ export const currency: Service = {
   id: 'currency',
   intent: 'CURRENCY_EXCHANGE_CONVERT',
   title: 'Last Mile Currency',
-  description: 'Converts an amount between about 160 currencies. Major currencies use the live market rate checked against the European Central Bank rate; others use the latest published daily rate.',
+  description: 'Converts an amount between about 160 currencies. Uses the European Central Bank reference rate, or the latest published daily rate for currencies it does not cover, and shows the live market rate beside it for major currencies.',
   params: [
     { name: 'from_currency', type: 'string', required: true, description: 'Currency to convert from, as a three-letter code such as USD.', aliases: ['from', 'base', 'source'] },
     { name: 'to_currency', type: 'string', required: true, description: 'Currency to convert into, as a three-letter code such as EUR.', aliases: ['to', 'quote', 'target', 'key'] },
@@ -112,33 +112,34 @@ export const currency: Service = {
     if (from === to) return { fields: { converted_amount: amount, ...base, rate: 1 }, answer: `${plain(amount)} ${from} is ${plain(amount)} ${to}: it is the same currency.`, sources: [] };
 
     const [live, ecb, er] = await Promise.all([orNull('Kraken', market()), orNull('Frankfurter', official()), orNull('open.er-api.com', wide())]);
-    // The newer of the two; the official one when they are equally new.
-    const daily = [ecb, er].filter((t) => cross(t, from, to) !== null).sort((a, b) => b!.date.localeCompare(a!.date))[0] ?? null;
+    // The central bank rate, unless it is older than its longest holiday (Thursday to Tuesday at Easter) and the other table is newer.
+    const has = [ecb, er].filter((t) => cross(t, from, to) !== null);
+    const daily = (has.length === 2 && Date.parse(has[1]!.date) - Date.parse(has[0]!.date) > 5 * 86_400_000 ? has[1] : has[0]) ?? null;
     const dailyRate = cross(daily, from, to);
     const liveRate = cross(live, from, to);
-    const limits: string[] = [];
-    let chosen = daily;
-    let rate = dailyRate;
-    if (liveRate !== null && (dailyRate === null || Math.abs(liveRate / dailyRate - 1) <= 0.02)) { chosen = live; rate = liveRate; }
-    else if (liveRate !== null) limits.push('The live market quote was too far from the official rate, so the official rate is used.');
-
+    if (!daily && !live) throw new SourcesDown('The exchange rate sources could not be reached just now. Try again shortly.');
+    // The published rate is the figure two people can agree on. The live market says where the price is this minute.
+    const [chosen, rate] = dailyRate !== null ? [daily!, dailyRate] : [live, liveRate];
     if (rate === null || !chosen) {
       if (!ecb || !er) throw new SourcesDown('The exchange rate sources could not be reached just now. Try again shortly.');
       return { fields: base, answer: `No published rate was found for ${from} to ${to}, so this conversion is not covered.`, sources: [ecb.source, er.source] };
     }
-
-    const exact = amount * rate;
-    const converted_amount = exact >= 1000 ? Number(exact.toFixed(2)) : sig(exact, 6); // cents alone would lose accuracy on small amounts
-    if (chosen !== live) limits.push(`This is a daily reference rate (${chosen.date}), not a live quote.`);
-    limits.push('Banks and card companies add their own margin.');
-    const isLive = chosen === live;
+    const convert = (r: number) => (amount * r >= 1000 ? Number((amount * r).toFixed(2)) : sig(amount * r, 6)); // cents alone would lose accuracy on small amounts
+    const converted_amount = convert(rate);
+    const gap = dailyRate !== null && liveRate !== null ? liveRate / dailyRate - 1 : null;
+    const near = gap !== null && Math.abs(gap) <= 0.02;
+    const how = chosen === live ? 'at the live market rate' : `at the ${chosen === ecb ? 'European Central Bank reference rate' : 'daily rate published'} for ${chosen.date}`;
     return {
       fields: { converted_amount, ...base, rate: sig(rate, 6) },
-      answer: `${plain(amount)} ${from} is ${plain(converted_amount)} ${to} ${isLive ? 'at the current market rate' : `at the rate published for ${chosen.date}`}, 1 ${from} = ${plain(sig(rate, 6))} ${to}.`,
-      as_of: isLive ? chosen.source.read_at : chosen.date,
-      sources: isLive && daily ? [chosen.source, daily.source] : [chosen.source],
-      checks: isLive && dailyRate ? { official_rate: sig(dailyRate, 6), official_rate_date: daily!.date, difference_pct: Number(((rate / dailyRate - 1) * 100).toFixed(3)) } : undefined,
-      limits,
+      answer: `${plain(amount)} ${from} is ${plain(converted_amount)} ${to} ${how}, 1 ${from} = ${plain(sig(rate, 6))} ${to}.${near ? ` The live market is at ${plain(convert(liveRate!))} ${to} for the same amount.` : ''}`,
+      as_of: chosen === live ? chosen.source.read_at : chosen.date,
+      sources: near ? [chosen.source, live!.source] : [chosen.source],
+      checks: near ? { live_market_rate: sig(liveRate!, 6), difference_pct: Number((gap! * 100).toFixed(3)) } : undefined,
+      limits: [
+        chosen === live ? 'The published daily rates could not be reached, so this is the live market rate.' : 'This is a reference rate published once a day.',
+        ...(gap !== null && !near ? ['The live market quote was too far from the published rate to be trusted, so it is left out.'] : []),
+        'Banks and card companies add their own margin.',
+      ],
     };
   },
 };
