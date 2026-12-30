@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach, beforeEach } from 'node:test';
 import { forgetAll } from '../src/kit/fetch.ts';
 import { route } from '../src/kit/route.ts';
+import { bossTools } from '../src/kit/boss-tools.ts';
 import { boss } from '../src/services/boss.ts';
 import { modelStub } from './model.ts';
 import { stubFetch } from './stub.ts';
@@ -63,6 +64,18 @@ test('a live trade quote counts as a source, and is named in the steps when the 
   const cut = await boss.run({ task: 'Get a quote to sell 10000 USDC on Solana, second' });
   assert.equal(cut.fields.status, 'partially_completed');
   assert.match(String((cut.fields.steps as string[])[0]), /^Asked Solana token market for EPj/);
+});
+
+test('when the writing fails, what was found is listed line by line, without raw page text', async (t) => {
+  const page = { name: 'read_page', input: { url: 'https://example.com/x' } };
+  t.mock.method(bossTools.find((x) => x.name === 'read_page')!, 'run', async () => JSON.stringify({ fields: {}, answer: 'MENU Home About', sources: [{ name: 'Example', url: 'https://example.com/x' }] }));
+  stubFetch(t, { 'api.openai.com': modelStub([{ use: [{ name: 'cve', input: { cve_id: 'CVE-2021-44228' } }, quote, page] }, { status: 400 }]).reply, 'services.nvd.nist.gov': nvd, ...market });
+  const r = await boss.run({ task: 'Compare the CVE-2021-44228 score with a quote for 10000 USDC on Solana, third' });
+  const lines = String(r.fields.result).split('\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines.every((l) => l.startsWith('- ')));
+  assert.match(lines[0], /CVE-2021-44228/);
+  assert.ok(r.sources.some((s) => s.url === 'https://example.com/x'));
 });
 
 test('it looks things up at most three times before it writes', async (t) => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { afterEach, beforeEach } from 'node:test';
 import { createBudget } from '../src/kit/budget.ts';
-import { think, type Tool } from '../src/kit/model.ts';
+import { think, whyStopped, type Tool } from '../src/kit/model.ts';
 import { modelStub } from './model.ts';
 import { stubFetch } from './stub.ts';
 
@@ -84,6 +84,26 @@ test('a refusal, a cut-off reply, a reply without an answer or an API error give
     assert.equal(c.sent.length, asked, JSON.stringify(turn));
     t.mock.restoreAll();
   }
+});
+
+test('an account without credit is not asked twice, and is named as the reason', async (t) => {
+  for (const code of ['insufficient_quota', 'credit_balance_exhausted']) {
+    let asked = 0;
+    t.mock.method(globalThis, 'fetch', async () => { asked++; return new Response(JSON.stringify({ error: { code, message: 'x' } }), { status: 429 }); });
+    const r = await ask();
+    assert.equal(r.stopped, 'no credit', code);
+    assert.equal(asked, 1);
+    t.mock.restoreAll();
+  }
+  assert.match(whyStopped['no credit'], /paused/);
+});
+
+test('when time is short the answer is written with less thinking', async (t) => {
+  const c = modelStub([{ say: { n: 1 } }]);
+  stubFetch(t, { 'api.openai.com': c.reply });
+  await ask({ rounds: 0 });
+  await ask({ deadline: Date.now() + 20_000, finishMs: 25_000 });
+  assert.deepEqual(c.sent.map((s) => s.reasoning.effort), ['medium', 'low']);
 });
 
 test('a busy server or a lost connection gets one more try', async (t) => {

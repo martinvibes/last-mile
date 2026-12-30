@@ -2,7 +2,7 @@ import { costOf, createBudget, type Budget, type Usage } from './budget.ts';
 
 export type Tool = { name: string; /** What to call it in a report. */ title?: string; description: string; input_schema: Record<string, unknown>; run(input: Record<string, unknown>): Promise<string> };
 export type Call = { name: string; input: Record<string, unknown>; ok: boolean; output: string };
-export type Stopped = 'no key' | 'budget' | 'time' | 'refused' | 'error';
+export type Stopped = 'no key' | 'no credit' | 'budget' | 'time' | 'refused' | 'error';
 export type Outcome<T> = { value?: T; calls: Call[]; stopped?: Stopped };
 type Job = {
   system: string; prompt: string; schema: Record<string, unknown>; tools: Tool[]; deadline: number;
@@ -22,6 +22,9 @@ const MODEL = 'gpt-6.2-sol';
 /** Two dollars a day for the boss and the checker together: about 60 jobs in each three-hour round. */
 const shared = createBudget({ perDay: 2 });
 
+const NO_CREDIT = ['insufficient_quota', 'credit_balance_exhausted'];
+class NoCredit extends Error {}
+
 /** One request to OpenAI's Responses API, with one more try when the connection drops or the server is busy. */
 async function send(body: object, apiKey: string, deadline: number): Promise<Reply> {
   for (let attempt = 0; ; attempt++) {
@@ -36,7 +39,8 @@ async function send(body: object, apiKey: string, deadline: number): Promise<Rep
     }
     // Only the code is kept: the message can repeat part of the key.
     const code = ((await r.json().catch(() => ({}))) as { error?: { code?: string } }).error?.code ?? '';
-    if (!again || code === 'insufficient_quota' || (r.status !== 429 && r.status < 500)) throw new Error(`HTTP ${r.status} ${code}`);
+    if (NO_CREDIT.includes(code)) throw new NoCredit(code);
+    if (!again || (r.status !== 429 && r.status < 500)) throw new Error(`HTTP ${r.status} ${code}`);
     await new Promise((done) => setTimeout(done, 500));
   }
 }
@@ -68,14 +72,14 @@ export async function think<T>({ system, prompt, schema, tools, deadline, budget
     let reply: Reply;
     try {
       reply = await send({
-        model: MODEL, store: false, max_output_tokens: 12_000, input, reasoning: { effort },
+        model: MODEL, store: false, max_output_tokens: 12_000, input, reasoning: { effort: left < finishMs ? 'low' : effort },
         text: { format: { type: 'json_schema', name: 'answer', strict: true, schema } },
         tools: tools.map(({ name, description, input_schema }) => ({ type: 'function', name, description, parameters: input_schema, strict: false })),
         tool_choice: round >= rounds || left < finishMs ? 'none' : 'auto',
       }, apiKey, deadline);
     } catch (e) {
       console.warn(`The model failed: ${(e as Error).message}`);
-      return { calls, stopped: (e as Error).name === 'TimeoutError' ? 'time' : 'error' };
+      return { calls, stopped: e instanceof NoCredit ? 'no credit' : (e as Error).name === 'TimeoutError' ? 'time' : 'error' };
     }
     budget.spend(costOf(reply.usage));
     const said = reply.output.filter((o) => o.type === 'message').flatMap((o) => o.content ?? []);
@@ -94,5 +98,5 @@ export async function think<T>({ system, prompt, schema, tools, deadline, budget
 
 /** What to tell the caller when the model could not be used. */
 export const whyStopped: Record<Stopped, string> = {
-  'no key': 'the reasoning step is not switched on', budget: 'the spending limit for this three-hour round is used up', time: 'it ran out of time', refused: 'the model declined the request', error: 'the reasoning step failed',
+  'no key': 'the reasoning step is not switched on', 'no credit': 'the reasoning step is paused until its account is topped up', budget: 'the spending limit for this three-hour round is used up', time: 'it ran out of time', refused: 'the model declined the request', error: 'the reasoning step failed',
 };

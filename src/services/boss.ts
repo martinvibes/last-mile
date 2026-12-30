@@ -16,7 +16,7 @@ const OWN = ['task text', 'own work', 'general knowledge', 'none'];
 const schema = {
   type: 'object', additionalProperties: false, required: ['checklist', 'result', 'status', 'steps', 'brief'],
   properties: {
-    checklist: { type: 'array', description: 'Every separate thing the finished output needs.', items: { type: 'object', additionalProperties: false, required: ['item', 'met', 'value', 'source'], properties: { item: { type: 'string', description: 'A few words.' }, met: { type: 'boolean' }, value: { type: 'string', description: 'The value found, with its unit and date. Empty when not met.' }, source: { type: 'string', enum: [...tools.map((t) => t.name), ...OWN] } } } },
+    checklist: { type: 'array', description: 'Every separate thing the finished output needs.', items: { type: 'object', additionalProperties: false, required: ['item', 'met', 'value', 'source'], properties: { item: { type: 'string', description: 'A few words.' }, met: { type: 'boolean' }, value: { type: 'string', description: 'What was found, in at most 15 words. Empty when not met.' }, source: { type: 'string', description: 'The tool whose reply holds the value. When several do, the one it rests on most. Own work only for what you wrote or decided yourself.', enum: [...tools.map((t) => t.name), ...OWN] } } } },
     result: { type: 'string', description: 'The finished output itself, in the form the task asked for.' },
     status: { type: 'string', enum: ['completed', 'partially_completed', 'failed'] },
     steps: { type: 'array', items: { type: 'string' }, description: 'What was really done, in order, one short sentence each.' },
@@ -76,14 +76,14 @@ async function work(task: string): Promise<Reply> {
   const now = new Date().toISOString();
   const { value, calls, stopped } = await think<Plan>({ system, prompt: `Time now: ${now}\n\nTask:\n${task}`, schema, tools, deadline: Date.now() + 52_000, rounds: 3, finishMs: 26_000, toolMs: 13_000 });
   const good = calls.filter((c) => c.ok);
-  const replies = good.filter((c) => c.name !== 'calculate').flatMap((c) => { try { return [JSON.parse(c.output) as Found]; } catch { return []; } });
-  const sources = unique(replies.flatMap((r) => r.sources ?? []));
+  const read = (from: typeof good) => from.filter((c) => c.name !== 'calculate').flatMap((c) => { try { return [JSON.parse(c.output) as Found]; } catch { return []; } });
+  const found = read(good.filter((c) => c.name !== 'read_page')), sources = unique(read(good).flatMap((r) => r.sources ?? []));
   const asked = good.map((c) => (c.name === 'calculate' ? `Worked out ${c.output}` : `Asked ${toolTitle(c.name)} for ${Object.values(c.input).join(', ').slice(0, 80)}`));
   if (!value) {
-    const why = whyStopped[stopped ?? 'error'], part = replies.map((r) => r.answer).join(' ');
+    const why = whyStopped[stopped ?? 'error'], part = found.map((r) => `- ${r.answer}`).join('\n');
     return {
       fields: { status: part ? 'partially_completed' : 'failed', brief: part ? 'The facts were found, but the final output was not written.' : `Not done: ${why}.`, result: part, steps: asked },
-      answer: part ? `The task was only partly done, because ${why}. Found so far: ${part}` : `The task was not done, because ${why}. Single lookups and sums still work.`, as_of: now, sources, limits: LIMITS,
+      answer: part ? `The task was only partly done, because ${why}. Found so far:\n${part}` : `The task was not done, because ${why}. Single lookups and sums still work.`, as_of: now, sources, limits: LIMITS,
     };
   }
   // The model proposes a status. These checks decide it: an item needs a value from a lookup that really succeeded.

@@ -226,7 +226,31 @@ test('when the model cannot be used, the fixed text still answers', async (t) =>
   process.env.OPENAI_API_KEY = 'test'; t.after(() => { delete process.env.OPENAI_API_KEY; });
   stubFetch(t, { 'api.openai.com': modelStub([{ status: 401 }]).reply });
   assert.match((await audit.run({ question: 'How do I prevent reentrancy attacks in Solidity?' })).answer, /SWC-107/);
-  assert.match((await audit.run({ question: 'What is the checks-effects-interactions pattern in Solidity?' })).answer, /could not be explained just now/i);
+  assert.match((await audit.run({ question: 'How long does it take to learn Solidity?' })).answer, /could not be explained just now/i);
+});
+
+test('when the model cannot be used, common questions still get an answer to what they ask', async (t) => {
+  process.env.OPENAI_API_KEY = 'test'; t.after(() => { delete process.env.OPENAI_API_KEY; });
+  stubFetch(t, { 'api.openai.com': modelStub([{ status: 401 }]).reply });
+  for (const [question, starts, holds] of [
+    ['What is the checks-effects-interactions pattern in Solidity?', /^It is an order of work/, /reentran/],
+    ['What does a smart contract audit check for?', /^A smart contract audit/, /access control/i],
+    ['What are the main risks of upgradeable proxy contracts?', /^The main risks of upgradeable/, /initializ/],
+    ['What is SWC-107?', /^SWC-107 is reentrancy/i, /nonReentrant/],
+    ['What is SWC-115 in smart contracts?', /^SWC-115 is a tx\.origin check/, /msg\.sender/],
+    ['What vulnerability did the DAO hack exploit?', /^The DAO hack .*reentrancy/, /2016/],
+    ['My contract has an onlyOwner mint function with no cap. What is the risk?', /^The owner can create any number of tokens/, /cap/],
+    ['What is the severity of an unprotected initialize function in a proxy contract?', /^High\./, /_disableInitializers/],
+    ['What are the security risks of using assembly in Solidity?', /^Inline assembly/, /memory/],
+    ['Which tools can be used to audit a smart contract?', /^Common tools/, /Slither/],
+    ['Does using ecrecover without a nonce create a vulnerability?', /^Yes\. This describes a signature that can be replayed/, /nonce/],
+    ['An ERC-20 approve function lets a spender use the old and new allowance. What is this called?', /allowance that can be spent twice/, /SWC-114/],
+  ] as const) {
+    const r = await audit.run({ question });
+    assert.match(r.answer, starts, question);
+    assert.match(r.answer, holds, question);
+    assert.match(r.limits!.join(' '), /no contract was checked/i, question);
+  }
 });
 
 test('asked who controls a contract, the holders come before the fault check, and only once', async (t) => {
