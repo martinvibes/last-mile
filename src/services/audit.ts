@@ -172,7 +172,8 @@ async function fromCode(source: string, prose = ''): Promise<Reply> {
     // A bare "def" may be Python just as well, so only marks that Vyper alone uses name it.
     const language = OTHER.test(source) ? 'Rust' : /^\s*@(?:external|internal|view|payable|deploy)\b|^\s*#\s*(?:@version|pragma version)/m.test(source) ? 'Vyper' : undefined;
     const rules: Reply = { fields: { ...(language ? { language } : {}) }, answer: `This is ${language ?? 'not Solidity'} code. ${RULES_ONLY}, so it was not checked and nothing is claimed about it.`, as_of: nowIso(), sources: [] };
-    const seen = await review({ request: prose, code: sent, rules: [] });
+    const onChain = language ?? /\bmsg\.(?:sender|value)\b|\braw_call\b|\bnonreentrant\b|\bHashMap\[|\b(?:contract|module)\b/.exec(source)?.[0];
+    const seen = onChain ? await review({ request: prose, code: sent, rules: [] }) : null;
     return seen ? reviewed(rules, seen, [`${RULES_ONLY}, so only the model read this ${language ? `${language} ` : ''}code.`]) : rules;
   }
   const rules = byRules(source, prose, loose), seen = await review({ request: prose, code: sent, rules: rules.fields.findings as Named[] });

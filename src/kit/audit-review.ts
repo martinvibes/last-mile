@@ -3,7 +3,7 @@ import { think } from './model.ts';
 /** The second reader of the contract check: a model that gets the request, the code and what the fixed rules found. */
 
 type Severity = 'critical' | 'high' | 'medium' | 'low';
-export type Item = { title: string; severity: Severity; swc?: string; function?: string; line?: number; byte?: number; why: string; fix: string };
+export type Item = { /** The kind of fault, when a fixed rule knows it too. */ id?: string; title: string; severity: Severity; swc?: string; function?: string; line?: number; byte?: number; why: string; fix: string };
 type Said = { answer: string; findings: { rule: number | null; title: string; severity: Severity; swc: string | null; function: string | null; line: number | null; why: string; fix: string }[]; rejected: { rule: number; reason: string }[] };
 export type Review<T extends Item> = { answer: string; findings: (T | Item)[]; aside: { finding: T; reason: string }[] };
 
@@ -46,10 +46,10 @@ export async function review<T extends Item>({ request, code, facts, rules }: { 
   if (!value?.answer?.trim()) return null;
   const covered = new Set(value.findings.map((f) => f.rule)), aside = value.rejected.flatMap((r) => (rules[r.rule - 1] && !covered.has(r.rule) ? [{ finding: rules[r.rule - 1], reason: r.reason.trim() }] : []));
   const own = value.findings.map((f): Item => {
-    const swc = /^SWC-(\d{3})$/.exec(f.swc ?? ''), n = Number(swc?.[1]), name = f.function?.replace(/\(.*$/s, '').trim();
+    const rule = rules[(f.rule ?? 0) - 1], swc = /^SWC-(\d{3})$/.exec(f.swc ?? rule?.swc ?? ''), n = Number(swc?.[1]), name = (f.function ?? rule?.function)?.replace(/\(.*$/s, '').trim(), line = f.line ?? rule?.line;
     return {
-      title: f.title, severity: f.severity, ...(swc && n >= 100 && n <= 136 ? { swc: swc[0] } : {}),
-      ...(name && new RegExp(`\\b${name.replace(/[^\w]/g, '\\$&')}\\b`).test(code) ? { function: name } : {}), ...(!facts && f.line && f.line > 0 && f.line <= lines.length ? { line: f.line } : {}), why: f.why, fix: f.fix,
+      ...(rule?.id ? { id: rule.id } : {}), title: f.title, severity: f.severity, ...(swc && n >= 100 && n <= 136 ? { swc: swc[0] } : {}),
+      ...(name && new RegExp(`\\b${name.replace(/[^\w]/g, '\\$&')}\\b`).test(code) ? { function: name } : {}), ...(!facts && line && line > 0 && line <= lines.length ? { line } : {}), why: f.why, fix: f.fix,
     };
   });
   // What the model neither used nor set aside with a reason is still told.

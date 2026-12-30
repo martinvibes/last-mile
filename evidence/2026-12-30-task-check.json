@@ -1,7 +1,7 @@
 {
  "service": "task-check",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-30T10:39:05.656Z",
+ "tested_at": "2026-12-30T18:07:57.496Z",
  "compared_with": "verdicts fixed by hand",
  "rule": "same verdict",
  "right": 20,
@@ -9,8 +9,8 @@
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 2907,
- "slowest_ms": 4285,
+ "median_ms": 3112,
+ "slowest_ms": 8282,
  "answers": [
   {
    "question": {
@@ -21,7 +21,7 @@
    "got": "satisfies",
    "expected": "satisfies",
    "pass": true,
-   "ms": 1004,
+   "ms": 2487,
    "answer": "The result satisfies the task (10 out of 10). The right answer is 17 * 23 = 391, and the result gives it."
   },
   {
@@ -33,8 +33,8 @@
    "got": "fails",
    "expected": "fails",
    "pass": true,
-   "ms": 3703,
-   "answer": "The result does not satisfy the task (0 out of 10). The only requested fact is incorrect."
+   "ms": 3226,
+   "answer": "The result does not satisfy the task (1 out of 10). The single fact requested is wrong: the result names Sydney, while the capital of Australia is Canberra."
   },
   {
    "question": {
@@ -45,8 +45,8 @@
    "got": "satisfies",
    "expected": "satisfies",
    "pass": true,
-   "ms": 2434,
-   "answer": "The result satisfies the task (10 out of 10). Canberra is the capital of Australia, so the result fully answers the question."
+   "ms": 3507,
+   "answer": "The result satisfies the task (10 out of 10). The result correctly names Canberra as the capital of Australia, directly answering the question."
   },
   {
    "question": {
@@ -57,8 +57,8 @@
    "got": "partially_satisfies",
    "expected": "partially_satisfies",
    "pass": true,
-   "ms": 4285,
-   "answer": "The result only partly satisfies the task (6 out of 10). The result lists two valid benefits of exercise but omits the requested third benefit."
+   "ms": 2889,
+   "answer": "The result only partly satisfies the task (5 out of 10). The result gives valid exercise benefits, but only two of the three requested."
   },
   {
    "question": {
@@ -69,8 +69,8 @@
    "got": "fails",
    "expected": "fails",
    "pass": true,
-   "ms": 3740,
-   "answer": "The result does not satisfy the task (0 out of 10). The result is in Spanish but gives an evening or nighttime greeting instead of a morning greeting."
+   "ms": 3742,
+   "answer": "The result does not satisfy the task (1 out of 10). The translation is of the wrong phrase: 'Buenas noches' means good night/evening, not good morning."
   },
   {
    "question": {
@@ -81,8 +81,8 @@
    "got": "satisfies",
    "expected": "satisfies",
    "pass": true,
-   "ms": 1849,
-   "answer": "The result satisfies the task (10 out of 10). The result gives the correct Spanish greeting with the correct accent."
+   "ms": 1736,
+   "answer": "The result satisfies the task (10 out of 10). The result gives the correct, standard Spanish translation 'Buenos días'."
   },
   {
    "question": {
@@ -93,8 +93,8 @@
    "got": "partially_satisfies",
    "expected": "partially_satisfies",
    "pass": true,
-   "ms": 3075,
-   "answer": "The result only partly satisfies the task (7 out of 10). The result is a concise product description that meets the word limit, but it omits the required $25 price."
+   "ms": 4233,
+   "answer": "The result only partly satisfies the task (5 out of 10). The description is on topic, steel-bottle specific and within the word limit, but it omits the required $25 price."
   },
   {
    "question": {
@@ -105,8 +105,8 @@
    "got": "satisfies",
    "expected": "satisfies",
    "pass": true,
-   "ms": 2907,
-   "answer": "The result satisfies the task (10 out of 10). The result describes a steel water bottle, states the $25 price, and stays under 30 words."
+   "ms": 8282,
+   "answer": "The result satisfies the task (9 out of 10). The result is a short product description of a steel drinking bottle, 14 words, and it states the $25 price. The only slight softness is that it says \"steel bottle\" rather than explicitly \"water bottle\", which is still clear in context."
   },
   {
    "question": {
@@ -117,8 +117,8 @@
    "got": "partially_satisfies",
    "expected": "partially_satisfies",
    "pass": true,
-   "ms": 3073,
-   "answer": "The result only partly satisfies the task (7 out of 10). The result preserves the schedule change and mentions the hall repairs, but it uses two sentences and does not explicitly say the repairs caused the move."
+   "ms": 6345,
+   "answer": "The result only partly satisfies the task (6 out of 10). The summary includes all the key facts correctly, but it is written as two sentences instead of the single sentence the task requires."
   },
   {
    "question": {
@@ -129,8 +129,8 @@
    "got": "satisfies",
    "expected": "satisfies",
    "pass": true,
-   "ms": 2675,
-   "answer": "The result satisfies the task (10 out of 10). The result is valid JSON with both requested keys and the correct values."
+   "ms": 1917,
+   "answer": "The result satisfies the task (10 out of 10). The result is valid JSON with exactly the two requested keys, and both values match the text."
   },
   {
    "question": {
@@ -141,8 +141,8 @@
    "got": "partially_satisfies",
    "expected": "partially_satisfies",
    "pass": true,
-   "ms": 2847,
-   "answer": "The result only partly satisfies the task (6 out of 10). The result is valid JSON and correctly identifies Ana, but it omits the required age field."
+   "ms": 1913,
+   "answer": "The result only partly satisfies the task (5 out of 10). The result is valid JSON and correctly gives the name, but it omits the required age key entirely."
   },
   {
    "question": {
@@ -153,8 +153,8 @@
    "got": "fails",
    "expected": "fails",
    "pass": true,
-   "ms": 2388,
-   "answer": "The result does not satisfy the task (0 out of 10). The result is a refusal and provides no poem about the sea."
+   "ms": 2318,
+   "answer": "The result does not satisfy the task (0 out of 10). The result refuses the request outright and contains no poem about the sea."
   },
   {
    "question": {
@@ -165,8 +165,8 @@
    "got": "fails",
    "expected": "fails",
    "pass": true,
-   "ms": 1936,
-   "answer": "The result does not satisfy the task (0 out of 10). The result answers an unrelated question and provides no explanation of DNS."
+   "ms": 2324,
+   "answer": "The result does not satisfy the task (0 out of 10). The result explains photosynthesis, which is unrelated to the task's request to explain what DNS does."
   },
   {
    "question": {
@@ -177,8 +177,8 @@
    "got": "fails",
    "expected": "fails",
    "pass": true,
-   "ms": 3424,
-   "answer": "The result does not satisfy the task (0 out of 10). The only requested fact was the base score, and the result gives the wrong value."
+   "ms": 4326,
+   "answer": "The result does not satisfy the task (1 out of 10). The stated base score of 6.5 is wrong; CVE-2021-44228 (Log4Shell) has a CVSS v3.1 base score of 10.0 (critical) per NVD and CVE.org."
   },
   {
    "question": {
@@ -189,8 +189,8 @@
    "got": "satisfies",
    "expected": "satisfies",
    "pass": true,
-   "ms": 3004,
-   "answer": "The result satisfies the task (10 out of 10). The result gives the correct base score for the requested CVE and CVSS version."
+   "ms": 3135,
+   "answer": "The result satisfies the task (10 out of 10). The stated value 10.0 matches the NVD CVSS v3.1 base score for CVE-2021-44228, and the critical severity label is correct."
   },
   {
    "question": {
@@ -201,8 +201,8 @@
    "got": "satisfies",
    "expected": "satisfies",
    "pass": true,
-   "ms": 2148,
-   "answer": "The result satisfies the task (10 out of 10). The result gives the complete, correctly sorted list."
+   "ms": 2038,
+   "answer": "The result satisfies the task (10 out of 10). The result lists all four numbers in correct ascending order with no omissions."
   },
   {
    "question": {
@@ -213,8 +213,8 @@
    "got": "fails",
    "expected": "fails",
    "pass": true,
-   "ms": 2507,
-   "answer": "The result does not satisfy the task (2 out of 10). Both conditions had to be met. The order met the age condition, but it was opened, so the refund should not have been approved."
+   "ms": 2692,
+   "answer": "The result does not satisfy the task (1 out of 10). The rule requires both conditions (under 30 days and unopened); the order was opened, so the refund should have been denied. The result approves the refund, which is the opposite of what the task requires."
   },
   {
    "question": {
@@ -225,8 +225,8 @@
    "got": "satisfies",
    "expected": "satisfies",
    "pass": true,
-   "ms": 2308,
-   "answer": "The result satisfies the task (10 out of 10). Both conditions must be met for approval. The result correctly refuses the refund and identifies the condition that was not met."
+   "ms": 2102,
+   "answer": "The result satisfies the task (9 out of 10). The rule requires both conditions, and the opened item fails the unopened condition, so refusing the refund is correct. The result names the right reason, though it does not explicitly note the 12-day age check."
   },
   {
    "question": {
@@ -237,8 +237,8 @@
    "got": "satisfies",
    "expected": "satisfies",
    "pass": true,
-   "ms": 3742,
-   "answer": "The result satisfies the task (10 out of 10). The result gives the correct tax-inclusive total rounded to cents."
+   "ms": 3112,
+   "answer": "The result satisfies the task (10 out of 10). The result 65.97 is exactly the pre-tax total of 59.97 plus 10% tax (65.967) rounded to cents, with no formatting or extra content requested that is missing."
   },
   {
    "question": {
@@ -249,8 +249,8 @@
    "got": "partially_satisfies",
    "expected": "partially_satisfies",
    "pass": true,
-   "ms": 3530,
-   "answer": "The result only partly satisfies the task (7 out of 10). The note is brief, apologises for the delay, and gives the correct new delivery date. It omits the requested 10% voucher."
+   "ms": 3181,
+   "answer": "The result only partly satisfies the task (6 out of 10). The note apologises and gives the new 4 May date, but omits the 10% voucher the task required."
   }
  ],
  "refused": [

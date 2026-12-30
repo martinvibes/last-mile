@@ -98,3 +98,19 @@ test('bytecode goes to the model with what the rules read from it', async (t) =>
   assert.match(r.answer, /^One DELEGATECALL runs/);
   assert.equal(r.fields.language, 'EVM bytecode');
 });
+
+test('a number or place the model leaves out is taken from the rule result it covers', async (t) => {
+  const { swc, function: _, line, ...bare } = finding();
+  withModel(t, { answer: 'It has a reentrancy fault.', findings: [bare], rejected: [{ rule: 2, reason: 'y' }] });
+  const [f] = (await audit.run({ source: SHOP })).fields.findings as any[];
+  assert.deepEqual([f.id, f.swc, f.function, f.line], ['reentrancy', 'SWC-107', 'leave', 6]);
+});
+
+test('code that is no contract at all is not given a clean bill by the model', async (t) => {
+  const m = withModel(t, { answer: 'No fault found.', findings: [], rejected: [] });
+  const r = await audit.run({ source: 'def total(items):\n    return sum(items)' });
+  assert.equal(m.sent.length, 0);
+  assert.match(r.answer, /was not checked and nothing is claimed/);
+  await audit.run({ source: 'def leave():\n    send(msg.sender, self.held[msg.sender])\n    self.held[msg.sender] = 0' });
+  assert.equal(m.sent.length, 1, 'a bare Vyper function is still read');
+});

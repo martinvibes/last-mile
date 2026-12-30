@@ -1,7 +1,7 @@
 {
  "service": "company",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-30T14:10:14.515Z",
+ "tested_at": "2026-12-30T18:07:54.291Z",
  "compared_with": "Companies House (UK), the Australian Business Register, the global LEI register for national answers, and answers fixed by hand",
  "rule": "same verdict, and the other register holds the same number under the same name",
  "right": 20,
@@ -9,8 +9,8 @@
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 1195,
- "slowest_ms": 2980,
+ "median_ms": 1382,
+ "slowest_ms": 2973,
  "answers": [
   {
    "question": {
@@ -21,7 +21,7 @@
    "got": true,
    "expected": "true, ACN 112073480",
    "pass": true,
-   "ms": 2980,
+   "ms": 2945,
    "answer": "METCASH LIMITED was last listed as active in the global LEI register, but its entry was due for renewal on 2019-11-21 and was not renewed, so it may have closed or merged since. Its registration number is 112 073 480 in Australia, its registered address is 1 Thomas Holt Drive, 2113 Macquarie Park, AU."
   },
   {
@@ -33,7 +33,7 @@
    "got": true,
    "expected": "true, ACN 000014675",
    "pass": true,
-   "ms": 2970,
+   "ms": 2882,
    "answer": "Yes, WOOLWORTHS GROUP LIMITED is active according to the global LEI register. Its registration number is 000 014 675 in Australia, its registered address is 1 Woolworths Way, Bella Vista, 2153 Sydney, AU, and it was registered on 1999-11-01."
   },
   {
@@ -45,7 +45,7 @@
    "got": true,
    "expected": "true, ACN 004373862",
    "pass": true,
-   "ms": 2961,
+   "ms": 2882,
    "answer": "TREASURY WINE ESTATES LIMITED was last listed as active in the global LEI register, but its entry was due for renewal on 2019-11-23 and was not renewed, so it may have closed or merged since. Its registration number is 004 373 862 in Australia, its registered address is Level 8, 161 Collins Street, 3000 Melbourne, AU."
   },
   {
@@ -57,7 +57,7 @@
    "got": true,
    "expected": "true, ACN 159767843",
    "pass": true,
-   "ms": 2965,
+   "ms": 2973,
    "answer": "Yes, ENDEAVOUR GROUP LIMITED is active according to the global LEI register. Its registration number is 159 767 843 in Australia, its registered address is Level 3, 10 Shelley Street, 2000 Sydney, AU, and it was registered on 2012-08-13."
   },
   {
@@ -69,7 +69,7 @@
    "got": true,
    "expected": "true, ACN 010489326",
    "pass": true,
-   "ms": 2966,
+   "ms": 1798,
    "answer": "Yes, DOMINO'S PIZZA ENTERPRISES LIMITED is active according to the global LEI register. Its registration number is 010 489 326 in Australia, its registered address is 'KSD1' LEVEL 5, 485 KINGSFORD SMITH DRIVE, HAMILTON, 4007 BRISBANE, AU, and it was registered on 1983-12-30. This is the closest registered name to \"Domino's Pizza\"; there is no exact match."
   },
   {
@@ -81,7 +81,7 @@
    "got": true,
    "expected": "true, ACN 000017372",
    "pass": true,
-   "ms": 676,
+   "ms": 532,
    "answer": "Yes, AMCOR PTY LTD is active according to the global LEI register. Its registration number is 000 017 372 in Australia, its registered address is LEVEL 11, 60 CITY ROAD, SOUTHBANK, 3006 MELBOURNE, AU, and it was registered on 1926-11-27."
   },
   {
@@ -93,7 +93,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 907,
+   "ms": 772,
    "answer": "Yes, COINBASE, INC. is active according to the global LEI register. Its registration number is 5154317 in Delaware, United States, its registered address is 251 LITTLE FALLS DRIVE, 19808 WILMINGTON, Delaware, US, and it was registered on 2012-05-14. \"Coinbase Global, Inc.\" is the short name people use for it. That link comes from this service's own list of well-known names; the facts are from the register. Coinbase Global, Inc. (United States) also goes by that name."
   },
   {
@@ -105,7 +105,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 964,
+   "ms": 882,
    "answer": "Yes, PAYWARD, INC. is active according to the global LEI register. Its registration number is 5017249 in Delaware, United States, its registered address is C/O THE CORPORATION TRUST COMPANY, CORPORATION TRUST CENTER, 1209 ORANGE ST, 19801 WILMINGTON, Delaware, US, and it was registered on 2011-07-28. \"Kraken (Payward, Inc.)\" is the short name people use for it. That link comes from this service's own list of well-known names; the facts are from the register."
   },
   {
@@ -117,7 +117,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 843,
+   "ms": 466,
    "answer": "Yes, Apple Inc. is active according to the global LEI register. Its registration number is 806592 in California, United States, its registered address is C/O C T Corporation System, 330 N. Brand Blvd, Suite 700, 91203 Glendale, California, US, and it was registered on 1977-01-03."
   },
   {
@@ -129,7 +129,7 @@
    "got": true,
    "expected": "true, LEI register: EQUINOR ASA ACTIVE",
    "pass": true,
-   "ms": 2048,
+   "ms": 1513,
    "answer": "Yes, EQUINOR ASA is active according to Brønnøysund Register Centre (Norway). Its registration number is 923609016 in Norway, its registered address is Forusbeen 50, 4035 STAVANGER, Norge, and it was registered on 1972-09-18."
   },
   {
@@ -141,7 +141,7 @@
    "got": true,
    "expected": "true, LEI register: Nokia Oyj ACTIVE",
    "pass": true,
-   "ms": 1966,
+   "ms": 2724,
    "answer": "Yes, Nokia Oyj is active according to Finnish Patent and Registration Office (PRH). Its registration number is 0112038-9 in Finland, its registered address is Karakaari 7, 02610 ESPOO, and it was registered on 1896-12-19."
   },
   {
@@ -153,7 +153,7 @@
    "got": true,
    "expected": "true, LEI register: ŠKODA AUTO a.s. ACTIVE",
    "pass": true,
-   "ms": 1195,
+   "ms": 1358,
    "answer": "Yes, Škoda Auto a.s. is active according to ARES, the Czech register of economic subjects. Its registration number is 00177041 in Czechia, its registered address is tř. Václava Klementa 869, Mladá Boleslav II, 29301 Mladá Boleslav, and it was registered on 1990-11-20."
   },
   {
@@ -165,7 +165,7 @@
    "got": true,
    "expected": "true, LEI register: Ryanair Holdings Public Limited Company ACTIVE",
    "pass": true,
-   "ms": 774,
+   "ms": 736,
    "answer": "Yes, RYANAIR HOLDINGS PUBLIC LIMITED COMPANY is active according to Companies Registration Office (Ireland). Its registration number is 249885 in Ireland, its registered address is RYANAIR DUBLIN OFFICE, AIRSIDE BUSINESS PARK, SWORDS CO. DUBLIN, SWORDS,DUBLIN, and it was registered on 1996-06-05."
   },
   {
@@ -177,8 +177,8 @@
    "got": true,
    "expected": "true, LEI register: DANONE ACTIVE",
    "pass": true,
-   "ms": 978,
-   "answer": "Yes, DANONE is active according to INSEE Sirene, through the French state company search. Its registration number is 552032534 in France, its registered address is 59-61 RUE LA FAYETTE 75009 PARIS, and it was registered on 1955-01-01. 3 companies in this register share the name; this is the largest of them."
+   "ms": 988,
+   "answer": "Yes, DANONE is active according to INSEE Sirene, through the French state company search. Its registration number is 552032534 in France, its registered address is 59-61 RUE LA FAYETTE 75009 PARIS, and it was registered on 1955-01-01. 3 companies in this register share the name; this is the largest of them. The others are 914327010 (active, RICHARD-REITZNER-ALLEE 1 85540 HAAR ALLEMAGNE) and 994114783 (active, BUREAU 1282 37 PASSAGE DU PONCEAU 75002 PARIS)."
   },
   {
    "question": {
@@ -189,7 +189,7 @@
    "got": true,
    "expected": "true, LEI register: Kesko Oyj ACTIVE",
    "pass": true,
-   "ms": 1889,
+   "ms": 1884,
    "answer": "Yes, Kesko Oyj is active according to Finnish Patent and Registration Office (PRH). Its registration number is 0109862-8 in Finland, its registered address is Työpajankatu 12, 00580 HELSINKI, and it was registered on 1941-01-03."
   },
   {
@@ -201,7 +201,7 @@
    "got": true,
    "expected": "true, LEI register: ČEZ, a. s. ACTIVE",
    "pass": true,
-   "ms": 1251,
+   "ms": 1382,
    "answer": "Yes, ČEZ, a. s. is active according to ARES, the Czech register of economic subjects. Its registration number is 45274649 in Czechia, its registered address is Duhová 1444/2, Michle, 14000 Praha 4, and it was registered on 1992-05-06."
   },
   {
@@ -213,7 +213,7 @@
    "got": true,
    "expected": "true, Companies House says Active",
    "pass": true,
-   "ms": 446,
+   "ms": 1564,
    "answer": "Yes, TESCO PLC is active according to the global LEI register. Its registration number is 00445790 in the United Kingdom, its registered address is TESCO HOUSE, SHIRE PARK, KESTREL WAY, AL7 1GA WELWYN GARDEN CITY, GB, and it was registered on 1947-11-27."
   },
   {
@@ -225,7 +225,7 @@
    "got": true,
    "expected": "true, Companies House says Active",
    "pass": true,
-   "ms": 576,
+   "ms": 862,
    "answer": "Yes, TESCO PLC is active according to the global LEI register. Its registration number is 00445790 in the United Kingdom, its registered address is TESCO HOUSE, SHIRE PARK, KESTREL WAY, AL7 1GA WELWYN GARDEN CITY, GB, and it was registered on 1947-11-27."
   },
   {
@@ -237,7 +237,7 @@
    "got": false,
    "expected": "false, Companies House says Liquidation",
    "pass": true,
-   "ms": 1032,
+   "ms": 587,
    "answer": "No, THOMAS COOK GROUP PLC is not active (in liquidation since 2024-07-29) according to the global LEI register. Its registration number is 06091951 in the United Kingdom, its registered address is 3RD FLOOR, SOUTH BUILDING 200 ALDERSGATE, EC1A 4HD LONDON, GB. Its entry was due for renewal on 2020-10-25 and was not renewed, so later changes may be missing."
   },
   {
@@ -249,7 +249,7 @@
    "got": true,
    "expected": true,
    "pass": true,
-   "ms": 1121,
+   "ms": 528,
    "answer": "Yes, Siemens Aktiengesellschaft is active according to the global LEI register. Its registration number is HRB 6684 in Germany, its registered address is Werner-von-Siemens-Str. 1, 80333 München, DE, and it was registered on 1996-08-28."
   }
  ],

@@ -1,16 +1,16 @@
 {
  "service": "vendor",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-30T14:12:32.817Z",
+ "tested_at": "2026-12-30T18:08:10.170Z",
  "compared_with": "the Commission's separate SOAP service",
  "rule": "same verdict and same registered name; if the national register is down for both, no verdict",
- "right": 20,
+ "right": 19,
  "of": 20,
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 1249,
- "slowest_ms": 4673,
+ "median_ms": 3935,
+ "slowest_ms": 10710,
  "answers": [
   {
    "question": {
@@ -21,8 +21,8 @@
    "got": true,
    "expected": "true, GOOGLE IRELAND LIMITED",
    "pass": true,
-   "ms": 1327,
-   "answer": "IE6388047V is valid and registered to GOOGLE IRELAND LIMITED, 3RD FLOOR, GORDON HOUSE, BARROW STREET, DUBLIN 4. Companies Registration Office (Ireland) lists GOOGLE IRELAND LIMITED, number 368047, GORDON HOUSE, BARROW STREET, DUBLIN 4. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 4010,
+   "answer": "Yes, IE6388047V is a valid VAT number, registered to GOOGLE IRELAND LIMITED, 3RD FLOOR, GORDON HOUSE, BARROW STREET, DUBLIN 4, which matches Google Ireland Limited. Companies Registration Office (Ireland) lists GOOGLE IRELAND LIMITED, number 368047, GORDON HOUSE, BARROW STREET, DUBLIN 4. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -33,8 +33,8 @@
    "got": true,
    "expected": "true, ENI SPA",
    "pass": true,
-   "ms": 1249,
-   "answer": "IT00905811006 is valid and registered to ENI SPA, PIAZZALE ENRICO MATTEI 1 00144 ROMA RM. The global LEI register lists ENI S.P.A., number 00484960588, PIAZZALE ENRICO MATTEI, 1, 00144 ROMA, IT. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 4086,
+   "answer": "Yes, IT00905811006 is a valid VAT number, registered to ENI SPA, PIAZZALE ENRICO MATTEI 1 00144 ROMA RM, which matches Eni SpA. The global LEI register lists ENI S.P.A., number 00484960588, PIAZZALE ENRICO MATTEI, 1, 00144 ROMA, IT. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -45,8 +45,8 @@
    "got": true,
    "expected": "true, ALBERT HEIJN B.V.",
    "pass": true,
-   "ms": 1306,
-   "answer": "NL002230884B01 is valid and registered to ALBERT HEIJN B.V., PROVINCIALEWEG 00011 1506MA ZAANDAM. The global LEI register lists Albert Heijn B.V., number 35012085, Provincialeweg 11, 1506MA Zaandam, NL. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 3935,
+   "answer": "Yes, NL002230884B01 is a valid VAT number, registered to ALBERT HEIJN B.V., PROVINCIALEWEG 00011 1506MA ZAANDAM, which matches Albert Heijn. The global LEI register lists Albert Heijn B.V., number 35012085, Provincialeweg 11, 1506MA Zaandam, NL. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -57,8 +57,8 @@
    "got": true,
    "expected": "true",
    "pass": true,
-   "ms": 2018,
-   "answer": "ESA28015865 is a valid VAT number, but Spain does not give the registered name or address, so this register cannot confirm that it belongs to Telefonica SA. The global LEI register lists TELEFONICA SA, number A28015865, GRAN VIA 28, 28013 MADRID, ES. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 4104,
+   "answer": "Yes, ESA28015865 is a valid VAT number in the EU's VAT register. Spain does not publish who holds it, so ask Telefonica SA to confirm that the number is theirs. The global LEI register lists TELEFONICA SA, number A28015865, GRAN VIA 28, 28013 MADRID, ES. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -69,8 +69,8 @@
    "got": true,
    "expected": "true, GOOGLE IRELAND LIMITED",
    "pass": true,
-   "ms": 2326,
-   "answer": "IE6388047V is a valid number, but it is registered to GOOGLE IRELAND LIMITED, not to Acme Widgets Ltd. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 4835,
+   "answer": "IE6388047V is a valid VAT number, but it is registered to GOOGLE IRELAND LIMITED, not to Acme Widgets Ltd. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -81,8 +81,8 @@
    "got": false,
    "expected": "false",
    "pass": true,
-   "ms": 506,
-   "answer": "IE6388047X is not valid according to Ireland's VAT register. Companies Registration Office (Ireland) lists GOOGLE IRELAND LIMITED, number 368047, GORDON HOUSE, BARROW STREET, DUBLIN 4. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 1952,
+   "answer": "No, IE6388047X is not a valid VAT number, according to Ireland's VAT register. Companies Registration Office (Ireland) lists GOOGLE IRELAND LIMITED, number 368047, GORDON HOUSE, BARROW STREET, DUBLIN 4. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -93,8 +93,8 @@
    "got": true,
    "expected": "true, SA SODIMAS",
    "pass": true,
-   "ms": 4673,
-   "answer": "FR40303265045 is valid and registered to SA SODIMAS, 11 RUE AMPERE 26600 PONT DE L ISERE. INSEE Sirene, through the French state company search, lists SODIMAS, number 303265045, 11 RUE AMPERE 26600 PONT-DE-L'ISERE. 4 companies in that register share the name, so check the number. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 6196,
+   "answer": "Yes, FR40303265045 is a valid VAT number, registered to SA SODIMAS, 11 RUE AMPERE 26600 PONT DE L ISERE, which matches Sodimas. INSEE Sirene, through the French state company search, lists SODIMAS, number 303265045, 11 RUE AMPERE 26600 PONT-DE-L'ISERE. 4 companies in that register share the name, so check the number. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -105,8 +105,8 @@
    "got": true,
    "expected": "true, ΟΡΓΑΝΙΣΜΟΣ ΤΗΛΕΠΙΚΟΙΝΩΝΙΩΝ ΤΗΣ ΕΛΛΑΔΟΣ ΑΝΩΝΥΜΗ ΕΤΑΙΡΕΙΑ / ΟΤΕ",
    "pass": true,
-   "ms": 951,
-   "answer": "EL094019245 is valid and registered to ΟΡΓΑΝΙΣΜΟΣ ΤΗΛΕΠΙΚΟΙΝΩΝΙΩΝ ΤΗΣ ΕΛΛΑΔΟΣ ΑΝΩΝΥΜΗ ΕΤΑΙΡΕΙΑ / ΟΤΕ, ΛΕΩΦΟΡΟΣ ΚΗΦΙΣΙΑΣ 99 15124 - ΜΑΡΟΥΣΙ. That name is in another alphabet, so it was not compared with OTE. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 1083,
+   "answer": "Yes, EL094019245 is a valid VAT number, registered to ΟΡΓΑΝΙΣΜΟΣ ΤΗΛΕΠΙΚΟΙΝΩΝΙΩΝ ΤΗΣ ΕΛΛΑΔΟΣ ΑΝΩΝΥΜΗ ΕΤΑΙΡΕΙΑ / ΟΤΕ, ΛΕΩΦΟΡΟΣ ΚΗΦΙΣΙΑΣ 99 15124 - ΜΑΡΟΥΣΙ. That name is in another alphabet, so it was not compared with OTE. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -117,8 +117,8 @@
    "got": true,
    "expected": "true, ΟΡΓΑΝΙΣΜΟΣ ΤΗΛΕΠΙΚΟΙΝΩΝΙΩΝ ΤΗΣ ΕΛΛΑΔΟΣ ΑΝΩΝΥΜΗ ΕΤΑΙΡΕΙΑ / ΟΤΕ",
    "pass": true,
-   "ms": 753,
-   "answer": "EL094019245 is valid and registered to ΟΡΓΑΝΙΣΜΟΣ ΤΗΛΕΠΙΚΟΙΝΩΝΙΩΝ ΤΗΣ ΕΛΛΑΔΟΣ ΑΝΩΝΥΜΗ ΕΤΑΙΡΕΙΑ / ΟΤΕ, ΛΕΩΦΟΡΟΣ ΚΗΦΙΣΙΑΣ 99 15124 - ΜΑΡΟΥΣΙ. That name is in another alphabet, so it was not compared with OTE. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 2707,
+   "answer": "Yes, EL094019245 is a valid VAT number, registered to ΟΡΓΑΝΙΣΜΟΣ ΤΗΛΕΠΙΚΟΙΝΩΝΙΩΝ ΤΗΣ ΕΛΛΑΔΟΣ ΑΝΩΝΥΜΗ ΕΤΑΙΡΕΙΑ / ΟΤΕ, ΛΕΩΦΟΡΟΣ ΚΗΦΙΣΙΑΣ 99 15124 - ΜΑΡΟΥΣΙ. That name is in another alphabet, so it was not compared with OTE. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -129,8 +129,8 @@
    "got": true,
    "expected": "true, BULLSEYE COUNTRY SPORT LTD",
    "pass": true,
-   "ms": 1395,
-   "answer": "XI110305878 is valid and registered to BULLSEYE COUNTRY SPORT LTD, 20 DROMORE ROAD CALEDON CO TYRONE NORTHERN IRELAND BT68 4XS. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 2451,
+   "answer": "Yes, XI110305878 is a valid VAT number, registered to BULLSEYE COUNTRY SPORT LTD, 20 DROMORE ROAD CALEDON CO TYRONE NORTHERN IRELAND BT68 4XS, which matches Bullseye Country Sport. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -139,10 +139,10 @@
    },
    "status": 200,
    "got": true,
-   "expected": "true, Lego System A/S",
-   "pass": true,
-   "ms": 341,
-   "answer": "DK47458714 is valid and registered to Lego System A/S, Åstvej 1 7190 Billund. No close match on the US, UK, EU or UN sanctions lists."
+   "expected": "no verdict: MS_MAX_CONCURRENT_REQ",
+   "pass": false,
+   "ms": 10710,
+   "answer": "Yes, DK47458714 is a valid VAT number, registered to Lego System A/S, Åstvej 1 7190 Billund, which matches LEGO. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -153,8 +153,8 @@
    "got": true,
    "expected": "true, Nokia Oyj",
    "pass": true,
-   "ms": 470,
-   "answer": "FI01120389 is valid and registered to Nokia Oyj, c/oVero-osasto PL 226 00045 NOKIA GROUP. Finnish Patent and Registration Office (PRH) lists Nokia Oyj, number 0112038-9, Karakaari 7, 02610 ESPOO. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 2655,
+   "answer": "Yes, FI01120389 is a valid VAT number, registered to Nokia Oyj, c/oVero-osasto PL 226 00045 NOKIA GROUP, which matches Nokia. Finnish Patent and Registration Office (PRH) lists Nokia Oyj, number 0112038-9, Karakaari 7, 02610 ESPOO. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -165,8 +165,8 @@
    "got": true,
    "expected": "true, IKEA SVENSKA FÖRSÄLJNINGS AKTIEBOLAG",
    "pass": true,
-   "ms": 3364,
-   "answer": "SE556074756901 is a valid number, but it is registered to IKEA SVENSKA FÖRSÄLJNINGS AKTIEBOLAG, not to IKEA of Sweden. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 4503,
+   "answer": "SE556074756901 is a valid VAT number, but it is registered to IKEA SVENSKA FÖRSÄLJNINGS AKTIEBOLAG, not to IKEA of Sweden. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -177,8 +177,8 @@
    "got": true,
    "expected": "true, OMV Aktiengesellschaft",
    "pass": true,
-   "ms": 635,
-   "answer": "ATU14189108 is valid and registered to OMV Aktiengesellschaft, Trabrennstraße 6-8 AT-1020 Wien. The global LEI register lists OMV AKTIENGESELLSCHAFT, number 93363z, TRABRENNSTRAßE 6-8, 1020 VIENNA, AT. It is the best-known company called OMV, and others may share the name. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 642,
+   "answer": "Yes, ATU14189108 is a valid VAT number, registered to OMV Aktiengesellschaft, Trabrennstraße 6-8 AT-1020 Wien, which matches OMV. The global LEI register lists OMV AKTIENGESELLSCHAFT, number 93363z, TRABRENNSTRAßE 6-8, 1020 VIENNA, AT. It is the best-known company called OMV, and others may share the name. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -189,8 +189,8 @@
    "got": true,
    "expected": "true, ORLEN SPÓŁKA AKCYJNA",
    "pass": true,
-   "ms": 870,
-   "answer": "PL7740001454 is valid and registered to ORLEN SPÓŁKA AKCYJNA, CHEMIKÓW 7 09-411 PŁOCK. The global LEI register lists ORLEN SPÓŁKA AKCYJNA, number 0000028860, PŁOCK CHEMIKÓW 7, 09-411 PŁOCK, PL. \"Orlen\" is the short name people use for it. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 1712,
+   "answer": "Yes, PL7740001454 is a valid VAT number, registered to ORLEN SPÓŁKA AKCYJNA, CHEMIKÓW 7 09-411 PŁOCK, which matches Orlen. The global LEI register lists ORLEN SPÓŁKA AKCYJNA, number 0000028860, PŁOCK CHEMIKÓW 7, 09-411 PŁOCK, PL. \"Orlen\" is the short name people use for it. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -201,8 +201,8 @@
    "got": true,
    "expected": "true, GALP ENERGIA SGPS S A",
    "pass": true,
-   "ms": 1170,
-   "answer": "PT504499777 is valid and registered to GALP ENERGIA SGPS S A, AVENIDA DA INDIA 8 ALCANTARA LISBOA 1349-065 LISBOA. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 1398,
+   "answer": "Yes, PT504499777 is a valid VAT number, registered to GALP ENERGIA SGPS S A, AVENIDA DA INDIA 8 ALCANTARA LISBOA 1349-065 LISBOA, which matches Galp. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -213,8 +213,8 @@
    "got": true,
    "expected": "true, Škoda Auto a.s.",
    "pass": true,
-   "ms": 1419,
-   "answer": "CZ00177041 is valid and registered to Škoda Auto a.s., tř. Václava Klementa 869 MLADÁ BOLESLAV II 293 01 MLADÁ BOLESLAV 1. ARES, the Czech register of economic subjects, lists Škoda Auto a.s., number 00177041, tř. Václava Klementa 869, Mladá Boleslav II, 29301 Mladá Boleslav. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 5399,
+   "answer": "Yes, CZ00177041 is a valid VAT number, registered to Škoda Auto a.s., tř. Václava Klementa 869 MLADÁ BOLESLAV II 293 01 MLADÁ BOLESLAV 1, which matches Skoda Auto. ARES, the Czech register of economic subjects, lists Škoda Auto a.s., number 00177041, tř. Václava Klementa 869, Mladá Boleslav II, 29301 Mladá Boleslav. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -225,8 +225,8 @@
    "got": false,
    "expected": "false",
    "pass": true,
-   "ms": 665,
-   "answer": "HU10625790 is not valid according to Hungary's VAT register. The global LEI register lists MOL MAGYAR OLAJ- ÉS GÁZIPARI NYILVÁNOSAN MŰKÖDŐ RÉSZVÉNYTÁRSASÁG, number 01-10-041683, DOMBÓVÁRI ÚT 28, 1117 BUDAPEST, HU. \"MOL\" is a name it trades under. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 1127,
+   "answer": "No, HU10625790 is not a valid VAT number, according to Hungary's VAT register. The global LEI register lists MOL MAGYAR OLAJ- ÉS GÁZIPARI NYILVÁNOSAN MŰKÖDŐ RÉSZVÉNYTÁRSASÁG, number 01-10-041683, DOMBÓVÁRI ÚT 28, 1117 BUDAPEST, HU. \"MOL\" is a name it trades under. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -237,8 +237,8 @@
    "got": true,
    "expected": "true, NV Anheuser-Busch InBev",
    "pass": true,
-   "ms": 2658,
-   "answer": "BE0417497106 is valid and registered to NV Anheuser-Busch InBev, Grote Markt 1 1000 Brussel. The global LEI register lists ANHEUSER-BUSCH INBEV, number 0417.497.106, Grand-Place 1, 1000 Bruxelles, BE. It is the best-known company called Anheuser-Busch InBev, and others may share the name. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 5793,
+   "answer": "Yes, BE0417497106 is a valid VAT number, registered to NV Anheuser-Busch InBev, Grote Markt 1 1000 Brussel, which matches Anheuser-Busch InBev. The global LEI register lists ANHEUSER-BUSCH INBEV, number 0417.497.106, Grand-Place 1, 1000 Bruxelles, BE. It is the best-known company called Anheuser-Busch InBev, and others may share the name. No close match on the US, UK, EU or UN sanctions lists."
   },
   {
    "question": {
@@ -249,8 +249,8 @@
    "got": false,
    "expected": "false",
    "pass": true,
-   "ms": 613,
-   "answer": "BE0417497107 is not valid according to Belgium's VAT register. No close match on the US, UK, EU or UN sanctions lists."
+   "ms": 1085,
+   "answer": "No, BE0417497107 is not a valid VAT number, according to Belgium's VAT register. No close match on the US, UK, EU or UN sanctions lists."
   }
  ],
  "refused": [
