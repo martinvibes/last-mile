@@ -8,7 +8,8 @@ CASES is JSON, optionally gzipped and base64-encoded: [{"adapter": url, "q": que
 import base64, gzip, hashlib, json, os, sys, urllib.request
 import torch
 from safetensors import safe_open
-from transformers import AutoConfig, AutoModelForSequenceClassification, PreTrainedTokenizerFast
+from transformers import AutoConfig, PreTrainedTokenizerFast
+from transformers.models.deberta_v2.modeling_deberta_v2 import DebertaV2ForSequenceClassification
 
 BASE = "https://github.com/telegraphprotocol/telegraph-foundation/releases/download/minicheck-deberta-v3-large-512-with-ref-v1-with-training-base"
 MODEL_SHA256 = "49bca68b9a2988f5ded2fe43407460d1c0e97b42b902ead7d2b699841b84b891"
@@ -38,7 +39,7 @@ def load_base(folder):
     with open(f"{folder}/model.safetensors", "rb") as f:
         assert hashlib.file_digest(f, "sha256").hexdigest() == MODEL_SHA256, "the model is not the published one"
     tok = PreTrainedTokenizerFast(tokenizer_file=f"{folder}/tokenizer.json", unk_token="[UNK]", sep_token="[SEP]", pad_token="[PAD]", cls_token="[CLS]", mask_token="[MASK]")
-    model = AutoModelForSequenceClassification.from_pretrained(folder, config=AutoConfig.from_pretrained(folder), num_labels=2, torch_dtype=torch.float32, attn_implementation="eager")
+    model = DebertaV2ForSequenceClassification.from_pretrained(folder, config=AutoConfig.from_pretrained(folder), num_labels=2, torch_dtype=torch.float32, attn_implementation="eager")
     return model.eval(), tok
 
 
