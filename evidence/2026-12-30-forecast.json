@@ -1,0 +1,270 @@
+{
+ "service": "forecast",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-30T11:49:27.599Z",
+ "compared_with": "Open-Meteo hourly forecast",
+ "rule": "within 3 °C over the same hours, at coordinates written by hand",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 624,
+ "slowest_ms": 4119,
+ "answers": [
+  {
+   "question": {
+    "location": "London"
+   },
+   "status": 200,
+   "got": 8.6,
+   "expected": 9.2,
+   "pass": true,
+   "ms": 2095,
+   "answer": "Forecast for London, England, United Kingdom, next 24 hours: high 8.6 °C, low 3.1 °C, fair, no measurable precipitation, wind up to 19 km/h."
+  },
+  {
+   "question": {
+    "location": "Berlin, Germany",
+    "window_hours": "48"
+   },
+   "status": 200,
+   "got": 9.9,
+   "expected": 9.8,
+   "pass": true,
+   "ms": 2087,
+   "answer": "Forecast for Berlin, Germany, next 48 hours: high 9.9 °C, low 3.3 °C, light rain, with rain at times, 6.7 mm of precipitation, wind up to 23 km/h."
+  },
+  {
+   "question": {
+    "location": "Lagos"
+   },
+   "status": 200,
+   "got": 32,
+   "expected": 31.6,
+   "pass": true,
+   "ms": 2147,
+   "answer": "Forecast for Lagos, Nigeria, next 24 hours: high 32 °C, low 27.2 °C, fair, with rain at times, 1 mm of precipitation, wind up to 21 km/h."
+  },
+  {
+   "question": {
+    "location": "New York"
+   },
+   "status": 200,
+   "got": 4.6,
+   "expected": 5.7,
+   "pass": true,
+   "ms": 2071,
+   "answer": "Forecast for New York City, United States, next 24 hours: high 4.6 °C, low -2 °C, clear sky, no measurable precipitation (highest chance 57%), wind up to 20 km/h."
+  },
+  {
+   "question": {
+    "location": "Tokyo",
+    "window_hours": "72"
+   },
+   "status": 200,
+   "got": 12.6,
+   "expected": 14.6,
+   "pass": true,
+   "ms": 1286,
+   "answer": "Forecast for Tokyo, Japan, next 72 hours: high 12.6 °C, low -2.4 °C, clear sky, with heavy rain at times, 3.8 mm of precipitation, wind up to 44 km/h."
+  },
+  {
+   "question": {
+    "location": "Sydney"
+   },
+   "status": 200,
+   "got": 22.8,
+   "expected": 22.8,
+   "pass": true,
+   "ms": 679,
+   "answer": "Forecast for Sydney, New South Wales, Australia, next 24 hours: high 22.8 °C, low 19 °C, cloudy, with heavy rain at times, 6.6 mm of precipitation, wind up to 40 km/h."
+  },
+  {
+   "question": {
+    "location": "Oslo",
+    "window_hours": "24"
+   },
+   "status": 200,
+   "got": 2.3,
+   "expected": 2.4,
+   "pass": true,
+   "ms": 413,
+   "answer": "Forecast for Oslo, Norway, next 24 hours: high 2.3 °C, low -2.5 °C, cloudy, with snow at times, 2.5 mm of precipitation (highest chance 77%), wind up to 14 km/h."
+  },
+  {
+   "question": {
+    "location": "Cairo"
+   },
+   "status": 200,
+   "got": 20.1,
+   "expected": 19.7,
+   "pass": true,
+   "ms": 624,
+   "answer": "Forecast for Cairo, Egypt, next 24 hours: high 20.1 °C, low 9 °C, partly cloudy, no measurable precipitation, wind up to 13 km/h."
+  },
+  {
+   "question": {
+    "location": "Mumbai",
+    "window_hours": "12"
+   },
+   "status": 200,
+   "got": 30.5,
+   "expected": 29.4,
+   "pass": true,
+   "ms": 410,
+   "answer": "Forecast for Mumbai, India, next 12 hours: high 30.5 °C, low 22.8 °C, clear sky, no measurable precipitation, wind up to 19 km/h."
+  },
+  {
+   "question": {
+    "location": "Sao Paulo"
+   },
+   "status": 200,
+   "got": 35.7,
+   "expected": 36.2,
+   "pass": true,
+   "ms": 409,
+   "answer": "Forecast for São Paulo, Brazil, next 24 hours: high 35.7 °C, low 24.2 °C, clear sky, no measurable precipitation, wind up to 13 km/h."
+  },
+  {
+   "question": {
+    "location": "Nairobi",
+    "window_hours": "36"
+   },
+   "status": 200,
+   "got": 27.4,
+   "expected": 27.9,
+   "pass": true,
+   "ms": 387,
+   "answer": "Forecast for Nairobi, Kenya, next 36 hours: high 27.4 °C, low 16.7 °C, fair, with light rain showers at times, 0.6 mm of precipitation, wind up to 21 km/h."
+  },
+  {
+   "question": {
+    "location": "Paris"
+   },
+   "status": 200,
+   "got": 10.2,
+   "expected": 10.3,
+   "pass": true,
+   "ms": 368,
+   "answer": "Forecast for Paris, Ile-de-France, France, next 24 hours: high 10.2 °C, low 4.8 °C, rain, with heavy rain at times, 10.2 mm of precipitation, wind up to 24 km/h."
+  },
+  {
+   "question": {
+    "location": "Singapore"
+   },
+   "status": 200,
+   "got": 29.8,
+   "expected": 30,
+   "pass": true,
+   "ms": 369,
+   "answer": "Forecast for Singapore, Singapore, next 24 hours: high 29.8 °C, low 23.7 °C, light rain, with heavy rain at times, 28.1 mm of precipitation, wind up to 20 km/h."
+  },
+  {
+   "question": {
+    "location": "Chicago, Illinois"
+   },
+   "status": 200,
+   "got": 4.9,
+   "expected": 2.2,
+   "pass": true,
+   "ms": 590,
+   "answer": "Forecast for Chicago, United States, next 24 hours: high 4.9 °C, low -1 °C, clear sky, no measurable precipitation (highest chance 0%), wind up to 15 km/h."
+  },
+  {
+   "question": {
+    "location": "KJFK"
+   },
+   "status": 200,
+   "got": 5.1,
+   "expected": 5.7,
+   "pass": true,
+   "ms": 626,
+   "answer": "Forecast for New York JF Kennedy airport (KJFK), next 24 hours: high 5.1 °C, low 0.2 °C, clear sky, with sleet at times, 0.5 mm of precipitation (highest chance 76%), wind up to 35 km/h. At KJFK at 2026-12-30T10:51:00Z the wind was 6 kt with no gusts reported, visibility 8 km. The airport forecast to 2026-12-31T11:00:00Z has gusts up to 25 kt, visibility of 10 km or more, and no thunderstorms. No SIGMET warning covers the airport."
+  },
+  {
+   "question": {
+    "location": "Heathrow Airport",
+    "window_hours": "24"
+   },
+   "status": 200,
+   "got": 8.4,
+   "expected": 9,
+   "pass": true,
+   "ms": 397,
+   "answer": "Forecast for London Heathrow airport (EGLL), next 24 hours: high 8.4 °C, low 3.1 °C, partly cloudy, no measurable precipitation, wind up to 22 km/h. At EGLL at 2026-12-30T11:20:00Z the wind was 11 kt with no gusts reported, visibility 10 km or more. The airport forecast to 2026-12-31T11:00:00Z has gusts up to 27 kt, visibility down to 3 km, and no thunderstorms. No SIGMET warning covers the airport."
+  },
+  {
+   "question": {
+    "location": "DXB"
+   },
+   "status": 200,
+   "got": 25.5,
+   "expected": 26.4,
+   "pass": true,
+   "ms": 4119,
+   "answer": "Forecast for Dubai airport (OMDB), next 24 hours: high 25.5 °C, low 17.1 °C, partly cloudy, no measurable precipitation, wind up to 20 km/h. At OMDB at 2026-12-30T11:30:00Z the wind was 3 kt with no gusts reported, visibility 10 km or more. The report's own outlook for the next two hours adds wind of 10 kt. The airport forecast to 2026-12-31T11:00:00Z has wind up to 10 kt and no gusts, visibility of 10 km or more, and no thunderstorms. No SIGMET warning covers the airport."
+  },
+  {
+   "question": {
+    "location": "Frankfurt airport"
+   },
+   "status": 200,
+   "got": 8.4,
+   "expected": 8.3,
+   "pass": true,
+   "ms": 2843,
+   "answer": "Forecast for Frankfurt Main airport (EDDF), next 24 hours: high 8.4 °C, low 4.9 °C, cloudy, with heavy rain at times, 6 mm of precipitation, wind up to 27 km/h. At EDDF at 2026-12-30T11:20:00Z the wind was 10 kt with no gusts reported, visibility 10 km or more. The airport forecast to 2026-12-31T11:00:00Z has gusts up to 25 kt, visibility of 10 km or more, and no thunderstorms. No SIGMET warning covers the airport."
+  },
+  {
+   "question": {
+    "location": "40.42,-3.70"
+   },
+   "status": 200,
+   "got": 10.9,
+   "expected": 11.3,
+   "pass": true,
+   "ms": 356,
+   "answer": "Forecast for 40.42, -3.7, next 24 hours: high 10.9 °C, low 4.7 °C, partly cloudy, with fog at times, no measurable precipitation, wind up to 16 km/h."
+  },
+  {
+   "question": {
+    "location": "Toronto",
+    "window_hours": "96"
+   },
+   "status": 200,
+   "got": 3.4,
+   "expected": 5.7,
+   "pass": true,
+   "ms": 358,
+   "answer": "Forecast for Toronto, Canada, next 96 hours: high 3.4 °C, low -4.1 °C, partly cloudy, with light sleet at times, 2.1 mm of precipitation, wind up to 24 km/h."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "location": "Zzyzxqwv"
+   },
+   "status": 200,
+   "said": "No place called \"Zzyzxqwv\" was found, so no forecast is given. Try adding the country, or use latitude,longitude.",
+   "pass": true
+  },
+  {
+   "question": {
+    "location": "London",
+    "window_hours": "500"
+   },
+   "status": 400,
+   "said": "`window_hours` must be a whole number from 1 to 240, or something like 3 days.",
+   "pass": true
+  },
+  {
+   "question": {
+    "location": "95.0,10.0"
+   },
+   "status": 400,
+   "said": "Latitude must be from -90 to 90 and longitude from -180 to 180.",
+   "pass": true
+  }
+ ]
+}

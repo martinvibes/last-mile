@@ -14,26 +14,26 @@ Every service with a score below was asked 20 questions on its public address. E
 | --- | --- | --- | --- |
 | Crypto Price | `CRYPTO_PRICE_USD` | [20/20](evidence/2026-12-28-crypto-price.json) | CoinGecko |
 | Currency | `CURRENCY_EXCHANGE_CONVERT` | [20/20](evidence/2026-12-28-currency.json) | Fawazahmed0 currency-api (daily rates) |
-| Temperature | `WEATHER_CHECK_TEMPERATURE` | [18/20](evidence/2026-12-28-temperature.json) | Open-Meteo |
-| CVE Lookup | `CVE_LOOKUP_CVSS` | [19/20](evidence/2026-12-28-cve.json) | Shodan CVEDB |
+| Temperature | `WEATHER_CHECK_TEMPERATURE` | [20/20](evidence/2026-12-30-temperature.json) | Open-Meteo |
+| CVE Lookup | `CVE_LOOKUP_CVSS` | [19/20](evidence/2026-12-30-cve.json) | Shodan CVEDB |
 | Certificate Check | `SSL_VERIFICATION_CERT` | [19/20](evidence/2026-12-28-ssl.json) | curl |
 | DNS Lookup | `DNS_RECORD_LOOKUP_GENERAL` | [20/20](evidence/2026-12-28-dns.json) | Quad9 through dig |
-| Unemployment Rate | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [20/20](evidence/2026-12-28-unemployment.json) | World Bank's live service |
+| Unemployment Rate | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [20/20](evidence/2026-12-30-unemployment.json) | World Bank's live service |
 | Wallet Balance | `WALLET_BALANCE_CHECK_GENERAL` | [20/20](evidence/2026-12-28-wallet.json) | Other public nodes at the same block, Jupiter, blockchain.info |
-| Transaction Lookup | `ONCHAIN_TX_LOOKUP_GENERAL` | [20/20](evidence/2026-12-28-transaction.json) | Other public nodes |
+| Transaction Lookup | `ONCHAIN_TX_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-transaction.json) | Other public nodes |
 | Token Supply | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | [20/20](evidence/2026-12-28-token-supply.json) | Other public nodes at the same block, CoinPaprika, CoinGecko |
-| Sanctions Screening | `SANCTIONS_SCREENING_MATCH_GENERAL` | [20/20](evidence/2026-12-28-sanctions.json) | Answers fixed by hand, and OFAC's own live search page for each US match |
+| Sanctions Screening | `SANCTIONS_SCREENING_MATCH_GENERAL` | [20/20](evidence/2026-12-30-sanctions.json) | Answers fixed by hand, and OFAC's own live search page for each US match |
 | Vendor Check | `VENDOR_VERIFY_GENERAL` | [20/20](evidence/2026-12-28-vendor.json) | The Commission's separate SOAP service |
-| Weather Forecast | `WEATHER_FORECAST_GENERAL` | [20/20](evidence/2026-12-28-forecast.json) | Open-Meteo hourly forecast |
-| Contract Check | `SMART_CONTRACT_AUDIT_GENERAL` | [18/20](evidence/2026-12-28-contract-audit.json) | SmartBugs Curated contracts kept aside while the rules were written, GoPlus |
-| Email Security Check | `EMAIL_SECURITY_GENERAL` | [20/20](evidence/2026-12-28-email-security.json) | Quad9 through dig |
-| Vulnerability Triage | `VULNERABILITY_TRIAGE_GENERAL` | [18/20](evidence/2026-12-28-vuln-triage.json) | Shodan CVEDB |
-| Ethereum Validator Check | `VALIDATOR_PERFORMANCE_VERIFY_GENERAL` | [20/20](evidence/2026-12-28-validator.json) | QuickNode's public beacon node |
-| Company Register Lookup | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | [20/20](evidence/2026-12-28-company.json) | Companies House (UK), the Australian Business Register, the global LEI register for national answers, and answers fixed by hand |
-| Invoice Reconciliation | `INVOICE_LEDGER_RECONCILE_GENERAL` | [20/20](evidence/2026-12-28-invoice.json) | Answers worked out by hand |
-| Purchase Order Check | `PURCHASE_ORDER_VERIFY_GENERAL` | [20/20](evidence/2026-12-28-purchase-order.json) | The US government's separate procurement feed (FPDS), and answers fixed by hand |
-| Task Boss | `TASK_COMPLETION_GENERAL` | [20/20](evidence/2026-12-28-task-boss.json) | Answers fixed by hand |
-| Result Checker | `TASK_EXECUTION_QUALITY_GENERAL` | [20/20](evidence/2026-12-28-task-check.json) | Verdicts fixed by hand |
+| Weather Forecast | `WEATHER_FORECAST_GENERAL` | [20/20](evidence/2026-12-30-forecast.json) | Open-Meteo hourly forecast |
+| Contract Check | `SMART_CONTRACT_AUDIT_GENERAL` | [18/20](evidence/2026-12-30-contract-audit.json) | SmartBugs Curated contracts kept aside while the rules were written, GoPlus |
+| Email Security Check | `EMAIL_SECURITY_GENERAL` | [20/20](evidence/2026-12-30-email-security.json) | Quad9 through dig |
+| Vulnerability Triage | `VULNERABILITY_TRIAGE_GENERAL` | [18/20](evidence/2026-12-30-vuln-triage.json) | Shodan CVEDB |
+| Ethereum Validator Check | `VALIDATOR_PERFORMANCE_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-validator.json) | QuickNode's public beacon node |
+| Company Register Lookup | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-company.json) | Companies House (UK), the Australian Business Register, the global LEI register for national answers, and answers fixed by hand |
+| Invoice Reconciliation | `INVOICE_LEDGER_RECONCILE_GENERAL` | [20/20](evidence/2026-12-30-invoice.json) | Answers worked out by hand |
+| Purchase Order Check | `PURCHASE_ORDER_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-purchase-order.json) | The US government's separate procurement feed (FPDS), and answers fixed by hand |
+| Task Boss | `TASK_COMPLETION_GENERAL` | [20/20](evidence/2026-12-30-task-boss.json) | Answers fixed by hand |
+| Result Checker | `TASK_EXECUTION_QUALITY_GENERAL` | [20/20](evidence/2026-12-30-task-check.json) | Verdicts fixed by hand |
 
 Every question, answer and comparison is in [evidence](evidence), including the misses. Some misses are the comparison source's own error or time-out. They are counted as misses anyway.
 
@@ -57,8 +57,8 @@ Every question, answer and comparison is in [evidence](evidence), including the 
 - **No invented values.** A field that could not be read is left out, and the answer says why.
 - **Every fact has a source and a time.** Blockchain facts also carry the block or slot.
 - **Two sources where possible.** A price, for example, is given only when independent sources agree.
-- **Fixed rules, not a language model,** in 20 of the 22 services. The same question gives the same answer.
-- **The two services that use a language model (OpenAI's gpt-6.2-sol) do not give it the last word.** The Task Boss may say "completed" only when each item on its checklist traces to a lookup that really succeeded. The Result Checker cannot pass a result that code has measured as a miss.
+- **Fixed rules, not a language model,** in 19 of the 22 services. The same question gives the same answer.
+- **The three services that use a language model (OpenAI's gpt-6.2-sol) do not give it the last word.** The Contract Check runs its fixed rules first. The model then reads the code beside their results, and whatever it sets aside is still listed. The Task Boss may say "completed" only when each item on its checklist traces to a lookup that really succeeded. The Result Checker cannot pass a result that code has measured as a miss.
 
 ## Known limits
 
@@ -77,7 +77,7 @@ npm run dev                                           # http://127.0.0.1:8787
 node scripts/accept.ts dns http://127.0.0.1:8787      # 20 questions against another source
 ```
 
-The Task Boss and Result Checker also need `OPENAI_API_KEY`. Without it they still answer sums, single lookups and anything that can be counted, and say what they left out.
+The Task Boss, Result Checker and Contract Check also use `OPENAI_API_KEY`. Without it the first two still answer sums, single lookups and anything that can be counted, the Contract Check gives the results of its fixed rules, and each says what it left out.
 
 | Folder | What is in it |
 | --- | --- |
