@@ -39,7 +39,7 @@ def load_base(folder):
     with open(f"{folder}/model.safetensors", "rb") as f:
         assert hashlib.file_digest(f, "sha256").hexdigest() == MODEL_SHA256, "the model is not the published one"
     tok = PreTrainedTokenizerFast(tokenizer_file=f"{folder}/tokenizer.json", unk_token="[UNK]", sep_token="[SEP]", pad_token="[PAD]", cls_token="[CLS]", mask_token="[MASK]")
-    model = DebertaV2ForSequenceClassification.from_pretrained(folder, config=AutoConfig.from_pretrained(folder), num_labels=2, torch_dtype=torch.float32, attn_implementation="eager")
+    model = DebertaV2ForSequenceClassification.from_pretrained(folder, config=AutoConfig.from_pretrained(folder, num_labels=2), torch_dtype=torch.float32, attn_implementation="eager")
     return model.eval(), tok
 
 
