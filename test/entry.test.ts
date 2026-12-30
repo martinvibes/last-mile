@@ -196,3 +196,11 @@ test('a signature that fails never shows the key', async () => {
   await assert.rejects(sign('hello'), (e: Error) => !JSON.stringify([e.message, e.stack, String(e.cause ?? '')]).includes('5e5e') && /could not sign/.test(e.message));
   assert.equal(await signer(key, async () => ({ stdout: '0xabc\n' }))('hello'), '0xabc');
 });
+
+test('the working link of every entry carries a question, so it opens an answer and not an error', () => {
+  for (const x of entries({ contactName: 'a', contactEmail: 'a@b.cc', discordUsername: 'a' })) {
+    const url = new URL(x.entry.accessUrl), service = services.find((s) => s.id === x.id)!;
+    assert.equal(url.pathname, `/v1/${x.id}`);
+    assert.deepEqual(Object.fromEntries(url.searchParams), service.example, x.id);
+  }
+});

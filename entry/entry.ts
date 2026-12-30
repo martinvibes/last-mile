@@ -16,7 +16,7 @@ function entry(r: Row, contact: Contact, demoUrl?: string): Entry {
     ...contact,
     projectName: `Last Mile: ${r.title}`,
     githubUrl: folder,
-    accessUrl: `${SITE}/v1/${r.id}`,
+    accessUrl: `${SITE}/v1/${r.id}?${new URLSearchParams(r.service.example)}`,
     liveUrl: SITE,
     ...(demoUrl ? { demoUrl } : {}),
     missions: r.missions,
