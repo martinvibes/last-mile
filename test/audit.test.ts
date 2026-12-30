@@ -165,6 +165,29 @@ test('a Solana token shows who can mint and freeze', async (t) => {
   assert.match(r.answer, /nobody can freeze/i);
 });
 
+test('a Solana token shows what kind of account holds each power, and whether the token program can change', async (t) => {
+  const TOKEN = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', DATA = '3gvYRKWyXRR9xKWe1ZjPhLY5ZJRN7KDB4rFZFGoJfFk2';
+  const [MINTER, FREEZER] = ['BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG', '7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar'];
+  const header = (authority: number[]) => [Buffer.from([3, 0, 0, 0, ...Array(8).fill(1), ...authority]).toString('base64'), 'base64'];
+  const accounts = (authority: number[]): Record<string, object> => ({
+    EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: { owner: TOKEN, data: { parsed: { type: 'mint', info: { decimals: 6, supply: '1', mintAuthority: MINTER, freezeAuthority: FREEZER } } } },
+    [MINTER]: { owner: TOKEN, data: { parsed: { type: 'multisig', info: { numRequiredSigners: 2, numValidSigners: 4 } } } },
+    [FREEZER]: { owner: '11111111111111111111111111111111', data: ['', 'base64'] },
+    [TOKEN]: { owner: 'BPFLoaderUpgradeab1e11111111111111111111111', executable: true, data: { parsed: { type: 'program', info: { programData: DATA } } } },
+    [DATA]: { owner: 'BPFLoaderUpgradeab1e11111111111111111111111', data: header(authority) },
+  });
+  const ask = async (authority: number[]) => { t.mock.restoreAll(); forgetAll(); const all = accounts(authority); stubFetch(t, { http: rpcStub({ getAccountInfo: ([a]) => ({ value: all[a] ?? null, context: { slot: 5 } }), getBlockTime: () => 1798329600 }) }); return audit.run({ contract: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', chain: 'solana' }); };
+  const r = await ask([0]);
+  assert.deepEqual(r.fields.controlled_by, [{ role: 'mint authority', address: MINTER, kind: 'multisig, 2 of 4 signers' }, { role: 'freeze authority', address: FREEZER, kind: 'ordinary wallet' }]);
+  assert.match(r.answer, /mint authority BJE5\w+ \(a multisig, 2 of 4 signers\) can create new tokens/);
+  assert.match(r.answer, /freeze authority 7dGb\w+ \(an ordinary wallet\) can freeze/);
+  assert.match(r.answer, /nobody can change that program/);
+  assert.equal(r.checks!.token_program_can_change, false);
+  const open = await ask([1, ...Array(32).fill(7)]);
+  assert.equal(open.checks!.token_program_can_change, true);
+  assert.match(open.answer, /that program can still be changed by its upgrade authority US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx/);
+});
+
 test('nothing to check, or text that is not code, is refused', async () => {
   await assert.rejects(audit.run({}), BadInput);
   await assert.rejects(audit.run({ source: 'hello there' }), BadInput);

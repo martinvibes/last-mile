@@ -1,7 +1,7 @@
 import { cached, getJson, HttpError } from '../kit/fetch.ts';
 import { asAddress, chainByKey, CHAIN_NAMES, evmChains, findChain, isAddress, isSolana, pickBlock, selector, tryRead, withNode, ZERO, type Call, type Chain } from '../kit/evm.ts';
 import { nowIso } from '../kit/num.ts';
-import { isSolanaAddress, readMint, slotTime } from '../kit/solana.ts';
+import { accountKind, isSolanaAddress, readMint, slotTime, upgradeAuthority } from '../kit/solana.ts';
 import { check, type Finding, type Power } from '../kit/solidity.ts';
 import { coinAt, findCoin } from '../kit/tokens.ts';
 import { BadInput, SourcesDown, type Reply, type Service, type Source } from '../kit/types.ts';
@@ -173,16 +173,24 @@ const EXTENSIONS: Record<string, string> = {
 };
 
 async function fromSolana(chain: Chain, address: string): Promise<Reply | null> {
-  const { value: m, node } = await withNode(chain.key, async (call) => { const mint = await readMint(call, address); return mint && { ...mint, time: await slotTime(call, mint.slot) }; });
+  const { value: m, node } = await withNode(chain.key, async (call) => { 
+    const mint = await readMint(call, address);
+    if (!mint) return null;
+    const kind = (a: string | null) => (a ? accountKind(call, a).catch(() => null) : Promise.resolve(null));
+    const [time, minter, freezer, upgrade] = await Promise.all([slotTime(call, mint.slot), kind(mint.mint_authority), kind(mint.freeze_authority), upgradeAuthority(call, mint.program_id).catch(() => undefined)]);
+    return { ...mint, time, minter, freezer, upgrade };
+  });
   if (!m) return null;
   const coin = coinAt(address), name = coin ? `${coin.name} (${coin.symbol})` : 'this token';
   const extra = m.extensions.filter((e) => EXTENSIONS[e]);
+  const [as, holders] = [(k: string | null) => (k ? ` (${/^[aeiou]/.test(k) ? 'an' : 'a'} ${k})` : ''), [['mint authority', m.mint_authority, m.minter], ['freeze authority', m.freeze_authority, m.freezer]].filter((h) => h[1]).map(([role, a, kind]) => ({ role, address: a, ...(kind ? { kind } : {}) }))];
   const powers = [...(m.mint_authority ? [{ power: 'mint', functions: ['MintTo'] }] : []), ...(m.freeze_authority ? [{ power: 'freeze', functions: ['FreezeAccount'] }] : []), ...extra.map((e) => ({ power: e, functions: [e] }))];
   return {
-    fields: { token: address, chain: chain.name, token_program: m.program, decimals: m.decimals, mint_authority: m.mint_authority ?? 'nobody (given up)', freeze_authority: m.freeze_authority ?? 'nobody (given up)', powers, ...(m.extensions.length ? { extensions: m.extensions } : {}), slot: m.slot },
-    answer: `Automated check of ${name} at ${address} on ${chain.name}, a token of the ${m.program === 'SPL Token' ? 'SPL Token' : 'Token-2022'} program with ${m.decimals} decimals. ${m.mint_authority ? `Its mint authority ${m.mint_authority} can create new tokens at any time.` : 'Its mint authority was given up, so nobody can create new tokens.'} ${m.freeze_authority ? `Its freeze authority ${m.freeze_authority} can freeze any holder's account.` : 'It has no freeze authority, so nobody can freeze accounts.'}${extra.length ? ` Also: ${extra.map((e) => EXTENSIONS[e]).join('; ')}.` : ''} Solana tokens run on a shared, public program, so there is no separate token code to check. ${NOT_AN_AUDIT}`,
+    fields: { token: address, chain: chain.name, token_program: m.program, decimals: m.decimals, mint_authority: m.mint_authority ?? 'nobody (given up)', freeze_authority: m.freeze_authority ?? 'nobody (given up)', powers, ...(holders.length ? { controlled_by: holders } : {}), ...(m.extensions.length ? { extensions: m.extensions } : {}), slot: m.slot },
+    answer: `Automated check of ${name} at ${address} on ${chain.name}, a token of the ${m.program === 'SPL Token' ? 'SPL Token' : 'Token-2022'} program with ${m.decimals} decimals. ${m.mint_authority ? `Its mint authority ${m.mint_authority}${as(m.minter)} can create new tokens at any time.` : 'Its mint authority was given up, so nobody can create new tokens.'} ${m.freeze_authority ? `Its freeze authority ${m.freeze_authority}${as(m.freezer)} can freeze any holder's account.` : 'It has no freeze authority, so nobody can freeze accounts.'}${extra.length ? ` Also: ${extra.map((e) => EXTENSIONS[e]).join('; ')}.` : ''} Solana tokens run on a shared, public program, so there is no separate token code to check${m.upgrade === undefined ? '' : m.upgrade ? `; that program can still be changed by its upgrade authority ${m.upgrade}` : '; nobody can change that program'}. ${NOT_AN_AUDIT}`,
     as_of: m.time,
     sources: [{ name: `${chain.name} node (${new URL(node).hostname})`, url: `${chain.explorer}/token/${address}${chain.key === 'solana-devnet' ? '?cluster=devnet' : ''}`, read_at: nowIso(), note: `slot ${m.slot}` }],
+    ...(m.upgrade === undefined ? {} : { checks: { token_program_can_change: m.upgrade !== null } }),
     limits: [NOT_AN_AUDIT, 'It reads who controls the token. It does not judge the project, its website or its trading pools.'],
   };
 }
