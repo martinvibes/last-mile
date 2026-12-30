@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { services } from '../src/services/index.ts';
 import { readFileSync } from 'node:fs';
-import { inventory, page, readmeTable, servicesPage } from '../entry/inventory.ts';
+import { inventory, page, readmeTable, servicesPage, underLoad, uptime } from '../entry/inventory.ts';
 import { entries, message, problems } from '../entry/entry.ts';
 import { submit } from '../entry/send.ts';
 
@@ -93,4 +93,16 @@ test('sending stops at the first refusal, and nothing goes out when an entry bre
   await assert.rejects(submit([{ ...all[0], entry: { ...all[0].entry, evidence: '' } }], o), /evidence is missing/);
   await assert.rejects(submit(all, { ...o, account: '' }), /account/);
   assert.equal(b.calls.length, 1);
+});
+
+test('the load test and the uptime record are summed up from their files, on the services page and in every entry', () => {
+  const rounds = [
+    { at: '2026-12-30T12:00:00.000Z', counted: true, asked: 22, ok: 22, median_ms: 900, slowest_ms: 2000 },
+    { at: '2026-12-30T12:10:00.000Z', counted: false, asked: 20, ok: 0, median_ms: 9, slowest_ms: 9 },
+    { at: '2026-12-31T12:00:00.000Z', counted: true, asked: 20, ok: 19, median_ms: 1100, slowest_ms: 30_000 },
+  ];
+  assert.equal(uptime(rounds.map((r) => JSON.stringify(r)).join('\n')), '41 of 42 questions answered in 2 rounds from 2026-12-30 12:00 to 2026-12-31 12:00 UTC. 1 more round is not counted, because the computer that asks was offline.');
+  assert.match(underLoad(), /^\d+ of \d+ questions to \d+ services answered, 20 at the same time, on 2026-\d\d-\d\d\. Half came within [\d.]+ s and 95% within [\d.]+ s\.$/);
+  assert.ok(servicesPage().includes(underLoad()));
+  for (const { entry } of entries(contact)) { assert.ok(entry.evidence.includes(underLoad())); assert.match(entry.evidence, /questions answered in \d+ rounds?/); assert.ok(entry.evidence.length <= 4000); }
 });

@@ -1,0 +1,124 @@
+{
+ "address": "https://last-mile-services.vercel.app",
+ "started_at": "2026-12-30T12:27:44.682Z",
+ "questions": 300,
+ "at_the_same_time": 20,
+ "services": 18,
+ "answered": 300,
+ "seconds": 18.7,
+ "per_second": 16,
+ "median_ms": 531,
+ "p95_ms": 2281,
+ "slowest_ms": 9989,
+ "not_answered": [],
+ "by_service": {
+  "crypto-price": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 511,
+   "slowest_ms": 1638
+  },
+  "currency": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 449,
+   "slowest_ms": 1440
+  },
+  "temperature": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 548,
+   "slowest_ms": 5004
+  },
+  "cve": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 533,
+   "slowest_ms": 1423
+  },
+  "ssl": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 511,
+   "slowest_ms": 5749
+  },
+  "dns": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 421,
+   "slowest_ms": 1208
+  },
+  "unemployment": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 404,
+   "slowest_ms": 1071
+  },
+  "wallet": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 514,
+   "slowest_ms": 1896
+  },
+  "transaction": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 541,
+   "slowest_ms": 1812
+  },
+  "token-supply": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 502,
+   "slowest_ms": 1808
+  },
+  "sanctions": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 435,
+   "slowest_ms": 1698
+  },
+  "vendor": {
+   "questions": 17,
+   "answered": 17,
+   "median_ms": 1336,
+   "slowest_ms": 9989
+  },
+  "forecast": {
+   "questions": 16,
+   "answered": 16,
+   "median_ms": 566,
+   "slowest_ms": 5653
+  },
+  "email-security": {
+   "questions": 16,
+   "answered": 16,
+   "median_ms": 574,
+   "slowest_ms": 1411
+  },
+  "vuln-triage": {
+   "questions": 16,
+   "answered": 16,
+   "median_ms": 542,
+   "slowest_ms": 1322
+  },
+  "validator": {
+   "questions": 16,
+   "answered": 16,
+   "median_ms": 513,
+   "slowest_ms": 5822
+  },
+  "company": {
+   "questions": 16,
+   "answered": 16,
+   "median_ms": 668,
+   "slowest_ms": 2226
+  },
+  "purchase-order": {
+   "questions": 16,
+   "answered": 16,
+   "median_ms": 1227,
+   "slowest_ms": 7627
+  }
+ }
+}

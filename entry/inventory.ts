@@ -68,6 +68,18 @@ ${inventory().map((r) => `| [${r.title}](services/${r.id}) | \`${r.intent}\` | [
 <!-- /services -->`;
 
 const cell = (t: string) => t.replaceAll('|', '\\|');
+/** The newest load test in one line. */
+export function underLoad(): string {
+  const l = json(`evidence/load/${readdirSync(new URL('evidence/load/', root)).filter((f) => f.endsWith('.json')).sort().at(-1)}`);
+  return `${l.answered} of ${l.questions} questions to ${l.services} services answered, ${l.at_the_same_time} at the same time, on ${l.started_at.slice(0, 10)}. Half came within ${s1(l.median_ms)} and 95% within ${s1(l.p95_ms)}.`;
+}
+/** The uptime record in one or two lines. A round when the asking computer was offline says nothing about the services. */
+export function uptime(lines = text('evidence/uptime.jsonl')): string {
+  const all = lines.trim().split('\n').map((l) => JSON.parse(l) as { at: string; counted: boolean; asked: number; ok: number }), rounds = all.filter((r) => r.counted), out = all.length - rounds.length;
+  const sum = (k: 'ok' | 'asked') => rounds.reduce((n, r) => n + r[k], 0), when = (t: string) => t.slice(0, 16).replace('T', ' ');
+  return `${sum('ok')} of ${sum('asked')} questions answered in ${rounds.length} round${rounds.length === 1 ? '' : 's'} from ${when(rounds[0].at)} to ${when(rounds.at(-1)!.at)} UTC.${out ? ` ${out} more round${out === 1 ? ' is' : 's are'} not counted, because the computer that asks was offline.` : ''}`;
+}
+
 export const servicesPage = () => `# All ${services.length} services
 
 Each service is registered on Telegraph's test network (Ethereum Sepolia) by the wallet \`0x3a6e86b814AE2d278Cb64AAA39651eB94DB0C3A0\`, answers one task type, and costs $0.01 in test USDC for each answer. All run from one app at <https://last-mile-services.vercel.app> on Vercel's free plan. Setup files are at \`/yaml/<service>.yaml\`.
@@ -77,6 +89,11 @@ Each service is registered on Telegraph's test network (Ethereum Sepolia) by the
 | Service | Registration | Task type | Right | Refused | Median | Slowest | Tested |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 ${inventory().map((r) => `| [${r.title}](services/${r.id}) | ${r.registration_id} | \`${r.intent}\` | [${r.right}/${r.of}](evidence/${r.evidence}) | ${r.refused}/${r.refusals} | ${(r.median_ms / 1000).toFixed(1)} s | ${(r.slowest_ms / 1000).toFixed(1)} s | ${r.tested} |`).join('\n')}
+
+## Under load and over time
+
+- **Load:** ${underLoad()} These count answers, not whether they were right. The three services that can use a paid AI model were left out. [Records](evidence/load)
+- **Uptime:** every service is asked its example question every 10 minutes, the two AI services once an hour. ${uptime()} [Record](evidence/uptime.jsonl)
 
 ## Sources and their terms
 

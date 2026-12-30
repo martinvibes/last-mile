@@ -29,6 +29,11 @@ Each service is registered on Telegraph's test network (Ethereum Sepolia) by the
 | [Task Boss](services/task-boss) | 7835 | `TASK_COMPLETION_GENERAL` | [20/20](evidence/2026-12-30-task-boss.json) | 3/3 | 4.3 s | 8.9 s | 2026-12-30 |
 | [Result Checker](services/task-check) | 7836 | `TASK_EXECUTION_QUALITY_GENERAL` | [20/20](evidence/2026-12-30-task-check.json) | 3/3 | 2.9 s | 4.3 s | 2026-12-30 |
 
+## Under load and over time
+
+- **Load:** 300 of 300 questions to 18 services answered, 20 at the same time, on 2026-12-30. Half came within 0.5 s and 95% within 2.3 s. These count answers, not whether they were right. The three services that can use a paid AI model were left out. [Records](evidence/load)
+- **Uptime:** every service is asked its example question every 10 minutes, the two AI services once an hour. 42 of 42 questions answered in 2 rounds from 2026-12-30 12:14 to 2026-12-30 12:24 UTC. [Record](evidence/uptime.jsonl)
+
 ## Sources and their terms
 
 | Service | Reads from |

@@ -1,5 +1,5 @@
 /** The hackathon entry: its text, the limits it must keep to, and the message the wallet signs. Nothing here sends anything. */
-import { calls, inventory, pair, sample, SITE, type Row } from './inventory.ts';
+import { calls, inventory, pair, sample, SITE, underLoad, uptime, type Row } from './inventory.ts';
 
 export type Contact = { contactName: string; contactEmail: string; discordUsername: string };
 export type Entry = Contact & { projectName: string; githubUrl: string; accessUrl: string; howToRun: string; evidence: string; publicSummary: string; missions: string[]; details: Record<string, string>; demoUrl?: string; liveUrl?: string; contentLinks?: string[] };
@@ -46,6 +46,9 @@ A real input and result: ${short(JSON.stringify(real.question), 400)} gave "${sh
 
 Failure cases, and what the service said:
 ${r.refusedAnswers.map((a) => `- ${short(JSON.stringify(a.question), 160)}: "${short(a.said ?? '', 200)}"`).join('\n')}
+
+Load, all services together: ${underLoad()}
+Uptime, all services together: ${uptime()} ${REPO}/blob/main/evidence/uptime.jsonl
 
 Whole jobs done by an AI agent with and without our services, graded blind, every run published: ${REPO}/tree/main/proof
 Sources, licences and running costs of all services: ${REPO}/blob/main/SERVICES.md`,
