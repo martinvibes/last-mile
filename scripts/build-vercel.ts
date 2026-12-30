@@ -27,7 +27,9 @@ if (existsSync('evidence')) {
     results.set(r.service, { ...r, file });
   }
 }
-writeFileSync(join(web, 'index.html'), page(services, results));
+const film = existsSync('demo/demo.mp4');
+if (film) { cpSync('demo/demo.mp4', join(web, 'demo.mp4')); cpSync('demo/captions.vtt', join(web, 'demo.vtt')); }
+writeFileSync(join(web, 'index.html'), page(services, results, film));
 writeFileSync(join(out, 'config.json'), JSON.stringify({
   version: 3,
   routes: [

@@ -4,7 +4,7 @@ export type Result = { service: string; right: number; of: number; impossible_qu
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /** The public front page: what each service answers, a link to try it, and its latest test result. */
-export function page(services: Service[], results: Map<string, Result>): string {
+export function page(services: Service[], results: Map<string, Result>, film = false): string {
   const rows = services.map((s) => {
     const r = results.get(s.id);
     const example = `/v1/${s.id}?${new URLSearchParams(s.example)}`;
@@ -29,12 +29,18 @@ main{max-width:44rem;margin:0 auto;padding:3.5rem 1.25rem 5rem}
 h1{font-size:2.4rem;line-height:1.1;margin:0 0 .75rem;letter-spacing:-.02em}
 h2{font-size:1.2rem;margin:0 0 .3rem}p{margin:.4rem 0}
 .lead{font-size:1.15rem;color:var(--soft);margin-bottom:2.5rem}
+video{width:100%;height:auto;display:block;margin:0 0 .5rem}
 article{border-top:1px solid var(--line);padding:1.4rem 0}
 a{color:var(--link)}code{font:.88em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 .small{font-size:.9rem;color:var(--soft)}
 </style></head><body><main>
 <h1>Last Mile</h1>
 <p class="lead">Services that give AI agents one checked fact at a time. Every answer names its source and the time it was read. When a fact can't be confirmed, the answer says so and gives no number.</p>
+${film ? `<video controls preload="metadata" width="1920" height="1080">
+<source src="/demo.mp4" type="video/mp4">
+<track kind="captions" src="/demo.vtt" srclang="en" label="English" default>
+</video>
+<p class="small">An AI agent decides whether to release a payment, with and without these services. <a href="/demo.vtt">The spoken text</a>.</p>` : ''}
 ${rows}
 <article><h2>Sources and licences</h2>
 <p class="small">Weather: MET Norway (CC BY 4.0) and aviationweather.gov. Places: GeoNames (CC BY 4.0). Unemployment: World Bank (CC BY 4.0). Vulnerabilities: this product uses the NVD API but is not endorsed or certified by the NVD; CVE.org. Exchange rates: Kraken, Frankfurter (European Central Bank) and ExchangeRate-API. Coin prices: Kraken, Coinbase, Bitstamp, Gemini and CoinGecko.</p></article>

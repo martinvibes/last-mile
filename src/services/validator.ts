@@ -11,14 +11,17 @@ const dayOf = (epoch: bigint) => new Date((GENESIS + Number(epoch) * EPOCH_SECON
 const gwei = (x: number) => x.toLocaleString('en-US');
 const eth = (x: number) => Number((x / 1e9).toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 });
 
-function readIndex(s: string): number {
+/** The index, or the public key, which beacon nodes take in the same place. */
+function readIndex(s: string): number | string {
+  const key = /^(?:(?:ethereum\s+)?validator(?:\s+(?:public\s*key|pubkey))?\s*:?\s*)?(?:0x)?([0-9a-f]{96})$/i.exec(s.trim());
+  if (key) return `0x${key[1].toLowerCase()}`;
   const m = /^(?:(?:ethereum\s+)?validator(?:\s+index)?\s*)?[#:]?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.0+)?$/i.exec(s.trim()) ?? /\bvalidator\s*(?:index|number|no\.?)?\s*#?\s*(\d+)\s*\??$/i.exec(s.trim());
   const n = m ? Number(m[1].replace(/,/g, '')) : NaN;
-  if (!Number.isInteger(n) || n > 1_000_000_000) throw new BadInput(`"${s}" is not a validator index. Send a whole number, such as 206.`);
+  if (!Number.isInteger(n) || n > 1_000_000_000) throw new BadInput(`"${s}" is not a validator index or public key. Send a whole number, such as 206, or the key's 0x and 96 characters.`);
   return n;
 }
 
-type State = { data: { balance: string; status: string; validator: { pubkey: string; effective_balance: string; slashed: boolean; activation_epoch: string; exit_epoch: string } } };
+type State = { data: { index?: string; balance: string; status: string; validator: { pubkey: string; effective_balance: string; slashed: boolean; activation_epoch: string; exit_epoch: string } } };
 type Rewards = { data: { ideal_rewards: { effective_balance: string; head: string; target: string; source: string }[]; total_rewards: { head: string; target: string; source: string }[] } };
 const STATUS: Record<string, string> = {
   pending_initialized: 'waiting to be activated', pending_queued: 'waiting in the activation queue', active_ongoing: 'active', active_exiting: 'active and leaving', active_slashed: 'slashed and being removed',
@@ -55,19 +58,19 @@ export const validator: Service = {
   example: { validator_index: '206' },
   mapping: { input: { validator_index: { from: 'validator_index' } }, output: { effective_balance: { path: 'effective_balance', unit: 'gwei' } } },
   async run(q) {
-    const index = readIndex(q.validator_index);
+    const asked = readIndex(q.validator_index);
     for (const n of NODES) {
-      const url = `${n.base}/eth/v1/beacon/states/head/validators/${index}`;
+      const url = `${n.base}/eth/v1/beacon/states/head/validators/${asked}`;
       try {
         const { value, read_at } = await stamped(url, 60_000, async () => {
           const slot = Number((await getJson<any>(`${n.base}/eth/v1/beacon/headers/head`, { timeoutMs: 5000 })).data.header.message.slot);
           const state = await getJson<State>(url, { timeoutMs: 6000 }).then((r) => r.data).catch((e) => { if (e instanceof HttpError && e.status === 404) return null; throw e; });
-          const active = state?.status.startsWith('active');
-          return { slot, state, performance: active ? (await recent(n.base, index, Math.floor(slot / 32)))(state!.validator.effective_balance) : null, active };
+          const active = state?.status.startsWith('active'), index = Number(state?.index ?? asked);
+          return { slot, state, index, performance: active ? (await recent(n.base, index, Math.floor(slot / 32)))(state!.validator.effective_balance) : null, active };
         });
-        const { slot, state, performance, active } = value;
+        const { slot, state, performance, active, index } = value, name = typeof asked === 'number' ? `index ${asked}` : `public key ${asked}`;
         const source = { name: n.name, url, read_at, note: `slot ${slot}` };
-        if (!state) return { fields: { validator_index: index, found: false, slot }, answer: `There is no validator with index ${index} on Ethereum mainnet at slot ${slot}, so it has no effective balance.`, as_of: read_at, sources: [source] };
+        if (!state) return { fields: { ...(typeof asked === 'number' ? { validator_index: asked } : { public_key: asked }), found: false, slot }, answer: `There is no validator with ${name} on Ethereum mainnet at slot ${slot}, so it has no effective balance.`, as_of: read_at, sources: [source] };
         const v = state.validator, effective = Number(v.effective_balance), balance = Number(state.balance);
         const [from, to] = [BigInt(v.activation_epoch), BigInt(v.exit_epoch)];
         return {

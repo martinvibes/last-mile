@@ -92,3 +92,21 @@ test('a question that names one validator is understood', async (t) => {
   assert.equal((await validator.run({ validator_index: 'What is the effective balance of validator 206?' })).fields.validator_index, 206);
   await assert.rejects(validator.run({ validator_index: '206, 1' }), BadInput);
 });
+
+test('a validator can be named by its public key, and the answer gives its index', async (t) => {
+  const key = `0x${'ab'.repeat(48)}`, calls = stubFetch(t, net({ '/validators/': row({ index: '1731' }, { pubkey: key }) }));
+  for (const asked of [key, key.slice(2).toUpperCase(), `validator ${key}`]) {
+    forgetAll();
+    const r = await validator.run({ validator_index: asked });
+    assert.equal(r.fields.validator_index, 1731, asked);
+    assert.match(r.answer, /validator 1731 is/);
+  }
+  assert.ok(calls.some((c) => String((c as any).url ?? c).includes(`/validators/${key}`)));
+  forgetAll();
+  t.mock.restoreAll();
+  stubFetch(t, net({ '/validators/': 404 }));
+  const none = await validator.run({ validator_index: key });
+  assert.equal(none.fields.found, false);
+  assert.match(none.answer, /no validator with public key 0xabab/i);
+  await assert.rejects(validator.run({ validator_index: '0xabc123' }), BadInput);
+});

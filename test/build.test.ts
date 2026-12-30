@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { page } from '../src/page.ts';
 import { services } from '../src/services/index.ts';
 
 test('the packaged site answers requests and carries every setup file unchanged', async () => {
@@ -29,4 +30,10 @@ test('the packaged site answers requests and carries every setup file unchanged'
     assert.ok(existsSync(join(out, 'config.json')));
     assert.doesNotMatch(page + readFileSync(join(fn, conf.handler), 'utf8'), /\/Users\/|@gmail/); // nothing personal in what we publish
   } finally { s.closeAllConnections(); s.close(); rmSync(out, { recursive: true }); }
+});
+
+test('the front page shows the film with its captions once there is one', () => {
+  const html = page(services, new Map(), true);
+  assert.match(html, /<video[^>]* controls[^>]* preload="metadata"[^>]*>\s*<source src="\/demo\.mp4" type="video\/mp4">\s*<track kind="captions" src="\/demo\.vtt" srclang="en" label="English" default>/);
+  assert.doesNotMatch(page(services, new Map()), /<video/);
 });
