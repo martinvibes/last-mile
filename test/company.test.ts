@@ -127,6 +127,13 @@ test('several companies with the same name are counted, not hidden', async (t) =
   const r = await company.run({ company: 'Camaieu', jurisdiction: 'France' });
   assert.equal(r.fields.same_name_count, 3);
   assert.match(r.answer, /share|same name/i);
+  // The others are named with what tells them apart.
+  assert.match(r.answer, /The others are 3 \(active, x\) and 1 \(not active, x\)\./);
+});
+
+test('a date the global register gives at noon stays on that day', async (t) => {
+  stubFetch(t, { 'api.gleif.org': gleif([lei('Rossi S.p.A.', { country: 'IT', number: 'MI-1', created: '2009-12-02T12:00:00Z' })]) });
+  assert.equal((await company.run({ company: 'Rossi S.p.A.', jurisdiction: 'Italy' })).fields.incorporated, '2009-12-02');
 });
 
 test('a place we cannot read still searches everywhere, and empty names are refused', async (t) => {

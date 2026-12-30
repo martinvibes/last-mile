@@ -111,5 +111,6 @@ test('well-known names are ranked under their CVE numbers', async (t) => {
   assert.match(r.answer, /^Log4Shell is CVE-2021-44228\. /);
   const two = await triage.run({ cve_id: 'log4shell, CVE-2021-44228 and Heartbleed' });
   assert.match(two.answer, /Heartbleed is CVE-2014-0160\./);
+  assert.match(two.answer, /1\. CVE-2021-44228 \(patch now, CVSS v3\.1 base score 10 \(high\), known to be exploited/);
   assert.deepEqual((two.fields.ranking as any[]).map((x) => x.cve_id).sort(), ['CVE-2014-0160', 'CVE-2021-44228']);
 });

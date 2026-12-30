@@ -57,8 +57,8 @@ const fromIreland = (e: any): Entry => {
 const GLEIF = 'https://api.gleif.org/api/v1/lei-records';
 const fromGleif = (d: any): Entry => {
   const e = d.attributes.entity, a = e.legalAddress, region = /^[A-Z]{2}-/.test(e.jurisdiction ?? '') ? e.jurisdiction : undefined;
-  // Dates are local midnight written in UTC, so the nearest day is the right one.
-  const nearest = (s: string) => new Date(Date.parse(s) + 12 * 3600_000).toISOString().slice(0, 10);
+  // Dates are local midnight written in UTC, so the nearest day is the right one. Exactly noon is a date without a time, and stays.
+  const nearest = (s: string) => new Date(Date.parse(s) + 12 * 3600_000 - 1).toISOString().slice(0, 10);
   // GLEIF leaves the status at ACTIVE while a company is being wound up, and says so only in its list of events.
   const events = (e.eventGroups ?? []).flatMap((g: any) => g.events ?? []).filter((v: any) => v.status !== 'WITHDRAWN_CANCELLED');
   const event = (...types: string[]) => events.find((v: any) => types.includes(v.type));
@@ -317,7 +317,8 @@ export const company: Service = {
       };
     }
 
-    const twins = near === 5 && !id && !link ? ranked.filter((r) => r.near === 5).length : 1;
+    const same = near === 5 && !id && !link ? ranked.filter((r) => r.near === 5).map((r) => r.e) : [], twins = same.length || 1;
+    const rest = same.filter((e) => e !== found).slice(0, 3).map((e) => `${e.registration_id} (${[e.active ? 'active' : 'not active', e.address?.slice(0, 90)].filter(Boolean).join(', ')})`);
     const former = near === 3 ? found.former.find((n) => names.some((x) => sameCompany(x, n))) : undefined;
     const trading = near === 2 ? found.trading.find((n) => names.some((x) => sameCompany(x, n))) : undefined;
     const register = isGleif ? 'the global LEI register' : source!.name;
@@ -329,7 +330,7 @@ export const company: Service = {
       former ? `It was formerly ${former}. Another company may have used a similar name, so check the number.` : '',
       trading ? `"${trading}" is a trading name it uses, not its legal name, so another company may be the one you mean.` : '',
       near === 1 || near === 4 ? `This is the closest registered name to "${asked}"; there is no exact match.` : '',
-      twins > 1 ? `${twins} companies in this register share the name; this is ${found.size && ranked.filter((r) => r.near === 5 && r.e.size === found.size).length === 1 ? 'the largest of them' : found.active ? 'the first active one listed' : 'the first one listed'}.` : '',
+      twins > 1 ? `${twins} companies in this register share the name; this is ${found.size && ranked.filter((r) => r.near === 5 && r.e.size === found.size).length === 1 ? 'the largest of them' : found.active ? 'the first active one listed' : 'the first one listed'}. ${rest.length === 1 ? 'The other is' : twins > 4 ? 'Others are' : 'The others are'} ${rest.length > 1 ? `${rest.slice(0, -1).join(', ')} and ${rest.at(-1)}` : rest[0]}.` : '',
       gone ? `${gone.legal_name} (${gone.registration_id}) also has that name and is no longer active (${gone.status}${gone.ended ? `, ${gone.ended}` : ''}).` : '',
       place.region && found.region !== place.region ? `It is registered in ${placeName(found)}, not in ${regionName(place.region)}.` : '',
     ].filter(Boolean);

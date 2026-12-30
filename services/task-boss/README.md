@@ -58,12 +58,12 @@ The full reply also carries the separate fields, the sources and the time each w
 
 ## What it does not do
 
-- Uses an AI model (OpenAI) to read the task and write the result. Sums, counts and the final status are decided by code.
+- Uses an AI model to read the task and write the result. Sums, counts and the final status are decided by code.
 - One answer must be ready within a minute, so very long jobs come back as partly done.
 - It never sends money, messages or orders.
 
 ## Sources and their terms
 
-The other services in this list; OpenAI gpt-6.2-sol for reading the task.
+The other services in this list; an AI model for reading the task.
 
 This page is written by `node entry/inventory.ts` from the registration, the code and the test record.

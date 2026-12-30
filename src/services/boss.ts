@@ -1,5 +1,5 @@
 import { findSum } from '../kit/arithmetic.ts';
-import { think, whyStopped } from '../kit/model.ts';
+import { think, whyStopped, type Call } from '../kit/model.ts';
 import { stamped } from '../kit/fetch.ts';
 import { lookUp, toolName, tools as lookups, type Found } from '../kit/lookups.ts';
 import { bossTools } from '../kit/boss-tools.ts';
@@ -70,11 +70,17 @@ async function plain(task: string): Promise<Reply | undefined> {
   return { fields: { status: 'completed', brief: short(found.answer), result: found.answer, steps: [`Read the task as one lookup: ${titleOf(r.id)}`, `Read ${found.sources.map((s) => s.name).join(', ')}`, 'Checked that the reply has a value and the time it was read'] }, answer: found.answer, as_of: found.as_of, sources: found.sources, limits: LIMITS };
 }
 
+/** Items that rest on a tool that was not used, or that failed. */
+const check = (plan: Plan, calls: Call[]): string[] => {
+  const used = new Set([...calls.filter((c) => c.ok).map((c) => c.name), ...OWN]);
+  return plan.checklist.filter((i) => i.met && !used.has(i.source)).map((i) => `"${i.item}" names ${i.source} as its source, but ${i.source} gave no reply. Call it now, or name what the value really rests on, such as own work`);
+};
+
 async function work(task: string): Promise<Reply> {
   const easy = await plain(task);
   if (easy) return easy;
   const now = new Date().toISOString();
-  const { value, calls, stopped } = await think<Plan>({ system, prompt: `Time now: ${now}\n\nTask:\n${task}`, schema, tools, deadline: Date.now() + 52_000, rounds: 3, finishMs: 26_000, toolMs: 13_000 });
+  const { value, calls, stopped } = await think<Plan>({ system, prompt: `Time now: ${now}\n\nTask:\n${task}`, schema, tools, deadline: Date.now() + 52_000, rounds: 3, finishMs: 26_000, toolMs: 13_000, check });
   const good = calls.filter((c) => c.ok);
   const read = (from: typeof good) => from.filter((c) => c.name !== 'calculate').flatMap((c) => { try { return [JSON.parse(c.output) as Found]; } catch { return []; } });
   const found = read(good.filter((c) => c.name !== 'read_page')), sources = unique(read(good).flatMap((r) => r.sources ?? []));

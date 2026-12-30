@@ -30,8 +30,8 @@ const SOURCES: Record<string, string> = {
   company: 'national registers of Norway (NLOD 2.0), France (Licence Ouverte), Czechia (ARES), Finland (CC BY 4.0) and Ireland (CC BY 4.0); the global LEI register (CC0)',
   invoice: 'only the figures in the question; no outside source',
   'purchase-order': `USAspending.gov (${US}); AusTender (Australian government, its copyright notice applies)`,
-  'task-boss': 'the other services in this list; OpenAI gpt-6.2-sol for reading the task',
-  'task-check': 'the task and result in the question; OpenAI gpt-6.2-sol for what cannot be counted',
+  'task-boss': 'the other services in this list; an AI model for reading the task',
+  'task-check': 'the task and result in the question; an AI model for what cannot be counted',
 };
 
 type Asked = { question: Record<string, string>; got?: unknown; expected?: unknown; pass: boolean; answer?: string; said?: string };
@@ -108,8 +108,8 @@ ${inventory().map((r) => `| ${r.title} | ${cell(r.sources)} |`).join('\n')}
 
 ## What it costs to run
 
-- **Hosting and data:** nothing. Every source above is free to use without a key, except OpenAI.
-- **OpenAI:** used by three services. Each running copy of the app stops at $2 a day and then answers from fixed rules alone.
+- **Hosting and data:** nothing. Every source above is free to use without a key. The AI model is the one exception.
+- **AI model:** used by three services: OpenAI gpt-6.2-sol while that account has credit, and otherwise DeepSeek V4.1 Flash on Vercel's free monthly allowance, limited to hosts that do not train on what they are sent. Each running copy of the app stops at $2 a day and then answers from fixed rules alone.
 `;
 
 const asked = (q: Record<string, string>) => `\`${short(JSON.stringify(q).replaceAll('`', "'"), 220)}\``, quote = (t: string, n: number) => short(t.replace(/\s+/g, ' ').trim(), n);

@@ -27,7 +27,7 @@ test('a valid number with the right name is confirmed with its registered name a
   assert.equal(r.fields.registered_name, 'GOOGLE IRELAND LIMITED');
   assert.match(r.fields.registered_address as string, /BARROW STREET/);
   assert.equal(r.fields.vat_number, 'IE6388047V');
-  assert.match(r.answer, /valid/i);
+  assert.match(r.answer, /^Yes, IE6388047V is a valid VAT number, registered to GOOGLE IRELAND LIMITED, 3RD FLOOR.*DUBLIN 4, which matches Google Ireland Ltd\./);
 });
 
 test("a valid number that belongs to someone else is not passed off as the vendor's", async (t) => {
@@ -43,7 +43,7 @@ test('an invalid number is invalid', async (t) => {
   const r = await vendor.run({ vendor: 'Google Ireland Ltd', vat_number: 'IE6388047X' });
   assert.equal(r.fields.valid, false);
   assert.ok(!('registered_name' in r.fields));
-  assert.match(r.answer, /not valid/i);
+  assert.match(r.answer, /^No, IE6388047X is not a valid VAT number, according to Ireland's VAT register\./);
 });
 
 test("a national register that is down is never reported as an invalid number", async (t) => {
@@ -67,7 +67,7 @@ test('a country that gives no name is said to give no name, and the name is not 
   const r = await vendor.run({ vendor: 'Siemens AG', vat_number: 'DE129274202' });
   assert.equal(r.fields.valid, true);
   assert.ok(!('registered_name' in r.fields) && !('name_matches' in r.fields));
-  assert.match(r.answer, /does not (give|publish)/i);
+  assert.match(r.answer, /^Yes, DE129274202 is a valid VAT number in the EU's VAT register\. Germany does not publish who holds it, so ask Siemens AG to confirm that the number is theirs\./);
   assert.match(r.answer, /Siemens Aktiengesellschaft/);
 });
 

@@ -60,11 +60,11 @@ The full reply also carries the separate fields, the sources and the time each w
 
 ## What it does not do
 
-- Uses an AI model (OpenAI) for what cannot be counted or looked up.
+- Uses an AI model for what cannot be counted or looked up.
 - What is sent is never logged.
 
 ## Sources and their terms
 
-The task and result in the question; OpenAI gpt-6.2-sol for what cannot be counted.
+The task and result in the question; an AI model for what cannot be counted.
 
 This page is written by `node entry/inventory.ts` from the registration, the code and the test record.

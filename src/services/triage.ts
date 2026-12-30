@@ -96,7 +96,7 @@ async function rankAll(asked: string): Promise<Reply> {
     rows.sort((a, b) => at(a) - at(b) || Number(Boolean(b.k)) - Number(Boolean(a.k)) || (b.e?.epss ?? 0) - (a.e?.epss ?? 0) || (b.f.cvss_score ?? 0) - (a.f.cvss_score ?? 0));
     return {
       fields: { ranking: rows.map((r) => ({ cve_id: r.id, ...(r.priority ? { priority: r.priority } : {}), ...(r.f.cvss_score === undefined ? {} : { cvss_base_score: r.f.cvss_score }), ...(kev ? { in_cisa_kev: Boolean(r.k) } : {}), ...(r.e ? { epss: r.e.epss } : {}) })) },
-      answer: `Fix them in this order, the first being the most urgent: ${rows.map((r, i) => `${i + 1}. ${r.id} (${[r.priority?.replace('-', ' ') ?? 'cannot be ranked yet', r.f.cvss_score === undefined ? 'no CVSS v3 score' : `CVSS ${r.f.cvss_score}${String(r.f.cvss_version).startsWith('4') ? ' (v4)' : ''}`, r.k ? 'known to be exploited' : '', r.e ? `EPSS ${percent(r.e.epss)}` : ''].filter(Boolean).join(', ')})`).join('; ')}.${kev ? '' : " CISA's list of exploited flaws could not be read just now, so this order may miss one."}`,
+      answer: `Fix them in this order, the first being the most urgent: ${rows.map((r, i) => `${i + 1}. ${r.id} (${[r.priority?.replace('-', ' ') ?? 'cannot be ranked yet', r.f.cvss_score === undefined ? 'no CVSS v3 score' : `CVSS v${r.f.cvss_version} base score ${r.f.cvss_score}${r.f.severity ? ` (${String(r.f.severity).toLowerCase()})` : ''}`, r.k ? 'known to be exploited' : '', r.e ? `EPSS ${percent(r.e.epss)}` : ''].filter(Boolean).join(', ')})`).join('; ')}.${kev ? '' : " CISA's list of exploited flaws could not be read just now, so this order may miss one."}`,
       as_of, sources, checks, limits,
     };
   }

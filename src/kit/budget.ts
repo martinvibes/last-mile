@@ -1,9 +1,10 @@
 /** Dollars for a million tokens of gpt-6.2-sol. */
 const PRICE = { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 };
+export type Price = typeof PRICE;
 export type Usage = { input_tokens: number; output_tokens: number; input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number } };
-export function costOf(u: Usage): number {
+export function costOf(u: Usage, price: Price = PRICE): number {
   const read = u.input_tokens_details?.cached_tokens ?? 0, write = u.input_tokens_details?.cache_write_tokens ?? 0;
-  return ((u.input_tokens - read - write) * PRICE.input + read * PRICE.cacheRead + write * PRICE.cacheWrite + u.output_tokens * PRICE.output) / 1e6;
+  return ((u.input_tokens - read - write) * price.input + read * price.cacheRead + write * price.cacheWrite + u.output_tokens * price.output) / 1e6;
 }
 
 const ROUND = 3 * 3600_000;

@@ -121,3 +121,13 @@ test('when the model cannot be used it says the task was not done', async (t) =>
   assert.match(r.answer, /not done/i);
   assert.ok(String(r.fields.brief).length <= 80);
 });
+
+test('a source that was never asked is sent back once, so the lookup is really made', async (t) => {
+  const done = { checklist: [{ item: 'half', met: true, value: '21', source: 'calculate' }], result: 'Half is 21.', status: 'completed', steps: ['Halved it'], brief: 'Half is 21.' };
+  const c = modelStub([{ say: done }, { use: [{ name: 'calculate', input: { sum: '42 / 2' } }] }, { say: done }]);
+  stubFetch(t, { 'api.openai.com': c.reply });
+  const r = await boss.run({ task: 'Take the number of the day, which is 42, and tell me what half of it would be in a full sentence.' });
+  assert.match(JSON.stringify(c.sent[1].input.at(-1)), /calculate/);
+  assert.equal(r.fields.status, 'completed');
+  assert.ok(!('missing' in r.fields));
+});

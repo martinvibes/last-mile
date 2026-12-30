@@ -217,7 +217,7 @@ flowchart LR
 - **Every fact has a source and a time.** Blockchain facts also carry the block or slot.
 - **Two sources where possible.** A coin price, for example, is given only when independent sources agree.
 - **Fixed rules, not a language model,** in 19 of the 22 services. The same facts always give the same answer.
-- **The other three use a language model, but it does not get the last word.** They run on OpenAI's gpt-6.2-sol. The contract
+- **The other three use a language model, but it does not get the last word.** They run on OpenAI's gpt-6.2-sol, or on DeepSeek V4.1 Flash through Vercel's free monthly allowance when the OpenAI account is empty, and then only with hosts that do not train on what they are sent. The contract
   check runs its fixed rules first, and whatever the model sets aside is still listed. "Do a task" may say "completed" only
   when each item on its checklist traces to a lookup that worked. "Check a result" cannot pass something that code has
   measured as a miss.
@@ -330,7 +330,7 @@ npm run dev                                           # http://127.0.0.1:8787
 node scripts/accept.ts dns http://127.0.0.1:8787      # 20 questions against another source
 ```
 
-The three services with a language model also use `OPENAI_API_KEY`. Without it, "do a task" and "check a result" still answer
+The three services with a language model also use `OPENAI_API_KEY`. On Vercel they fall back to the project's free AI Gateway allowance, which needs no key. Without either, "do a task" and "check a result" still answer
 sums, single lookups and anything that can be counted, and the contract check gives the results of its fixed rules. Each says
 what it left out.
 

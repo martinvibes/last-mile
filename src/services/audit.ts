@@ -127,7 +127,7 @@ async function inWords(question: string, about: Fault[], general: Fault[]): Prom
 }
 
 const RULES_ONLY = 'The fixed rules here cover Solidity only';
-const REVIEWED = 'An AI model (OpenAI) read the code together with the results of the fixed rules. It can miss a fault or judge one wrongly.';
+const REVIEWED = 'An AI model read the code together with the results of the fixed rules. It can miss a fault or judge one wrongly.';
 /** The report when the model has read the code too. Its answer comes first; what it set aside is told, not hidden. */
 function reviewed(rules: Reply, r: Review<Named & Item>, limits: string[]): Reply {
   const n = (s: string) => r.findings.filter((f) => f.severity === s).length;
