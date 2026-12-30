@@ -114,6 +114,38 @@ function alike(a: string, b: string): boolean {
 const words = (s: string): string[] => s.match(/[A-Za-z_]\w*/g) ?? [];
 const CLOCK = /\b(?:now|block\.timestamp)\b/, LUCK = /\b(?:now|block\.(?:timestamp|number|difficulty|prevrandao|coinbase|gaslimit|blockhash)|blockhash)\b/;
 
+type Slot = State & { slot: number; from: number; size: number };
+/** Where each record of a contract without parents is kept. Undefined when a type is not one of the plain ones. */
+function layout(c: Contract): Slot[] | undefined {
+  if (c.parents.length) return;
+  const out: Slot[] = []; let slot = 0, from = 0;
+  for (const v of c.own) {
+    const t = v.type.replace(/\s+/g, ' ').trim(), bits = /^u?int(\d*)$/.exec(t), fixed = /^bytes(\d+)$/.exec(t);
+    const whole = /^mapping|^(?:string|bytes)$|\[\s*\]$/.test(t), size = whole ? 32 : /^address(?: payable)?$/.test(t) ? 20 : t === 'bool' ? 1 : bits ? Number(bits[1] || 256) / 8 : fixed ? Number(fixed[1]) : 0;
+    if (!size) return;
+    if (from && (whole || from + size > 32)) { slot++; from = 0; }
+    out.push({ ...v, slot, from, size });
+    from += size;
+    if (from >= 32) { slot++; from = 0; }
+  }
+  return out;
+}
+/** Which records of the code behind a proxy land on which of the proxy's own. Null: they are the same records. */
+function mixed(proxy: Contract, behind: Contract[]): string | null {
+  const mine = layout(proxy), others = behind.filter((c) => c.kind === 'contract' && c !== proxy && c.own.length && !c.parents.includes(proxy.name));
+  const theirs = others.length === 1 ? layout(others[0]) : undefined;
+  if (!mine || !theirs) return '';
+  // Writing into a mapping never touches the slot of the mapping itself.
+  const hits = mine.flatMap((p) => theirs.filter((l) => l.slot === p.slot && l.from < p.from + p.size && p.from < l.from + l.size && !/^mapping/.test(l.type)).map((l) => ({ p: p.name, l: l.name, type: p.type, same: l.name === p.name && l.type === p.type })));
+  if (hits.length && hits.every((h) => h.same)) return null;
+  const real = hits.filter((h) => !h.same).slice(0, 4);
+  if (!real.length) return '';
+  const sets = (f: Fn, name: string) => new RegExp(`(?<![\\w.])${escape(name)}\\s*(?:[-+*/]?=(?!=)|\\+\\+|--)\\s*(msg\\.sender\\s*;)?`).exec(f.body);
+  const f = others[0].fns.filter((x) => x.open && x.name && !x.guarded).map((x) => ({ x, sets: real.flatMap((h) => { const m = sets(x, h.l); return m ? [{ ...h, caller: !!m[1] }] : []; }) })).sort((a, b) => b.sets.length - a.sets.length)[0];
+  const said = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : xs[0]);
+  return ` ${others[0].name}'s ${real.map((h, i) => `${i ? 'its ' : ''}${h.l} overwrites ${h.p}`).join(', and ')}.${f?.sets.length ? ` After a call of ${f.x.name}() through the proxy, ${said(f.sets.map((h, i) => `${h.p} ${i ? '' : 'holds '}${h.caller ? 'the address of whoever called' : `the new value of ${h.l}`}`))}.` : ''}`;
+}
+
 export function check(source: string, only?: { contract?: string; version?: string }) {
   const plain = onlyCode(source);
   let code = flatCalls(plain);
@@ -129,7 +161,7 @@ export function check(source: string, only?: { contract?: string; version?: stri
     code = `${pragma}contract Snippet{${roles.map((n) => `address ${n};`).join('')}${sums.map((n) => `uint ${n};`).join('')}${named.map((n) => `mapping(address=>uint) ${n};`).join('')}${code.slice(pragma.length)}}`;
   }
   const pragmas = [...code.matchAll(/pragma\s+solidity\s+([^;]+);/g)].map((m) => m[1]);
-  const v = /0?\.?(\d+)\.(\d+)/.exec((only?.version ?? pragmas[0] ?? '').replace(/^[^\d]*0\./, '0.')) ;
+  const v = /(?<![\d.])0\.(\d+)/.exec(only?.version ?? pragmas[0] ?? '');
   const minor = v ? Number(v[1]) : CURRENT.test(plain) ? 8 : 4;
   const noCheck = v ? `Solidity 0.${minor} does not check for this` : 'Compilers before 0.8 do not check for this';
   const old = minor < 5, unchecked = minor < 8;
@@ -158,7 +190,8 @@ export function check(source: string, only?: { contract?: string; version?: stri
     const door = c.fns.find((f) => f.name === 'fallback'), passes = (b: string) => /delegatecall\s*\(/.test(b) && /calldatacopy|msg\.data|calldatasize/.test(b) && !/:=\s*call\s*\(/.test(b);
     if (c.kind === 'contract' && door && (passes(door.body) || c.fns.some((f) => f !== door && f.name && new RegExp(`\\b${escape(f.name)}\\s*\\(`).test(door.body) && passes(f.body)))) {
       const kept = c.own.map((s) => s.name), changed = kept.some((n) => c.fns.some((f) => !f.isConstructor && new RegExp(`(?<![\\w.])${escape(n)}\\s*=(?!=)`).test(f.body)));
-      if (kept.length > 1 || changed) onContract(declared(kept[0]), 'storage-collision', 'high', undefined, 'The proxy and the code behind it share the same storage slots', `The proxy keeps ${kept.slice(0, 4).join(' and ')} in its first storage slots. The code it runs through delegatecall uses the same slots for its own variables, so writing one overwrites the other, and the proxy's address or owner can be replaced or broken.`, 'Keep them in the fixed slots of EIP-1967, as OpenZeppelin\'s proxies do. It is only safe as it is when the code behind declares the same variables first, in the same order.');
+      const pairs = mixed(c, all);
+      if (pairs !== null && (kept.length > 1 || changed)) onContract(declared(kept[0]), 'storage-collision', 'high', undefined, 'The proxy and the code behind it share the same storage slots', `The proxy keeps ${kept.slice(0, 4).join(' and ')} in its first storage slots. The code it runs through delegatecall uses the same slots for its own variables, so writing one overwrites the other, and the proxy's address or owner can be replaced or broken.${pairs}`, 'Keep them in the fixed slots of EIP-1967, as OpenZeppelin\'s proxies do. It is only safe as it is when the code behind declares the same variables first, in the same order.');
     }
     const mapsOrLists = c.state.filter((s) => /\[|mapping/.test(s.type)).map((s) => escape(s.name));
     const sendsOut = new Set(c.fns.filter((f) => /\.call\s*\.value\s*\(|\.call\s*\(/.test(f.body)).map((f) => f.name).filter((n) => n && !/^(?:fallback|receive|constructor)$/.test(n)));

@@ -100,3 +100,37 @@ test('a single statement in a sentence is seen as code', async () => {
     assert.match(JSON.stringify((await audit.run({ question: q })).fields.findings ?? ''), /stale-price/, q);
   assert.equal(split('Our `Bank` contract reads `latestRoundData` and `owner()`. Is that safe?').code, null);
 });
+
+test('a version given as 0.8, without a third number, counts as 0.8', async () => {
+  const deposit = 'function deposit(uint total) external { owed[msg.sender]+=total; }', ids = (r: any) => r.fields.findings.map((f: any) => f.id);
+  const now = await audit.run({ question: 'Audit this Solidity 0.8 function from Raffle for integer overflow', source: deposit });
+  assert.ok(!ids(now).includes('overflow'));
+  assert.equal(now.fields.solidity, '0.8');
+  assert.match(now.answer, /no unchecked overflow/);
+  const old = await audit.run({ question: 'Audit this Solidity 0.7 function for integer overflow', source: deposit });
+  assert.ok(ids(old).includes('overflow'));
+  assert.match(old.answer, /Solidity 0\.7 does not check/);
+  assert.equal(check('pragma solidity ^0.8; contract A { uint x; function f(uint n) external { x += n; } }').findings.some((f) => f.id === 'overflow'), false);
+});
+
+const DOOR = (vars: string) => `pragma solidity ^0.8.0;\ncontract Door { ${vars} function move(address l) external { require(msg.sender == keeper); logic = l; }\n fallback() external payable { address t = logic; assembly { calldatacopy(0, 0, calldatasize()) let ok := delegatecall(gas(), t, 0, calldatasize(), 0, 0) returndatacopy(0, 0, returndatasize()) switch ok case 0 { revert(0, returndatasize()) } default { return(0, returndatasize()) } } } }\n`;
+test('when the code behind a proxy is sent too, the answer names which record overwrites which', () => {
+  const f = found(`${DOOR('address public logic; address public keeper;')}contract Till { uint256 public sold; address public last; function sell(uint256 n) external { sold += n; last = msg.sender; } }`).find((x) => x.id === 'storage-collision')!;
+  assert.match(f.why, /Till's sold overwrites logic, and its last overwrites keeper/);
+  assert.match(f.why, /After a call of sell\(\) through the proxy, logic holds the new value of sold and keeper the address of whoever called/);
+  // Small records share one slot: here nothing of Till's touches keeper.
+  const packed = found(`${DOOR('address public logic; bool public shut; uint256 public n; address public keeper;')}contract Till { address public last; bool public open; function sell() external { last = msg.sender; } }`).find((x) => x.id === 'storage-collision')!;
+  assert.match(packed.why, /Till's last overwrites logic, and its open overwrites shut/);
+  assert.doesNotMatch(packed.why, /overwrites keeper/);
+  // The same records first, in the same order, is the safe way to do it.
+  assert.ok(!ids(`${DOOR('address public logic; address public keeper;')}contract Till { address public logic; address public keeper; uint256 public sold; function sell() external { sold += 1; } }`).includes('storage-collision'));
+  // An order that cannot be worked out is not guessed.
+  const unknown = found(`${DOOR('address public logic; address public keeper;')}contract Till is Base { uint256 public sold; function sell() external { sold += 1; } }`).find((x) => x.id === 'storage-collision')!;
+  assert.doesNotMatch(unknown.why, /Till's/);
+});
+
+test('asked about overflow in code for 0.8, the answer says why there is none', async () => {
+  const r = await audit.run({ question: 'Audit this Solidity 0.8 function for integer overflow', source: 'function sell(uint n) external { require(n < 5); sold += n; }' });
+  assert.match(r.answer, /^The rules found no unchecked overflow in the code: from version 0\.8 on, Solidity itself reverts/);
+  assert.doesNotMatch((await audit.run({ question: 'Is there an overflow in this?', source: 'pragma solidity ^0.4.24; contract A { function f() public pure returns (uint) { return 1; } }' })).answer, /itself reverts/);
+});

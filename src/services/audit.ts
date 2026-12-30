@@ -65,7 +65,7 @@ function answered(r: Reply, about: Fault[], prose = ''): Reply {
   if (read && findings) for (const f of about) {
     const hit = findings.find((x) => f.rules.includes(x.id));
     if (hit && hit === findings[0] && hit.severity !== 'low' && findings.length === 1) continue;
-    say.push(hit ? `The code has ${f.one}, ${place(hit).replace(/^in the file/, 'in the code sent')}.` : `The rules found no ${f.one.replace(/^an? /, '')} in the code.`);
+    say.push(hit ? `The code has ${f.one}, ${place(hit).replace(/^in the file/, 'in the code sent')}.` : `The rules found no ${f.one.replace(/^an? /, '')} in the code${f.rules.includes('overflow') && Number(String(r.fields.solidity ?? '').split('.')[1]) >= 8 ? ': from version 0.8 on, Solidity itself reverts when a sum does not fit' : ''}.`);
   }
   const holders = (r.fields.controlled_by ?? []) as Holder[];
   if (/\bwho\b[^.?!]{0,60}\b(?:control|own|admin|hold|run|upgrade|mint|pause|freeze)|\b(?:owner|admin|controller)s?\b[^.?!]{0,20}\bof\b/i.test(prose) && contract && holders.length) {
