@@ -1,3 +1,4 @@
+import { barAway } from '../src/front/bar.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { page, type Result } from '../src/page.ts';
@@ -107,4 +108,12 @@ test('sources are listed once each, with web addresses only and the time each wa
     { name: 'Bad', url: undefined, read: '' },
   ]);
   assert.deepEqual(sourceLinks({}, new Date()), []);
+});
+
+test('the menu bar leaves while you read down and comes back when you scroll up', () => {
+  assert.equal(barAway(false, 300, 340), true, 'reading down');
+  assert.equal(barAway(true, 340, 300), false, 'scrolling up');
+  assert.equal(barAway(true, 340, 338), true, 'a two-pixel wobble changes nothing');
+  assert.equal(barAway(false, 340, 343), false, 'a small move down changes nothing');
+  assert.equal(barAway(true, 90, 100), false, 'near the top it is always there');
 });

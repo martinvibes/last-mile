@@ -1,3 +1,4 @@
+import { bar } from './bar.ts';
 import { samples } from './samples.ts';
 import { scene } from './scene.ts';
 import { groups } from './words.ts';
@@ -77,3 +78,4 @@ let queued = false;
 addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; follow(); }); } }, { passive: true });
 addEventListener('resize', () => { at = -1; follow(); });
 void document.fonts.ready.then(() => { at = -1; follow(); });
+bar(document.querySelector('header')!);

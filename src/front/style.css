@@ -21,7 +21,8 @@ button{cursor:pointer}
 .button:hover{background:#fff}
 .mark{width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;vertical-align:-.3em;margin-right:.45em}
 
-header{position:fixed;z-index:5;top:1rem;left:0;right:0;display:flex;justify-content:center;padding:0 1rem;pointer-events:none}
+header{position:fixed;z-index:5;top:1rem;left:0;right:0;display:flex;justify-content:center;padding:0 1rem;pointer-events:none;transition:transform .35s cubic-bezier(.3,0,.1,1)}
+header.away{transform:translateY(calc(-100% - 1.5rem))}
 nav{pointer-events:auto;display:flex;align-items:center;gap:1.7rem;padding:.4rem .4rem .4rem 1.25rem;border-radius:99px;background:rgb(7 26 30/.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:.9375rem}
 nav a{text-decoration:none}nav a:not(.button,.brand){opacity:.8}nav a:not(.button,.brand):hover{opacity:1}
 nav .button{padding:.5rem 1.05rem}

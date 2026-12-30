@@ -1,3 +1,4 @@
+import { bar } from './bar.ts';
 import { groups } from './words.ts';
 import { problem, questions, sourceLinks } from './questions.ts';
 import { scene } from './scene.ts';
@@ -76,3 +77,4 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('.copy')) b.addEven
   try { await navigator.clipboard.writeText(b.previousElementSibling!.textContent!); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text to copy it'; }
   setTimeout(() => { b.textContent = 'Copy'; }, 2000);
 });
+bar(document.querySelector('header')!);
