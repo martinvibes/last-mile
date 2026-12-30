@@ -29,6 +29,7 @@ test('an exact listed name is answered with yes, with each entry, the lists it i
   assert.match(r.answer, /A shared name is not proof that it is the same person: compare born 07 Sep 1960, nationality Russia/);
   assert.match((await run('Vladmir Putin')).answer, /^Possible match: "Vladmir Putin" is close to Vladimir .*PUTIN/i);
   assert.match((await run('Rosneft')).answer, /^Yes, the name "Rosneft" is on the US \(entry 17022\), US non-SDN \(entry 17022\) and UK/);
+  assert.match((await run('Gazprom')).answer, /^Yes, the name "Gazprom" is on the US non-SDN \(entry 17250\) sanctions list.* No match by that name on the US SDN, UK, EU and UN lists\./);
   assert.match((await run('Rosneft')).limits!.join(' '), /EU list covers asset freezes.*separate annexes.*not checked/);
   assert.match((await run('Hezbollah')).answer, /the same organisation: compare addresses and registration numbers\.$/);
   const top = (r.fields.matches as any[])[0];

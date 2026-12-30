@@ -15,7 +15,7 @@ const eth = (x: number) => Number((x / 1e9).toFixed(4)).toLocaleString('en-US', 
 function readIndex(s: string): number | string {
   const key = /^(?:(?:ethereum\s+)?validator(?:\s+(?:public\s*key|pubkey))?\s*:?\s*)?(?:0x)?([0-9a-f]{96})$/i.exec(s.trim());
   if (key) return `0x${key[1].toLowerCase()}`;
-  const m = /^(?:(?:ethereum\s+)?validator(?:\s+index)?\s*)?[#:]?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.0+)?$/i.exec(s.trim()) ?? /\bvalidator\s*(?:index|number|no\.?)?\s*#?\s*(\d+)\s*\??$/i.exec(s.trim());
+  const m = /^(?:(?:ethereum\s+)?validator(?:\s+index)?\s*)?[#:]?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.0+)?$/i.exec(s.trim()) ?? (s.match(/\d+/g)?.length === 1 ? /\bvalidator\s*(?:index|number|no\.?)?\s*#?\s*(\d+)\b/i.exec(s) : null);
   const n = m ? Number(m[1].replace(/,/g, '')) : NaN;
   if (!Number.isInteger(n) || n > 1_000_000_000) throw new BadInput(`"${s}" is not a validator index or public key. Send a whole number, such as 206, or the key's 0x and 96 characters.`);
   return n;

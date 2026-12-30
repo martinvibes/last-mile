@@ -90,7 +90,9 @@ test('a slow performance check does not hold up the balance', async (t) => {
 test('a question that names one validator is understood', async (t) => {
   stubFetch(t, net());
   assert.equal((await validator.run({ validator_index: 'What is the effective balance of validator 206?' })).fields.validator_index, 206);
+  for (const q of ['Is validator 206 online?', 'is ethereum validator #206 slashed or active']) assert.equal((await validator.run({ validator_index: q })).fields.validator_index, 206, q);
   await assert.rejects(validator.run({ validator_index: '206, 1' }), BadInput);
+  await assert.rejects(validator.run({ validator_index: 'is validator 206 better than 207' }), BadInput);
 });
 
 test('a validator can be named by its public key, and the answer gives its index', async (t) => {

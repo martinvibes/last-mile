@@ -255,7 +255,7 @@ export const sanctions: Service = {
     const owned = q.owners ? ownership(q.owners) : null;
     const when = `US ${dates.US}, UK ${dates.UK}, EU ${dates.EU}, UN ${dates.UN}`;
     const on = `${and(lists.map((l) => `${LISTS[l].short} (entry ${party.find((m) => m.list === l)!.reference})`))} sanctions ${lists.length > 1 ? 'lists' : 'list'}`;
-    const off = ALL.filter((l) => l !== 'US-NONSDN' && !lists.includes(l) && !others.some((m) => m.list === l)).map((l) => LISTS[l].short);
+    const off = ALL.filter((l) => l !== 'US-NONSDN' && !lists.includes(l) && !others.some((m) => m.list === l)).map((l) => (l === 'US' && lists.includes('US-NONSDN') ? 'US SDN' : LISTS[l].short));
     const effect = () => ` ${top[0].list_name}: ${top[0].restricts}.${off.length ? ` No match by that ${wallet ? 'address' : 'name'} on the ${and(off)} list${off.length > 1 ? 's' : ''}.` : ''}`;
     const known = party.map((m) => identifiers(m.row)).find((a) => a.length)?.slice(0, 2).join(', ');
     let answer: string;
