@@ -64,6 +64,9 @@ output_schema:
       description: Year of the figure.
     indicator:
       type: string
+      description: What the rate measures.
+    series_code:
+      type: string
       description: World Bank indicator code.
     answer:
       type: string

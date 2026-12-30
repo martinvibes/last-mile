@@ -22,13 +22,13 @@ test('ordinary companies and people are not flagged', async () => {
   }
 });
 
-test('the exact listed name is called a match, with each entry, the lists it is not on, and what to compare', async () => {
+test('an exact listed name is answered with yes, with each entry, the lists it is not on, and what to compare', async () => {
   const r = await run('Igor Sechin');
-  assert.match(r.answer, /^Match: "Igor Sechin" is on the US \(entry 16692\), UK \(entry RUS0273\) and EU \(entry EU\.7512\.14\) sanctions lists, listed as Igor Ivanovich SECHIN\./);
+  assert.match(r.answer, /^Yes, the name "Igor Sechin" is on the US \(entry 16692\), UK \(entry RUS0273\) and EU \(entry EU\.7512\.14\) sanctions lists, listed as Igor Ivanovich SECHIN\. US OFAC .*: US persons may not deal with the listed party, and/);
   assert.match(r.answer, /No match by that name on the UN list\./);
   assert.match(r.answer, /A shared name is not proof that it is the same person: compare born 07 Sep 1960, nationality Russia/);
   assert.match((await run('Vladmir Putin')).answer, /^Possible match: "Vladmir Putin" is close to Vladimir .*PUTIN/i);
-  assert.match((await run('Rosneft')).answer, /^Match: "Rosneft" is on the US \(entry 17022\), US non-SDN \(entry 17022\) and UK/);
+  assert.match((await run('Rosneft')).answer, /^Yes, the name "Rosneft" is on the US \(entry 17022\), US non-SDN \(entry 17022\) and UK/);
   assert.match((await run('Rosneft')).limits!.join(' '), /EU list covers asset freezes.*separate annexes.*not checked/);
   assert.match((await run('Hezbollah')).answer, /the same organisation: compare addresses and registration numbers\.$/);
   const top = (r.fields.matches as any[])[0];
@@ -36,7 +36,7 @@ test('the exact listed name is called a match, with each entry, the lists it is 
   assert.ok(top.restricts && top.reference && top.list);
   assert.equal((r.checks as any).list_dates.UK, '2026-12-23');
   const clear = await run('Siemens AG');
-  assert.match(clear.answer, /no match/i);
+  assert.match(clear.answer, /^No, the name "Siemens AG" is not on the US, UK, EU or UN sanctions lists, and no listed name is close enough to count \(lists dated US 2026-/);
   assert.match(clear.answer, /2026-12/);
 });
 

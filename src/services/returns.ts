@@ -26,7 +26,7 @@ export const returns: Record<string, Returns> = {
   },
   unemployment: {
     rate_pct: ['number', 'Unemployment rate, percent of the labour force.'], country: ['string', 'Country name.'], country_code: ['string', 'Three-letter country code.'], year: ['integer', 'Year of the figure.'],
-    indicator: ['string', 'World Bank indicator code.'],
+    indicator: ['string', 'What the rate measures.'], series_code: ['string', 'World Bank indicator code.'],
   },
   wallet: {
     address: ['string', 'Address that was read.'], chain: ['string', 'Blockchain.'], balance: ['number', 'Balance in whole units of the token.'], token_symbol: ['string', 'Token or native coin.'], balance_exact: ['string', 'The balance with every digit.'],

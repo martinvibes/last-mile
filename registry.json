@@ -90,7 +90,7 @@
   "tx": "0x429ae4e1b60c2584f19c8048f74f47e1e67c4612fb9410af38a21a9cbc8bf03d"
  },
  "transaction": {
-  "state": "rejected",
+  "state": "sent",
   "registration_id": "7440",
   "slug": "last-mile-transaction",
   "intent": "ONCHAIN_TX_LOOKUP_GENERAL",
@@ -98,7 +98,9 @@
   "url": "https://last-mile-services.vercel.app/yaml/transaction.yaml",
   "sent_at": "2026-12-28T10:33:49Z",
   "tx": "0x62f84bb402995b379e3850b32385a6b38b763c4fefa2f87b61d5fb3cdee98e5b",
-  "reason": "failed validation for ONCHAIN_TX_LOOKUP_GENERAL: answered 4 of 4; 1 of 4 graded answers scored at least halfway from the known-bad to the known-good answer; needs 3. This will NOT be retried: fix the miner and re-submit the registration with updateMiner()."
+  "reason": "failed validation for ONCHAIN_TX_LOOKUP_GENERAL: answered 4 of 4; 1 of 4 graded answers scored at least halfway from the known-bad to the known-good answer; needs 3. This will NOT be retried: fix the miner and re-submit the registration with updateMiner().",
+  "update_tx": "0x4f8941bfbe208e3bf223d53056655ffebec71a5171d9dffc46e976b82ec7ba18",
+  "updated_at": "2026-12-30T10:21:49Z"
  },
  "token-supply": {
   "state": "active",

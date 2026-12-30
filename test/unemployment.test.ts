@@ -69,10 +69,9 @@ test('a month is read as its year, and more country names are known', async () =
   for (const country of ['Palestine', 'Macau', 'Congo', 'OECD', 'Hong Kong SAR']) assert.equal(typeof (await unemployment.run({ country })).fields.rate_pct, 'number', country);
 });
 
-test('the answer gives the figure for the year asked and no other figure; the year before is in the checks', async () => {
+test('the reply gives the figure for the year asked and no other figure, and names the indicator in words', async () => {
   const r = await ask('Germany', '2023');
-  assert.deepEqual(r.answer.match(/\d+\.\d+%/g), [`${data.areas.DEU.rates['2023']}%`]);
-  assert.doesNotMatch(r.answer, /2022/);
-  assert.equal((r.checks as any).previous_year_rate_pct, data.areas.DEU.rates['2022']);
-  assert.equal('previous_year_rate_pct' in r.fields, false);
+  assert.equal(r.answer, `The unemployment rate in Germany in 2023 was ${data.areas.DEU.rates['2023']}% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate).`);
+  assert.doesNotMatch(JSON.stringify([r.fields, r.checks]), /previous/);
+  assert.deepEqual([r.fields.indicator, r.fields.series_code], ['unemployment, total (% of total labour force, ILO modelled estimate)', 'SL.UEM.TOTL.ZS']);
 });

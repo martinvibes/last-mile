@@ -4,7 +4,7 @@ import data from '../../data/sanctions.json' with { type: 'json' };
 
 type List = 'US' | 'US-NONSDN' | 'UK' | 'EU' | 'UN';
 export const LISTS: Record<List, { name: string; short: string; url: string; restricts: string }> = {
-  US: { name: 'US OFAC Specially Designated Nationals (SDN) list', short: 'US', url: 'https://sanctionslist.ofac.treas.gov', restricts: 'US persons may not deal with it, and its assets under US control are blocked' },
+  US: { name: 'US OFAC Specially Designated Nationals (SDN) list', short: 'US', url: 'https://sanctionslist.ofac.treas.gov', restricts: 'US persons may not deal with the listed party, and its assets under US control are blocked' },
   'US-NONSDN': { name: 'US OFAC Consolidated (non-SDN) list', short: 'US non-SDN', url: 'https://sanctionslist.ofac.treas.gov', restricts: 'narrower US limits, for example on new debt or equity; not a full block' },
   UK: { name: 'UK sanctions list', short: 'UK', url: 'https://www.gov.uk/government/publications/the-uk-sanctions-list', restricts: 'UK measures' },
   EU: { name: 'EU consolidated financial sanctions list', short: 'EU', url: 'https://data.europa.eu/data/datasets/consolidated-list-of-persons-groups-and-entities-subject-to-eu-financial-sanctions', restricts: 'its funds are frozen in the EU, and no funds may be made available to it' },
@@ -260,15 +260,15 @@ export const sanctions: Service = {
     const known = party.map((m) => identifiers(m.row)).find((a) => a.length)?.slice(0, 2).join(', ');
     let answer: string;
     if (wallet) {
-      answer = hits.length ? `Match: the crypto address ${wallet} is given for ${mainName(top[0].row)} on the ${on}.${effect()}`
-        : `No match: ${wallet} is not one of the ${Object.keys(wallets).length.toLocaleString('en-US')} crypto addresses on the US, UK and EU sanctions lists (list dates: ${when}). That does not show who controls it.`;
+      answer = hits.length ? `Yes, the crypto address ${wallet} is given for ${mainName(top[0].row)} on the ${on}.${effect()}`
+        : `No, ${wallet} is not one of the ${Object.keys(wallets).length.toLocaleString('en-US')} crypto addresses on the US, UK and EU sanctions lists (lists dated ${when}). That does not show who controls it.`;
     } else if (hits.length) {
       const main = mainName(top[0].row), exact = top[0].score >= 0.999;
-      answer = `${exact ? `Match: "${name}" is on the ${on}${norm(main) === norm(name) ? '' : `, listed as ${main}`}.` : `Possible match: "${name}" is close to ${top[0].name} (score ${top[0].score}), who is on the ${on}.`.replace(', who is', top[0].type === 'person' ? ', who is' : ', which is')}${effect()}`
+      answer = `${exact ? `Yes, the name "${name}" is on the ${on}${norm(main) === norm(name) ? '' : `, listed as ${main}`}.` : `Possible match: "${name}" is close to ${top[0].name} (score ${top[0].score}), who is on the ${on}.`.replace(', who is', top[0].type === 'person' ? ', who is' : ', which is')}${effect()}`
         + (others.length ? ` ${others.length === 1 ? 'One other listed name is' : `${others.length} other listed names are`} also close, such as ${others[0].name} (${LISTS[others[0].list].short}).` : '')
         + ` A ${exact ? 'shared' : 'close'} name is not proof that it is the same ${top[0].type}: compare ${known ?? (top[0].type === 'person' ? 'birth dates and nationality' : 'addresses and registration numbers')}.`;
     } else {
-      answer = `No match: "${name}" does not closely match any name on the US, UK, EU or UN sanctions lists (list dates: ${when}).${all.length ? ` The nearest listed name is ${all[0].name} (${LISTS[all[0].list].short}, a ${all[0].type.replace('organisation', 'company or group')}), which is not close enough to count.` : ''}`;
+      answer = `No, the name "${name}" is not on the US, UK, EU or UN sanctions lists, and no listed name is close enough to count (lists dated ${when}).${all.length ? ` The nearest listed name is ${all[0].name} (${LISTS[all[0].list].short}, a ${all[0].type.replace('organisation', 'company or group')}).` : ''}`;
     }
     return {
       fields: { name, matched: hits.length > 0, match_score: best, lists: lists.map((l) => LISTS[l].name), matches: top.map(shown), ...owned?.fields },

@@ -44,7 +44,7 @@ export const unemployment: Service = {
     if (!area) return none(`No country called "${q.country}" was found, so no rate is given. Send a country name or code.`);
     const rates = areas[area.code]?.rates ?? {};
     const years = Object.keys(rates).map(Number).sort((a, b) => a - b);
-    const known = { country: area.name, country_code: area.code, indicator: CODE };
+    const known = { country: area.name, country_code: area.code, indicator: 'unemployment, total (% of total labour force, ILO modelled estimate)', series_code: CODE };
     if (!years.length) return none(`The World Bank publishes no unemployment rate for ${area.name}, so none is given.`, known);
 
     const asked = (q.year ?? '').trim().replace(/^(\d{4})[-/](?:0?[1-9]|1[0-2]|Q[1-4])(?:[-/]\d{1,2})?$/i, '$1');
@@ -54,13 +54,11 @@ export const unemployment: Service = {
       const near = [years.findLast((y) => y < year), years.find((y) => y > year)].filter((y) => y !== undefined);
       return none(`The World Bank has no unemployment rate for ${area.name} in ${year}, so none is given. Nearest with a figure: ${near.map((y) => `${y} (${rates[y]}%)`).join(' and ')}.`, { ...known, year });
     }
-    const before = rates[year - 1];
     const part = /^(england|scotland|wales|northern ireland)$/.test(norm(q.country));
     return {
       fields: { rate_pct: rates[year], ...known, year },
-      answer: `The unemployment rate in ${area.name} was ${rates[year]}% of the labour force in ${year}${year === years.at(-1) ? ', the latest year published' : ''}. This is the World Bank figure (${CODE}), an ILO modelled estimate.`,
+      answer: `The unemployment rate in ${area.name} in ${year}${year === years.at(-1) ? ', the latest year published,' : ''} was ${rates[year]}% of the labour force (World Bank series ${CODE}, an ILO modelled estimate).`,
       as_of, sources,
-      ...(before === undefined ? {} : { checks: { previous_year_rate_pct: before } }),
       limits: ['National statistics offices may publish different figures because they count unemployment differently.', ...(part ? [`This is for the ${area.name} as a whole, not ${q.country.trim()} alone.`] : [])],
     };
   },
