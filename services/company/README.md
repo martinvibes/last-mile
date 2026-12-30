@@ -50,7 +50,7 @@ The full reply also carries the separate fields, the sources and the time each w
 
 ## Test results
 
-**20 of 20 right** on the public address, compared with Companies House (UK), the Australian Business Register, the global LEI register for national answers, and answers fixed by hand. Half of the answers came within 1.1 s; the slowest took 2.3 s. Every question and answer is in [the test record](../../evidence/2026-12-30-company.json).
+**20 of 20 right** on the public address, compared with Companies House (UK), the Australian Business Register, the global LEI register for national answers, and answers fixed by hand. Half of the answers came within 1.2 s; the slowest took 3.0 s. Every question and answer is in [the test record](../../evidence/2026-12-30-company.json).
 
 3 of 3 questions with no valid answer were refused:
 

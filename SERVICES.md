@@ -16,14 +16,14 @@ Each service is registered on Telegraph's test network (Ethereum Sepolia) by the
 | [Wallet Balance](services/wallet) | 7439 | `WALLET_BALANCE_CHECK_GENERAL` | [20/20](evidence/2026-12-30-wallet.json) | 3/3 | 0.4 s | 1.3 s | 2026-12-30 |
 | [Transaction Lookup](services/transaction) | 7440 | `ONCHAIN_TX_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-transaction.json) | 3/3 | 0.5 s | 2.0 s | 2026-12-30 |
 | [Token Supply](services/token-supply) | 7441 | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-token-supply.json) | 3/3 | 0.5 s | 0.9 s | 2026-12-30 |
-| [Sanctions Screening](services/sanctions) | 7442 | `SANCTIONS_SCREENING_MATCH_GENERAL` | [20/20](evidence/2026-12-30-sanctions.json) | 3/3 | 0.6 s | 3.6 s | 2026-12-30 |
-| [Vendor Check](services/vendor) | 7443 | `VENDOR_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-vendor.json) | 3/3 | 1.2 s | 11.0 s | 2026-12-30 |
+| [Sanctions Screening](services/sanctions) | 7442 | `SANCTIONS_SCREENING_MATCH_GENERAL` | [20/20](evidence/2026-12-30-sanctions.json) | 3/3 | 0.5 s | 4.0 s | 2026-12-30 |
+| [Vendor Check](services/vendor) | 7443 | `VENDOR_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-vendor.json) | 3/3 | 1.2 s | 4.7 s | 2026-12-30 |
 | [Weather Forecast](services/forecast) | 7444 | `WEATHER_FORECAST_GENERAL` | [20/20](evidence/2026-12-30-forecast.json) | 3/3 | 0.6 s | 4.1 s | 2026-12-30 |
 | [Contract Check](services/contract-audit) | 7445 | `SMART_CONTRACT_AUDIT_GENERAL` | [18/20](evidence/2026-12-30-contract-audit.json) | 4/4 | 0.8 s | 2.9 s | 2026-12-30 |
 | [Email Security Check](services/email-security) | 7837 | `EMAIL_SECURITY_GENERAL` | [20/20](evidence/2026-12-30-email-security.json) | 3/3 | 0.7 s | 2.2 s | 2026-12-30 |
 | [Vulnerability Triage](services/vuln-triage) | 7839 | `VULNERABILITY_TRIAGE_GENERAL` | [18/20](evidence/2026-12-30-vuln-triage.json) | 3/3 | 0.5 s | 2.5 s | 2026-12-30 |
 | [Ethereum Validator Check](services/validator) | 7838 | `VALIDATOR_PERFORMANCE_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-validator.json) | 3/3 | 0.6 s | 2.6 s | 2026-12-30 |
-| [Company Register Lookup](services/company) | 7840 | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-company.json) | 3/3 | 1.1 s | 2.3 s | 2026-12-30 |
+| [Company Register Lookup](services/company) | 7840 | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-company.json) | 3/3 | 1.2 s | 3.0 s | 2026-12-30 |
 | [Invoice Reconciliation](services/invoice) | 7841 | `INVOICE_LEDGER_RECONCILE_GENERAL` | [20/20](evidence/2026-12-30-invoice.json) | 3/3 | 0.5 s | 2.4 s | 2026-12-30 |
 | [Purchase Order Check](services/purchase-order) | 7842 | `PURCHASE_ORDER_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-purchase-order.json) | 3/3 | 1.2 s | 3.2 s | 2026-12-30 |
 | [Task Boss](services/task-boss) | 7835 | `TASK_COMPLETION_GENERAL` | [20/20](evidence/2026-12-30-task-boss.json) | 3/3 | 4.3 s | 8.9 s | 2026-12-30 |
