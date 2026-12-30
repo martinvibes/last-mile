@@ -1,0 +1,24 @@
+# Scores answers with the judge Telegraph publishes, to find out why one was marked down. Started by hand.
+name: Judge check
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: The questions, references and answers to score (see scripts/judge.py)
+        required: true
+permissions:
+  contents: read
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with: { path: judge/model, key: judge-model-49bca68b }
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q transformers==4.57.1 safetensors numpy sentencepiece
+      - run: python scripts/judge.py
+        env:
+          CASES: ${{ inputs.cases }}
