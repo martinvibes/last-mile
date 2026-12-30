@@ -53,7 +53,7 @@ The full reply also carries the separate fields, the sources and the time each w
 
 ## Test results
 
-**20 of 20 right** on the public address, compared with answers worked out by hand. Half of the answers came within 0.4 s; the slowest took 2.0 s. Every question and answer is in [the test record](../../evidence/2026-12-30-invoice.json).
+**20 of 20 right** on the public address, compared with answers worked out by hand. Half of the answers came within 0.5 s; the slowest took 2.4 s. Every question and answer is in [the test record](../../evidence/2026-12-30-invoice.json).
 
 3 of 3 questions with no valid answer were refused:
 

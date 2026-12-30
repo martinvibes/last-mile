@@ -9,7 +9,7 @@ Each service is registered on Telegraph's test network (Ethereum Sepolia) by the
 | [Crypto Price](services/crypto-price) | 7433 | `CRYPTO_PRICE_USD` | [20/20](evidence/2026-12-30-crypto-price.json) | 3/3 | 0.6 s | 0.9 s | 2026-12-30 |
 | [Currency](services/currency) | 7434 | `CURRENCY_EXCHANGE_CONVERT` | [20/20](evidence/2026-12-30-currency.json) | 3/3 | 0.4 s | 1.1 s | 2026-12-30 |
 | [Temperature](services/temperature) | 7435 | `WEATHER_CHECK_TEMPERATURE` | [20/20](evidence/2026-12-30-temperature.json) | 3/3 | 1.3 s | 4.6 s | 2026-12-30 |
-| [CVE Lookup](services/cve) | 7436 | `CVE_LOOKUP_CVSS` | [19/20](evidence/2026-12-30-cve.json) | 3/3 | 0.4 s | 2.0 s | 2026-12-30 |
+| [CVE Lookup](services/cve) | 7436 | `CVE_LOOKUP_CVSS` | [19/20](evidence/2026-12-30-cve.json) | 3/3 | 0.5 s | 2.4 s | 2026-12-30 |
 | [Certificate Check](services/ssl) | 7437 | `SSL_VERIFICATION_CERT` | [20/20](evidence/2026-12-30-ssl.json) | 3/3 | 0.5 s | 5.6 s | 2026-12-30 |
 | [DNS Lookup](services/dns) | 7432 | `DNS_RECORD_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-dns.json) | 3/3 | 0.5 s | 0.9 s | 2026-12-30 |
 | [Unemployment Rate](services/unemployment) | 7438 | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [20/20](evidence/2026-12-30-unemployment.json) | 3/3 | 0.7 s | 2.0 s | 2026-12-30 |
@@ -21,10 +21,10 @@ Each service is registered on Telegraph's test network (Ethereum Sepolia) by the
 | [Weather Forecast](services/forecast) | 7444 | `WEATHER_FORECAST_GENERAL` | [20/20](evidence/2026-12-30-forecast.json) | 3/3 | 0.6 s | 4.1 s | 2026-12-30 |
 | [Contract Check](services/contract-audit) | 7445 | `SMART_CONTRACT_AUDIT_GENERAL` | [18/20](evidence/2026-12-30-contract-audit.json) | 4/4 | 0.5 s | 2.5 s | 2026-12-30 |
 | [Email Security Check](services/email-security) | 7837 | `EMAIL_SECURITY_GENERAL` | [20/20](evidence/2026-12-30-email-security.json) | 3/3 | 0.7 s | 2.2 s | 2026-12-30 |
-| [Vulnerability Triage](services/vuln-triage) | 7839 | `VULNERABILITY_TRIAGE_GENERAL` | [18/20](evidence/2026-12-30-vuln-triage.json) | 3/3 | 0.5 s | 2.2 s | 2026-12-30 |
+| [Vulnerability Triage](services/vuln-triage) | 7839 | `VULNERABILITY_TRIAGE_GENERAL` | [18/20](evidence/2026-12-30-vuln-triage.json) | 3/3 | 0.5 s | 2.5 s | 2026-12-30 |
 | [Ethereum Validator Check](services/validator) | 7838 | `VALIDATOR_PERFORMANCE_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-validator.json) | 3/3 | 0.6 s | 2.6 s | 2026-12-30 |
 | [Company Register Lookup](services/company) | 7840 | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-company.json) | 3/3 | 1.1 s | 2.3 s | 2026-12-30 |
-| [Invoice Reconciliation](services/invoice) | 7841 | `INVOICE_LEDGER_RECONCILE_GENERAL` | [20/20](evidence/2026-12-30-invoice.json) | 3/3 | 0.4 s | 2.0 s | 2026-12-30 |
+| [Invoice Reconciliation](services/invoice) | 7841 | `INVOICE_LEDGER_RECONCILE_GENERAL` | [20/20](evidence/2026-12-30-invoice.json) | 3/3 | 0.5 s | 2.4 s | 2026-12-30 |
 | [Purchase Order Check](services/purchase-order) | 7842 | `PURCHASE_ORDER_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-purchase-order.json) | 3/3 | 1.2 s | 3.2 s | 2026-12-30 |
 | [Task Boss](services/task-boss) | 7835 | `TASK_COMPLETION_GENERAL` | [20/20](evidence/2026-12-30-task-boss.json) | 3/3 | 4.3 s | 8.9 s | 2026-12-30 |
 | [Result Checker](services/task-check) | 7836 | `TASK_EXECUTION_QUALITY_GENERAL` | [20/20](evidence/2026-12-30-task-check.json) | 3/3 | 2.9 s | 4.3 s | 2026-12-30 |

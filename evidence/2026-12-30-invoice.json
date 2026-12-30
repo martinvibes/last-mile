@@ -1,7 +1,7 @@
 {
  "service": "invoice",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-30T10:38:55.174Z",
+ "tested_at": "2026-12-30T12:47:19.144Z",
  "compared_with": "answers worked out by hand",
  "rule": "same verdict and the same difference to the cent",
  "right": 20,
@@ -9,8 +9,8 @@
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 404,
- "slowest_ms": 1973,
+ "median_ms": 460,
+ "slowest_ms": 2432,
  "answers": [
   {
    "question": {
@@ -21,7 +21,7 @@
    "got": true,
    "expected": "true, 0",
    "pass": true,
-   "ms": 1129,
+   "ms": 2314,
    "answer": "Yes, invoice INV-1001 reconciles. The invoice comes to $1,250.00 and the ledger shows $1,250.00: no difference."
   },
   {
@@ -33,7 +33,7 @@
    "got": false,
    "expected": "false, 90",
    "pass": true,
-   "ms": 1961,
+   "ms": 2282,
    "answer": "No, invoice INV-3321 does not reconcile. The invoice comes to $18,450.00 and the ledger shows $18,540.00: a difference of $90.00, so the ledger is more than the invoice. The two amounts use the same digits in a different order, so two digits may have been swapped."
   },
   {
@@ -45,7 +45,7 @@
    "got": true,
    "expected": "true, 0",
    "pass": true,
-   "ms": 1035,
+   "ms": 2348,
    "answer": "Yes, invoice INV-8841 reconciles. The invoice comes to $4,200.00 and the ledger shows $4,200.00: no difference."
   },
   {
@@ -57,7 +57,7 @@
    "got": false,
    "expected": "false, 4200",
    "pass": true,
-   "ms": 1058,
+   "ms": 2432,
    "answer": "No, invoice INV-8841 does not reconcile. The invoice comes to $4,200.00 and the ledger shows $0.00: a difference of $4,200.00. INV-8841 is not in the ledger entries sent. The same amount is posted under INV-8824, which may be a wrong reference."
   },
   {
@@ -69,7 +69,7 @@
    "got": true,
    "expected": "true, 0",
    "pass": true,
-   "ms": 1973,
+   "ms": 2266,
    "answer": "Yes, invoice 1042 reconciles. The invoice comes to $2,957.76 and the ledger shows $2,957.76: no difference."
   },
   {
@@ -81,7 +81,7 @@
    "got": true,
    "expected": "true, 0",
    "pass": true,
-   "ms": 389,
+   "ms": 530,
    "answer": "Yes, the invoice reconciles. The invoice comes to $1,200.00 and the ledger shows $1,200.00: no difference."
   },
   {
@@ -93,7 +93,7 @@
    "got": false,
    "expected": "false, 700",
    "pass": true,
-   "ms": 384,
+   "ms": 542,
    "answer": "No, invoice INV-9 does not reconcile. The invoice comes to $700.00 and the ledger shows $1,400.00: a difference of $700.00, so the ledger is more than the invoice. The invoice looks to have been posted twice."
   },
   {
@@ -105,7 +105,7 @@
    "got": true,
    "expected": "true, 0",
    "pass": true,
-   "ms": 399,
+   "ms": 503,
    "answer": "Yes, invoice INV-3 reconciles. The invoice comes to $500.00 and the ledger shows $500.00: no difference. Payments of $300.00 are recorded, which leaves $200.00 outstanding."
   },
   {
@@ -117,7 +117,7 @@
    "got": false,
    "expected": "false, 50",
    "pass": true,
-   "ms": 415,
+   "ms": 451,
    "answer": "No, invoice INV-4 does not reconcile. The invoice comes to $500.00 and the ledger shows $450.00: a difference of $50.00, so the ledger is less than the invoice. A credit note of $50.00 is taken off the ledger figure."
   },
   {
@@ -129,7 +129,7 @@
    "got": false,
    "expected": "false, null",
    "pass": true,
-   "ms": 378,
+   "ms": 399,
    "answer": "No, invoice INV-2 does not reconcile. The invoice comes to $1,000.00 and the ledger shows 1,000.00 EUR. The invoice is in dollars ($) and the ledger is in EUR, so the amounts cannot be compared without an agreed exchange rate."
   },
   {
@@ -141,7 +141,7 @@
    "got": true,
    "expected": "true, 0",
    "pass": true,
-   "ms": 406,
+   "ms": 397,
    "answer": "Yes, invoice 77 reconciles. The invoice comes to 1,234.56 EUR and the ledger shows 1,234.56 EUR: no difference."
   },
   {
@@ -153,7 +153,7 @@
    "got": true,
    "expected": "true, 0",
    "pass": true,
-   "ms": 394,
+   "ms": 397,
    "answer": "Yes, invoice INV-1 reconciles. The invoice comes to 123,456.00 INR and the ledger shows 123,456.00 INR: no difference."
   },
   {
@@ -165,7 +165,7 @@
    "got": false,
    "expected": "false, 200",
    "pass": true,
-   "ms": 400,
+   "ms": 418,
    "answer": "No, invoice INV-12 does not reconcile. The invoice comes to 1,200.00 GBP and the ledger shows 1,000.00 GBP: a difference of 200.00 GBP, so the ledger is less than the invoice. The difference equals the tax, so the tax may be missing on one side."
   },
   {
@@ -177,7 +177,7 @@
    "got": true,
    "expected": "true, 0",
    "pass": true,
-   "ms": 372,
+   "ms": 424,
    "answer": "Yes, invoice INV-55 reconciles. The invoice comes to 108.25 and the ledger shows 108.25: no difference."
   },
   {
@@ -189,7 +189,7 @@
    "got": true,
    "expected": "true, 0",
    "pass": true,
-   "ms": 303,
+   "ms": 407,
    "answer": "Yes, invoice A1 reconciles. The invoice comes to 0.30 and the ledger shows 0.30: no difference."
   },
   {
@@ -201,7 +201,7 @@
    "got": true,
    "expected": "true, 0",
    "pass": true,
-   "ms": 404,
+   "ms": 432,
    "answer": "Yes, invoice INV-22 reconciles. The invoice comes to 1,540.00 and the ledger shows 1,540.00: no difference."
   },
   {
@@ -213,7 +213,7 @@
    "got": false,
    "expected": "false, 45",
    "pass": true,
-   "ms": 422,
+   "ms": 448,
    "answer": "No, the 3 invoices do not reconcile. The invoices come to $425.00 and the ledger shows $380.00: a difference of $45.00, so the ledger is less than the invoice. Not matching: INV-2 (250.00 against 205.00)."
   },
   {
@@ -225,7 +225,7 @@
    "got": true,
    "expected": "true, 0",
    "pass": true,
-   "ms": 385,
+   "ms": 460,
    "answer": "Yes, invoice INV-551 reconciles. The invoice comes to $7,310.40 and the ledger shows $7,310.40: no difference."
   },
   {
@@ -238,7 +238,7 @@
    "got": true,
    "expected": "true, 0.01",
    "pass": true,
-   "ms": 278,
+   "ms": 420,
    "answer": "Yes, invoice INV-1 reconciles. The invoice comes to 100.00 and the ledger shows 100.01: a difference of 0.01, so the ledger is more than the invoice, within the tolerance of 0.05."
   },
   {
@@ -252,7 +252,7 @@
    "got": false,
    "expected": "false, 0",
    "pass": true,
-   "ms": 501,
+   "ms": 483,
    "answer": "No, invoice INV-8841 fails the three-way match, although its total agrees with the ledger. The invoice comes to 450.00 and the ledger shows $450.00: no difference. Lines that do not match: Widget A (10 invoiced but 8 received), Widget B (invoiced at 40.00 but ordered at 38.00)."
   }
  ],

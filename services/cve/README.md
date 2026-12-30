@@ -48,7 +48,7 @@ The full reply also carries the separate fields, the sources and the time each w
 
 ## Test results
 
-**19 of 20 right** on the public address, compared with Shodan CVEDB. Half of the answers came within 0.4 s; the slowest took 2.0 s. Every question and answer is in [the test record](../../evidence/2026-12-30-cve.json).
+**19 of 20 right** on the public address, compared with Shodan CVEDB. Half of the answers came within 0.5 s; the slowest took 2.4 s. Every question and answer is in [the test record](../../evidence/2026-12-30-cve.json).
 
 Counted as wrong:
 
@@ -58,8 +58,8 @@ For CVE-2020-1472 the comparison source holds the software maker's score, 5.5. T
 
 3 of 3 questions with no valid answer were refused:
 
-- `{"cve_id":"CVE-2099-99999"}`: "CVE-2099-99999 was not found in the NVD or at CVE.org, so it has no score."
-- `{"cve_id":"log4shell"}`: ""log4shell" does not contain a CVE id. Send something like CVE-2021-44228."
+- `{"cve_id":"CVE-2099-99999"}`: "CVE-2099-99999 was not found at CVE.org, so it has no score. NVD could not be reached just now, so this comes from CVE.org alone."
+- `{"cve_id":"the logging flaw"}`: ""the logging flaw" does not contain a CVE id. Send something like CVE-2021-44228."
 - `{"cve_id":"CVE-2023-9999999"}`: "CVE-2023-9999999 was not found in the NVD or at CVE.org, so it has no score."
 
 ## What it does not do
