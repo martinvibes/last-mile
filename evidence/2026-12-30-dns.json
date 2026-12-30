@@ -1,0 +1,285 @@
+{
+ "service": "dns",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-30T12:07:48.591Z",
+ "compared_with": "Quad9 through dig",
+ "rule": "same verdict",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 480,
+ "slowest_ms": 944,
+ "answers": [
+  {
+   "question": {
+    "name": "google.com",
+    "record_type": "MX"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 807,
+   "answer": "Yes, google.com has 1 MX record: 10 smtp.google.com."
+  },
+  {
+   "question": {
+    "name": "github.com",
+    "record_type": "A"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 789,
+   "answer": "Yes, github.com has 1 A record: 140.82.112.3."
+  },
+  {
+   "question": {
+    "name": "github.com",
+    "record_type": "AAAA"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 741,
+   "answer": "No, github.com has no AAAA record, although the name exists."
+  },
+  {
+   "question": {
+    "name": "google.com",
+    "record_type": "AAAA"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 756,
+   "answer": "Yes, google.com has 4 AAAA records: 2607:f8b0:4004:c1b::64; 2607:f8b0:4004:c1b::8b; 2607:f8b0:4004:c1b::65; 2607:f8b0:4004:c1b::66."
+  },
+  {
+   "question": {
+    "name": "www.github.com",
+    "record_type": "CNAME"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 813,
+   "answer": "Yes, www.github.com has 1 CNAME record: github.com."
+  },
+  {
+   "question": {
+    "name": "cloudflare.com",
+    "record_type": "NS"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 277,
+   "answer": "Yes, cloudflare.com has 5 NS records: ns3.cloudflare.com; ns4.cloudflare.com; ns5.cloudflare.com; ns6.cloudflare.com; ns7.cloudflare.com."
+  },
+  {
+   "question": {
+    "name": "google.com",
+    "record_type": "TXT"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 276,
+   "answer": "Yes, google.com has 14 TXT records: onetrust-domain-verification=6d685f1d41a94696ad7ef771f68993e0; docusign=05958488-4752-4ef2-95eb-aa7ba8a3bd0e; globalsign-smime-dv=CDYX+XFHUw2wml6/Gb8+59BsH31KzUr6c1l2BPvqKX8=; MS=E4A68B9AB2BB9670BCE15412F62916164C0B20BB; facebook-domain-verification=22rm551cu4k0ab0bxsw536tlds4h95; and 9 more."
+  },
+  {
+   "question": {
+    "name": "google.com",
+    "record_type": "CAA"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 285,
+   "answer": "Yes, google.com has 1 CAA record: 0 issue \"pki.goog\"."
+  },
+  {
+   "question": {
+    "name": "ethereum.org",
+    "record_type": "A"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 340,
+   "answer": "Yes, ethereum.org has 2 A records: 104.18.176.152; 104.19.239.224."
+  },
+  {
+   "question": {
+    "name": "wikipedia.org",
+    "record_type": "SOA"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 285,
+   "answer": "Yes, wikipedia.org has 1 SOA record: ns0.wikimedia.org. hostmaster.wikimedia.org. 2026112518 43200 7200 1209600 3600."
+  },
+  {
+   "question": {
+    "name": "8.8.8.8",
+    "record_type": "PTR"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 472,
+   "answer": "Yes, 8.8.8.8 has 1 PTR record: dns.google."
+  },
+  {
+   "question": {
+    "name": "example.com",
+    "record_type": "MX"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 564,
+   "answer": "Yes, example.com has 1 MX record: 0 ."
+  },
+  {
+   "question": {
+    "name": "example.com",
+    "record_type": "CNAME"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 557,
+   "answer": "No, example.com has no CNAME record, although the name exists."
+  },
+  {
+   "question": {
+    "name": "_dmarc.google.com",
+    "record_type": "TXT"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 944,
+   "answer": "Yes, _dmarc.google.com has 1 TXT record: v=DMARC1; p=reject; rua=mailto:mailauth-reports@google.com."
+  },
+  {
+   "question": {
+    "name": "telegraphprotocol.com",
+    "record_type": "A"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 524,
+   "answer": "Yes, telegraphprotocol.com has 2 A records: 172.67.171.185; 104.21.63.196."
+  },
+  {
+   "question": {
+    "name": "gtbank.com",
+    "record_type": "MX"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 333,
+   "answer": "Yes, gtbank.com has 4 MX records: 40 CLUSTER1.EU.MESSAGELABS.com; 50 CLUSTER1A.EU.MESSAGELABS.com; 0 GTBANK-COM.MAIL.PROTECTION.OUTLOOK.com; 30 MX.EMAIL-MESSAGING.com."
+  },
+  {
+   "question": {
+    "name": "bbc.co.uk",
+    "record_type": "NS"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 300,
+   "answer": "Yes, bbc.co.uk has 8 NS records: dns0.bbc.co.uk; dns0.bbc.com; dns1.bbc.co.uk; dns1.bbc.com; ddns0.bbc.co.uk; and 3 more."
+  },
+  {
+   "question": {
+    "name": "https://nytimes.com/",
+    "record_type": "A"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 309,
+   "answer": "Yes, nytimes.com has 4 A records: 151.101.1.164; 151.101.129.164; 151.101.193.164; 151.101.65.164."
+  },
+  {
+   "question": {
+    "name": "no-such-name-7731.com",
+    "record_type": "A"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 480,
+   "answer": "No, no-such-name-7731.com has no A record: the name does not exist in DNS."
+  },
+  {
+   "question": {
+    "name": "_xmpp-server._tcp.jabber.org",
+    "record_type": "SRV"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 471,
+   "answer": "Yes, _xmpp-server._tcp.jabber.org has 1 SRV record: 30 30 5269 scarlet.jabber.org."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "name": "google.com",
+    "record_type": "BANANA"
+   },
+   "status": 400,
+   "said": "\"BANANA\" is not a supported record type. Use one of A, NS, CNAME, SOA, PTR, MX, TXT, AAAA, SRV, CAA.",
+   "pass": true
+  },
+  {
+   "question": {
+    "name": "two words",
+    "record_type": "A"
+   },
+   "status": 400,
+   "said": "\"two words\" is not a domain name. Send something like example.com.",
+   "pass": true
+  },
+  {
+   "question": {
+    "name": "dnssec-failed.org",
+    "record_type": "A"
+   },
+   "status": 200,
+   "said": "The A records of dnssec-failed.org could not be confirmed: either the domain's name servers are failing or its DNSSEC signatures do not check out (Google Public DNS got error code 2), so this is not a yes or a no.",
+   "pass": true
+  }
+ ]
+}

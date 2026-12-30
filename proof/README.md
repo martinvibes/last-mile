@@ -9,8 +9,8 @@ Telegraph published [a benchmark of commercial research jobs](https://github.com
 <!-- results -->
 | Job | Our services | Runs | Finished | Time | Telegraph | Model |
 | --- | --- | --- | --- | --- | --- | --- |
-| CH05 | with | [pass](runs/CH05/with-1) [pass](runs/CH05/with-2) | 2 of 3 runs done | 232 s | $0.07 | $0.72 |
-| CH05 | without | [pass](runs/CH05/without-1) | 1 of 3 runs done | 371 s | $0.05 | $1.07 |
+| CH05 | with | [pass](runs/CH05/with-1) [pass](runs/CH05/with-2) [pass](runs/CH05/with-3) | yes | 259 s | $0.09 | $0.71 |
+| CH05 | without | [pass](runs/CH05/without-1) [pass](runs/CH05/without-2) [pass](runs/CH05/without-3) | yes | 371 s | $0.05 | $1.07 |
 | CH06 | with | [fail](runs/CH06/with-1) | 1 of 3 runs done | 418 s | $0.13 | $0.86 |
 | CH06 | without | [fail](runs/CH06/without-1) | 1 of 3 runs done | 361 s | $0.11 | $0.87 |
 | WX03 | with | [pass](runs/WX03/with-1) [pass](runs/WX03/with-2) [pass](runs/WX03/with-3) | yes | 72 s | $0.02 | $0.23 |

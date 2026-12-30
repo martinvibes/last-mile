@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { services } from '../src/services/index.ts';
-import { inventory, pairs, servicesPage } from '../entry/inventory.ts';
-import { entry, message, problems } from '../entry/entry.ts';
+import { readFileSync } from 'node:fs';
+import { inventory, page, readmeTable, servicesPage } from '../entry/inventory.ts';
+import { entries, message, problems } from '../entry/entry.ts';
+import { submit } from '../entry/send.ts';
 
 const contact = { contactName: 'A Person', contactEmail: 'a@example.com', discordUsername: 'aperson' };
 
@@ -13,13 +15,39 @@ test('every service is listed with its registration, task type, test result, sou
     assert.match(r.registration_id, /^\d{4}$/, r.id);
     assert.ok(r.right >= 17 && r.of === 20, `${r.id} ${r.right} of ${r.of}`);
     assert.ok(r.median_ms > 0 && r.sources.length > 10, r.id);
-    assert.ok(pairs().includes(`${r.slug} (${r.registration_id})`) && servicesPage().includes(r.intent), r.id);
+    assert.ok(servicesPage().includes(r.intent) && servicesPage().includes(`(services/${r.id})`), r.id);
+    assert.ok(r.missions.length >= 1 && r.use.length > 30 && r.limits.length >= 1, r.id);
   }
 });
 
-test('the entry keeps to the limits of the submission service', () => {
-  const e = entry(contact);
-  assert.deepEqual(problems(e), []);
+test('each service has a page with a request to copy, a real answer, what it refuses, its limits and its sources, and the page on disk is current', () => {
+  for (const r of inventory()) {
+    const p = page(r);
+    for (const part of [r.intent, r.registration_id, r.slug, `/v1/${r.id}`, '"endpoint"', r.sources.slice(1), r.limits[0], `../../evidence/${r.evidence}`, `../../src/services/`]) assert.ok(p.includes(part), `${r.id}: ${part}`);
+    assert.doesNotMatch(p, /undefined|\[object|NaN/, r.id);
+    assert.equal(readFileSync(new URL(`../services/${r.id}/README.md`, import.meta.url), 'utf8'), p, `${r.id}: run "node entry/inventory.ts"`);
+  }
+});
+
+test('the lists in README.md and SERVICES.md are current', () => {
+  assert.ok(readFileSync(new URL('../README.md', import.meta.url), 'utf8').includes(readmeTable()), 'run "node entry/inventory.ts"');
+  assert.equal(readFileSync(new URL('../SERVICES.md', import.meta.url), 'utf8'), servicesPage());
+});
+
+test('there is one entry for each registered service, each with its own folder and its own words', () => {
+  const all = entries(contact, 'https://example.com/demo');
+  assert.deepEqual(all.map((x) => x.item).sort(), inventory().map((r) => r.registration_id).sort());
+  for (const x of all) {
+    assert.deepEqual(problems(x.entry), [], x.id);
+    assert.ok(x.entry.githubUrl.endsWith(`/tree/main/services/${x.id}`));
+    assert.match(x.entry.details.pairs, new RegExp(`^last-mile-${x.id} \\(${x.item}\\)`));
+    assert.equal(x.entry.demoUrl, 'https://example.com/demo');
+  }
+  for (const k of ['projectName', 'howToRun', 'evidence', 'publicSummary'] as const) assert.equal(new Set(all.map((x) => x.entry[k])).size, all.length, k);
+});
+
+test('what the submission service would refuse is found before sending', () => {
+  const e = entries(contact)[0].entry;
   assert.match(problems({ ...e, howToRun: 'x'.repeat(4001) }).join(), /howToRun is 4001 characters/);
   assert.match(problems({ ...e, contactEmail: '' }).join(), /contactEmail is missing/);
   assert.match(problems({ ...e, githubUrl: 'http://example.com' }).join(), /githubUrl is not an https link/);
@@ -31,6 +59,38 @@ test('the signed message names the action, the item and the account, in the orde
 });
 
 test('nothing private is in the entry text', () => {
-  const { contactName, contactEmail, discordUsername, ...rest } = entry(contact);
-  assert.doesNotMatch(JSON.stringify(rest), /@|\bsk-\w/);
+  for (const { entry: { contactName, contactEmail, discordUsername, ...rest } } of entries(contact)) assert.doesNotMatch(JSON.stringify(rest), /@|\bsk-\w/);
+});
+
+const ACCOUNT = '0x1111111111111111111111111111111111111111';
+const backend = (reply: (n: number) => [number, unknown]) => {
+  const calls: { url: string; method: string; body: any }[] = [];
+  return { calls, fetch: (async (url: string, o: RequestInit) => { calls.push({ url, method: o.method!, body: JSON.parse(o.body as string) }); const [status, body] = reply(calls.length); return new Response(JSON.stringify(body), { status }); }) as unknown as typeof fetch };
+};
+
+test('each entry goes out with its own signed message, and is written down as soon as it is accepted', async () => {
+  const all = entries(contact).slice(0, 3), b = backend((n) => (n === 2 ? [409, { message: 'already submitted' }] : [201, { id: `s${n}` }])), sent: Record<string, string> = {};
+  const lines = await submit(all, { account: ACCOUNT, sign: async (m) => `signed:${m.length}`, fetch: b.fetch, sent, save: () => {}, wait: 0, now: () => new Date('2027-01-01T10:00:00Z') });
+  assert.deepEqual(b.calls.map((c) => [c.method, new URL(c.url).pathname]), Array(3).fill(['POST', '/hackathon/signed/submissions']));
+  assert.deepEqual(b.calls.map((c) => c.body.message.split('\n')[3]), all.map((x) => `Item: ${x.item}`));
+  assert.equal(b.calls[0].body.message, `Telegraph Hackathon S2P2\nAction: submit\nTrack: MINER\nItem: ${all[0].item}\nAccount: ${ACCOUNT}\nIssued: 2027-01-01T10:00:00Z`);
+  assert.equal(b.calls[0].body.signature, `signed:${b.calls[0].body.message.length}`);
+  assert.equal(b.calls[0].body.projectName, all[0].entry.projectName);
+  assert.deepEqual(sent, { [all[0].id]: 's1', [all[2].id]: 's3' });
+  assert.match(lines[1], /already submitted/);
+});
+
+test('an entry already sent is changed, not sent twice', async () => {
+  const all = entries(contact).slice(0, 2), b = backend(() => [200, { id: 'new' }]), sent: Record<string, string> = { [all[0].id]: 'old' };
+  await submit(all, { account: ACCOUNT, sign: async () => 'x', fetch: b.fetch, sent, save: () => {}, wait: 0 });
+  assert.deepEqual(b.calls.map((c) => [c.method, new URL(c.url).pathname, c.body.message.split('\n')[1]]), [['PATCH', '/hackathon/signed/submissions/old', 'Action: edit'], ['POST', '/hackathon/signed/submissions', 'Action: submit']]);
+});
+
+test('sending stops at the first refusal, and nothing goes out when an entry breaks a limit or the account is missing', async () => {
+  const all = entries(contact).slice(0, 3), b = backend(() => [404, { message: 'No Anjoman account signs in with this wallet' }]), o = { account: ACCOUNT, sign: async () => 'x', fetch: b.fetch, sent: {}, save: () => {}, wait: 0 };
+  await assert.rejects(submit(all, o), /last-mile|404.*No Anjoman account/);
+  assert.equal(b.calls.length, 1);
+  await assert.rejects(submit([{ ...all[0], entry: { ...all[0].entry, evidence: '' } }], o), /evidence is missing/);
+  await assert.rejects(submit(all, { ...o, account: '' }), /account/);
+  assert.equal(b.calls.length, 1);
 });

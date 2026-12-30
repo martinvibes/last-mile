@@ -1,0 +1,262 @@
+{
+ "service": "ssl",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-30T12:08:10.329Z",
+ "compared_with": "curl on this computer",
+ "rule": "same verdict (revoked.badssl.com: known to be revoked)",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 530,
+ "slowest_ms": 5601,
+ "answers": [
+  {
+   "question": {
+    "host": "google.com"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 788,
+   "answer": "Yes, the certificate for google.com is valid. It was issued by Google Trust Services WR2 and runs until 2027-02-22, 53 days from now."
+  },
+  {
+   "question": {
+    "host": "github.com"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 758,
+   "answer": "Yes, the certificate for github.com is valid. It was issued by Let's Encrypt YE2 and runs until 2027-03-27, 87 days from now."
+  },
+  {
+   "question": {
+    "host": "expired.badssl.com"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 4249,
+   "answer": "No, the certificate for expired.badssl.com is not valid: it has expired. It ended on 2015-04-12."
+  },
+  {
+   "question": {
+    "host": "self-signed.badssl.com"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 3533,
+   "answer": "No, the certificate for self-signed.badssl.com is not valid: it is self-signed, so no trusted authority vouches for it. Its dates run until 2028-12-28."
+  },
+  {
+   "question": {
+    "host": "wrong.host.badssl.com"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 3549,
+   "answer": "No, the certificate for wrong.host.badssl.com is not valid: it was issued for a different name. Its dates run until 2027-03-01."
+  },
+  {
+   "question": {
+    "host": "untrusted-root.badssl.com"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 1713,
+   "answer": "No, the certificate for untrusted-root.badssl.com is not valid: it was issued by an authority that is not trusted. Its dates run until 2028-12-28."
+  },
+  {
+   "question": {
+    "host": "revoked.badssl.com"
+   },
+   "status": 200,
+   "got": false,
+   "expected": false,
+   "pass": true,
+   "ms": 5601,
+   "answer": "No, the certificate for revoked.badssl.com is not valid: its issuer, Let's Encrypt YE1, revoked it on 2026-11-17. Its dates run until 2027-02-15."
+  },
+  {
+   "question": {
+    "host": "https://www.wikipedia.org/wiki/Lagos"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 421,
+   "answer": "Yes, the certificate for www.wikipedia.org is valid. It was issued by Let's Encrypt YE1 and runs until 2027-03-03, 63 days from now."
+  },
+  {
+   "question": {
+    "host": "cloudflare.com"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 420,
+   "answer": "Yes, the certificate for cloudflare.com is valid. It was issued by Google Trust Services WE1 and runs until 2027-02-01, 33 days from now."
+  },
+  {
+   "question": {
+    "host": "amazon.com"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 439,
+   "answer": "Yes, the certificate for amazon.com is valid. It was issued by DigiCert Inc GeoTrust TLS RSA CA G1 and runs until 2027-04-05, 96 days from now."
+  },
+  {
+   "question": {
+    "host": "bbc.co.uk"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 475,
+   "answer": "Yes, the certificate for bbc.co.uk is valid. It was issued by GlobalSign nv-sa GlobalSign GCC R46 OV TLS CA 2025 and runs until 2027-01-24, 24 days from now."
+  },
+  {
+   "question": {
+    "host": "sha256.badssl.com"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 694,
+   "answer": "Yes, the certificate for sha256.badssl.com is valid. It was issued by Let's Encrypt YR2 and runs until 2027-03-01, 61 days from now."
+  },
+  {
+   "question": {
+    "host": "telegraphprotocol.com"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 530,
+   "answer": "Yes, the certificate for telegraphprotocol.com is valid. It was issued by Google Trust Services WE1 and runs until 2027-02-26, 57 days from now."
+  },
+  {
+   "question": {
+    "host": "nytimes.com"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 493,
+   "answer": "Yes, the certificate for nytimes.com is valid. It was issued by DigiCert Inc Thawte TLS RSA CA G1 and runs until 2027-03-19, 79 days from now."
+  },
+  {
+   "question": {
+    "host": "ethereum.org"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 460,
+   "answer": "Yes, the certificate for ethereum.org is valid. It was issued by Google Trust Services WE6 and runs until 2027-02-24, 55 days from now."
+  },
+  {
+   "question": {
+    "host": "microsoft.com"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 412,
+   "answer": "Yes, the certificate for microsoft.com is valid. It was issued by Microsoft Corporation Microsoft TLS G2 RSA CA OCSP 10 and runs until 2027-03-17, 76 days from now."
+  },
+  {
+   "question": {
+    "host": "gtbank.com"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 670,
+   "answer": "Yes, the certificate for gtbank.com is valid. It was issued by DigiCert Inc DigiCert Global G2 TLS RSA SHA256 2020 CA1 and runs until 2027-02-28, 60 days from now."
+  },
+  {
+   "question": {
+    "host": "mozilla.org:443"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 516,
+   "answer": "Yes, the certificate for mozilla.org is valid. It was issued by Google Trust Services WR3 and runs until 2027-02-03, 34 days from now."
+  },
+  {
+   "question": {
+    "host": "letsencrypt.org"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 452,
+   "answer": "Yes, the certificate for letsencrypt.org is valid. It was issued by Let's Encrypt YE1 and runs until 2027-03-07, 67 days from now."
+  },
+  {
+   "question": {
+    "host": "1.1.1.1"
+   },
+   "status": 200,
+   "got": true,
+   "expected": true,
+   "pass": true,
+   "ms": 441,
+   "answer": "Yes, the certificate for 1.1.1.1 is valid. It was issued by SSL Corporation SSL.com TLS Issuing ECC CA R2 and runs until 2027-07-02, 184 days from now."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "host": "127.0.0.1"
+   },
+   "status": 400,
+   "said": "127.0.0.1 does not point to a public address, so it was not contacted.",
+   "pass": true
+  },
+  {
+   "question": {
+    "host": "no-such-host-7731.example.com"
+   },
+   "status": 200,
+   "said": "no-such-host-7731.example.com does not exist or has no address, so there is no certificate to check.",
+   "pass": true
+  },
+  {
+   "question": {
+    "host": "localtest.me"
+   },
+   "status": 400,
+   "said": "localtest.me does not point to a public address, so it was not contacted.",
+   "pass": true
+  }
+ ]
+}

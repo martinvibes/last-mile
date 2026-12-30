@@ -6,28 +6,28 @@ Each service is registered on Telegraph's test network (Ethereum Sepolia) by the
 
 | Service | Registration | Task type | Right | Refused | Median | Slowest | Tested |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Crypto Price](https://last-mile-services.vercel.app/yaml/crypto-price.yaml) | 7433 | `CRYPTO_PRICE_USD` | [20/20](evidence/2026-12-28-crypto-price.json) | 3/3 | 0.4 s | 0.9 s | 2026-12-28 |
-| [Currency](https://last-mile-services.vercel.app/yaml/currency.yaml) | 7434 | `CURRENCY_EXCHANGE_CONVERT` | [20/20](evidence/2026-12-28-currency.json) | 3/3 | 0.4 s | 1.1 s | 2026-12-28 |
-| [Temperature](https://last-mile-services.vercel.app/yaml/temperature.yaml) | 7435 | `WEATHER_CHECK_TEMPERATURE` | [20/20](evidence/2026-12-30-temperature.json) | 3/3 | 1.3 s | 4.6 s | 2026-12-30 |
-| [CVE Lookup](https://last-mile-services.vercel.app/yaml/cve.yaml) | 7436 | `CVE_LOOKUP_CVSS` | [19/20](evidence/2026-12-30-cve.json) | 3/3 | 0.4 s | 2.0 s | 2026-12-30 |
-| [Certificate Check](https://last-mile-services.vercel.app/yaml/ssl.yaml) | 7437 | `SSL_VERIFICATION_CERT` | [19/20](evidence/2026-12-28-ssl.json) | 3/3 | 0.8 s | 12.3 s | 2026-12-28 |
-| [DNS Lookup](https://last-mile-services.vercel.app/yaml/dns.yaml) | 7432 | `DNS_RECORD_LOOKUP_GENERAL` | [20/20](evidence/2026-12-28-dns.json) | 3/3 | 0.3 s | 1.9 s | 2026-12-28 |
-| [Unemployment Rate](https://last-mile-services.vercel.app/yaml/unemployment.yaml) | 7438 | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [20/20](evidence/2026-12-30-unemployment.json) | 3/3 | 0.7 s | 2.0 s | 2026-12-30 |
-| [Wallet Balance](https://last-mile-services.vercel.app/yaml/wallet.yaml) | 7439 | `WALLET_BALANCE_CHECK_GENERAL` | [20/20](evidence/2026-12-28-wallet.json) | 3/3 | 0.4 s | 2.0 s | 2026-12-28 |
-| [Transaction Lookup](https://last-mile-services.vercel.app/yaml/transaction.yaml) | 7440 | `ONCHAIN_TX_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-transaction.json) | 3/3 | 0.7 s | 2.7 s | 2026-12-30 |
-| [Token Supply](https://last-mile-services.vercel.app/yaml/token-supply.yaml) | 7441 | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | [20/20](evidence/2026-12-28-token-supply.json) | 3/3 | 0.4 s | 1.9 s | 2026-12-28 |
-| [Sanctions Screening](https://last-mile-services.vercel.app/yaml/sanctions.yaml) | 7442 | `SANCTIONS_SCREENING_MATCH_GENERAL` | [20/20](evidence/2026-12-30-sanctions.json) | 3/3 | 0.8 s | 3.2 s | 2026-12-30 |
-| [Vendor Check](https://last-mile-services.vercel.app/yaml/vendor.yaml) | 7443 | `VENDOR_VERIFY_GENERAL` | [20/20](evidence/2026-12-28-vendor.json) | 3/3 | 0.8 s | 5.2 s | 2026-12-28 |
-| [Weather Forecast](https://last-mile-services.vercel.app/yaml/forecast.yaml) | 7444 | `WEATHER_FORECAST_GENERAL` | [20/20](evidence/2026-12-30-forecast.json) | 3/3 | 0.6 s | 4.1 s | 2026-12-30 |
-| [Contract Check](https://last-mile-services.vercel.app/yaml/contract-audit.yaml) | 7445 | `SMART_CONTRACT_AUDIT_GENERAL` | [18/20](evidence/2026-12-30-contract-audit.json) | 4/4 | 0.5 s | 2.5 s | 2026-12-30 |
-| [Email Security Check](https://last-mile-services.vercel.app/yaml/email-security.yaml) | 7837 | `EMAIL_SECURITY_GENERAL` | [20/20](evidence/2026-12-30-email-security.json) | 3/3 | 0.7 s | 2.2 s | 2026-12-30 |
-| [Vulnerability Triage](https://last-mile-services.vercel.app/yaml/vuln-triage.yaml) | 7839 | `VULNERABILITY_TRIAGE_GENERAL` | [18/20](evidence/2026-12-30-vuln-triage.json) | 3/3 | 0.5 s | 2.2 s | 2026-12-30 |
-| [Ethereum Validator Check](https://last-mile-services.vercel.app/yaml/validator.yaml) | 7838 | `VALIDATOR_PERFORMANCE_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-validator.json) | 3/3 | 0.6 s | 2.6 s | 2026-12-30 |
-| [Company Register Lookup](https://last-mile-services.vercel.app/yaml/company.yaml) | 7840 | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-company.json) | 3/3 | 1.1 s | 2.3 s | 2026-12-30 |
-| [Invoice Reconciliation](https://last-mile-services.vercel.app/yaml/invoice.yaml) | 7841 | `INVOICE_LEDGER_RECONCILE_GENERAL` | [20/20](evidence/2026-12-30-invoice.json) | 3/3 | 0.4 s | 2.0 s | 2026-12-30 |
-| [Purchase Order Check](https://last-mile-services.vercel.app/yaml/purchase-order.yaml) | 7842 | `PURCHASE_ORDER_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-purchase-order.json) | 3/3 | 1.2 s | 3.2 s | 2026-12-30 |
-| [Task Boss](https://last-mile-services.vercel.app/yaml/task-boss.yaml) | 7835 | `TASK_COMPLETION_GENERAL` | [20/20](evidence/2026-12-30-task-boss.json) | 3/3 | 4.3 s | 8.9 s | 2026-12-30 |
-| [Result Checker](https://last-mile-services.vercel.app/yaml/task-check.yaml) | 7836 | `TASK_EXECUTION_QUALITY_GENERAL` | [20/20](evidence/2026-12-30-task-check.json) | 3/3 | 2.9 s | 4.3 s | 2026-12-30 |
+| [Crypto Price](services/crypto-price) | 7433 | `CRYPTO_PRICE_USD` | [20/20](evidence/2026-12-30-crypto-price.json) | 3/3 | 0.6 s | 0.9 s | 2026-12-30 |
+| [Currency](services/currency) | 7434 | `CURRENCY_EXCHANGE_CONVERT` | [20/20](evidence/2026-12-30-currency.json) | 3/3 | 0.4 s | 1.1 s | 2026-12-30 |
+| [Temperature](services/temperature) | 7435 | `WEATHER_CHECK_TEMPERATURE` | [20/20](evidence/2026-12-30-temperature.json) | 3/3 | 1.3 s | 4.6 s | 2026-12-30 |
+| [CVE Lookup](services/cve) | 7436 | `CVE_LOOKUP_CVSS` | [19/20](evidence/2026-12-30-cve.json) | 3/3 | 0.4 s | 2.0 s | 2026-12-30 |
+| [Certificate Check](services/ssl) | 7437 | `SSL_VERIFICATION_CERT` | [20/20](evidence/2026-12-30-ssl.json) | 3/3 | 0.5 s | 5.6 s | 2026-12-30 |
+| [DNS Lookup](services/dns) | 7432 | `DNS_RECORD_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-dns.json) | 3/3 | 0.5 s | 0.9 s | 2026-12-30 |
+| [Unemployment Rate](services/unemployment) | 7438 | `MACRO_ECONOMIC_INDICATOR_GENERAL` | [20/20](evidence/2026-12-30-unemployment.json) | 3/3 | 0.7 s | 2.0 s | 2026-12-30 |
+| [Wallet Balance](services/wallet) | 7439 | `WALLET_BALANCE_CHECK_GENERAL` | [20/20](evidence/2026-12-30-wallet.json) | 3/3 | 0.4 s | 1.3 s | 2026-12-30 |
+| [Transaction Lookup](services/transaction) | 7440 | `ONCHAIN_TX_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-transaction.json) | 3/3 | 0.7 s | 2.7 s | 2026-12-30 |
+| [Token Supply](services/token-supply) | 7441 | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-token-supply.json) | 3/3 | 0.5 s | 0.9 s | 2026-12-30 |
+| [Sanctions Screening](services/sanctions) | 7442 | `SANCTIONS_SCREENING_MATCH_GENERAL` | [20/20](evidence/2026-12-30-sanctions.json) | 3/3 | 0.8 s | 3.2 s | 2026-12-30 |
+| [Vendor Check](services/vendor) | 7443 | `VENDOR_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-vendor.json) | 3/3 | 1.2 s | 11.0 s | 2026-12-30 |
+| [Weather Forecast](services/forecast) | 7444 | `WEATHER_FORECAST_GENERAL` | [20/20](evidence/2026-12-30-forecast.json) | 3/3 | 0.6 s | 4.1 s | 2026-12-30 |
+| [Contract Check](services/contract-audit) | 7445 | `SMART_CONTRACT_AUDIT_GENERAL` | [18/20](evidence/2026-12-30-contract-audit.json) | 4/4 | 0.5 s | 2.5 s | 2026-12-30 |
+| [Email Security Check](services/email-security) | 7837 | `EMAIL_SECURITY_GENERAL` | [20/20](evidence/2026-12-30-email-security.json) | 3/3 | 0.7 s | 2.2 s | 2026-12-30 |
+| [Vulnerability Triage](services/vuln-triage) | 7839 | `VULNERABILITY_TRIAGE_GENERAL` | [18/20](evidence/2026-12-30-vuln-triage.json) | 3/3 | 0.5 s | 2.2 s | 2026-12-30 |
+| [Ethereum Validator Check](services/validator) | 7838 | `VALIDATOR_PERFORMANCE_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-validator.json) | 3/3 | 0.6 s | 2.6 s | 2026-12-30 |
+| [Company Register Lookup](services/company) | 7840 | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-company.json) | 3/3 | 1.1 s | 2.3 s | 2026-12-30 |
+| [Invoice Reconciliation](services/invoice) | 7841 | `INVOICE_LEDGER_RECONCILE_GENERAL` | [20/20](evidence/2026-12-30-invoice.json) | 3/3 | 0.4 s | 2.0 s | 2026-12-30 |
+| [Purchase Order Check](services/purchase-order) | 7842 | `PURCHASE_ORDER_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-purchase-order.json) | 3/3 | 1.2 s | 3.2 s | 2026-12-30 |
+| [Task Boss](services/task-boss) | 7835 | `TASK_COMPLETION_GENERAL` | [20/20](evidence/2026-12-30-task-boss.json) | 3/3 | 4.3 s | 8.9 s | 2026-12-30 |
+| [Result Checker](services/task-check) | 7836 | `TASK_EXECUTION_QUALITY_GENERAL` | [20/20](evidence/2026-12-30-task-check.json) | 3/3 | 2.9 s | 4.3 s | 2026-12-30 |
 
 ## Sources and their terms
 

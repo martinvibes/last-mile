@@ -1,0 +1,306 @@
+{
+ "service": "currency",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-30T12:07:57.120Z",
+ "compared_with": "fawazahmed0 currency-api (daily rates)",
+ "rule": "within 0.5%",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 441,
+ "slowest_ms": 1141,
+ "answers": [
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "EUR",
+    "amount": "100"
+   },
+   "status": 200,
+   "got": 93.791,
+   "expected": 93.757826,
+   "pass": true,
+   "ms": 810,
+   "answer": "100 USD is 93.791 EUR at the European Central Bank reference rate for 2026-12-29, 1 USD = 0.93791 EUR. The live market is at 94.3018 EUR for the same amount."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "GBP",
+    "amount": "100"
+   },
+   "status": 200,
+   "got": 78.2358,
+   "expected": 78.290759,
+   "pass": true,
+   "ms": 1141,
+   "answer": "100 USD is 78.2358 GBP at the European Central Bank reference rate for 2026-12-29, 1 USD = 0.782358 GBP. The live market is at 78.6606 GBP for the same amount."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "JPY",
+    "amount": "100"
+   },
+   "status": 200,
+   "got": 16279.31,
+   "expected": 16275.259151,
+   "pass": true,
+   "ms": 748,
+   "answer": "100 USD is 16,279.31 JPY at the European Central Bank reference rate for 2026-12-29, 1 USD = 162.793 JPY."
+  },
+  {
+   "question": {
+    "from_currency": "EUR",
+    "to_currency": "USD",
+    "amount": "250"
+   },
+   "status": 200,
+   "got": 266.55,
+   "expected": 266.64440790254673,
+   "pass": true,
+   "ms": 819,
+   "answer": "250 EUR is 266.55 USD at the European Central Bank reference rate for 2026-12-29, 1 EUR = 1.0662 USD. The live market is at 265.106 USD for the same amount."
+  },
+  {
+   "question": {
+    "from_currency": "GBP",
+    "to_currency": "EUR",
+    "amount": "1"
+   },
+   "status": 200,
+   "got": 1.19883,
+   "expected": 1.1975592930450452,
+   "pass": true,
+   "ms": 1136,
+   "answer": "1 GBP is 1.19883 EUR at the European Central Bank reference rate for 2026-12-29, 1 GBP = 1.19883 EUR. The live market is at 1.19882 EUR for the same amount."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "NGN",
+    "amount": "50"
+   },
+   "status": 200,
+   "got": 69659.29,
+   "expected": 69693.0215025,
+   "pass": true,
+   "ms": 411,
+   "answer": "50 USD is 69,659.29 NGN at the daily rate published for 2026-12-30, 1 USD = 1,393.19 NGN."
+  },
+  {
+   "question": {
+    "from_currency": "NGN",
+    "to_currency": "USD",
+    "amount": "100000"
+   },
+   "status": 200,
+   "got": 71.7779,
+   "expected": 71.74319454381299,
+   "pass": true,
+   "ms": 439,
+   "answer": "100,000 NGN is 71.7779 USD at the daily rate published for 2026-12-30, 1 NGN = 0.000717779 USD."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "INR",
+    "amount": "75.5"
+   },
+   "status": 200,
+   "got": 7064.72,
+   "expected": 7067.601546505,
+   "pass": true,
+   "ms": 438,
+   "answer": "75.5 USD is 7,064.72 INR at the European Central Bank reference rate for 2026-12-29, 1 USD = 93.5725 INR."
+  },
+  {
+   "question": {
+    "from_currency": "CHF",
+    "to_currency": "USD",
+    "amount": "1000"
+   },
+   "status": 200,
+   "got": 1153.65,
+   "expected": 1154.7684407512795,
+   "pass": true,
+   "ms": 441,
+   "answer": "1,000 CHF is 1,153.65 USD at the European Central Bank reference rate for 2026-12-29, 1 CHF = 1.15365 USD. The live market is at 1,151.82 USD for the same amount."
+  },
+  {
+   "question": {
+    "from_currency": "AUD",
+    "to_currency": "JPY",
+    "amount": "20"
+   },
+   "status": 200,
+   "got": 2118.65,
+   "expected": 2119.3254119484673,
+   "pass": true,
+   "ms": 438,
+   "answer": "20 AUD is 2,118.65 JPY at the European Central Bank reference rate for 2026-12-29, 1 AUD = 105.932 JPY."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "CAD",
+    "amount": "0.5"
+   },
+   "status": 200,
+   "got": 0.71919,
+   "expected": 0.718338275,
+   "pass": true,
+   "ms": 403,
+   "answer": "0.5 USD is 0.71919 CAD at the European Central Bank reference rate for 2026-12-29, 1 USD = 1.43838 CAD. The live market is at 0.721973 CAD for the same amount."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "PKR",
+    "amount": "10"
+   },
+   "status": 200,
+   "got": 2764.81,
+   "expected": 2763.8581874,
+   "pass": true,
+   "ms": 429,
+   "answer": "10 USD is 2,764.81 PKR at the daily rate published for 2026-12-30, 1 USD = 276.481 PKR."
+  },
+  {
+   "question": {
+    "from_currency": "CNY",
+    "to_currency": "USD",
+    "amount": "888"
+   },
+   "status": 200,
+   "got": 133.082,
+   "expected": 133.0458721446159,
+   "pass": true,
+   "ms": 460,
+   "answer": "888 CNY is 133.082 USD at the European Central Bank reference rate for 2026-12-29, 1 CNY = 0.149867 USD."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "BRL",
+    "amount": "3"
+   },
+   "status": 200,
+   "got": 17.0411,
+   "expected": 17.03460699,
+   "pass": true,
+   "ms": 422,
+   "answer": "3 USD is 17.0411 BRL at the European Central Bank reference rate for 2026-12-29, 1 USD = 5.68036 BRL."
+  },
+  {
+   "question": {
+    "from_currency": "ZAR",
+    "to_currency": "GBP",
+    "amount": "5000"
+   },
+   "status": 200,
+   "got": 218.723,
+   "expected": 219.39030878136995,
+   "pass": true,
+   "ms": 445,
+   "answer": "5,000 ZAR is 218.723 GBP at the European Central Bank reference rate for 2026-12-29, 1 ZAR = 0.0437447 GBP."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "KES",
+    "amount": "12"
+   },
+   "status": 200,
+   "got": 1561.08,
+   "expected": 1559.89151244,
+   "pass": true,
+   "ms": 441,
+   "answer": "12 USD is 1,561.08 KES at the daily rate published for 2026-12-30, 1 USD = 130.09 KES."
+  },
+  {
+   "question": {
+    "from_currency": "SGD",
+    "to_currency": "MYR",
+    "amount": "40"
+   },
+   "status": 200,
+   "got": 127.954,
+   "expected": 128.08064520593146,
+   "pass": true,
+   "ms": 499,
+   "answer": "40 SGD is 127.954 MYR at the European Central Bank reference rate for 2026-12-29, 1 SGD = 3.19886 MYR."
+  },
+  {
+   "question": {
+    "from_currency": "usd",
+    "to_currency": "eur",
+    "amount": "1000000"
+   },
+   "status": 200,
+   "got": 937910.34,
+   "expected": 937578.26,
+   "pass": true,
+   "ms": 511,
+   "answer": "1,000,000 USD is 937,910.34 EUR at the European Central Bank reference rate for 2026-12-29, 1 USD = 0.93791 EUR. The live market is at 943,000.34 EUR for the same amount."
+  },
+  {
+   "question": {
+    "from_currency": "SEK",
+    "to_currency": "NOK",
+    "amount": "99"
+   },
+   "status": 200,
+   "got": 93.7628,
+   "expected": 93.48823374614837,
+   "pass": true,
+   "ms": 406,
+   "answer": "99 SEK is 93.7628 NOK at the European Central Bank reference rate for 2026-12-29, 1 SEK = 0.947099 NOK."
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "AED",
+    "amount": "100"
+   },
+   "status": 200,
+   "got": 367.25,
+   "expected": 367.25,
+   "pass": true,
+   "ms": 396,
+   "answer": "100 USD is 367.25 AED at the daily rate published for 2026-12-30, 1 USD = 3.6725 AED."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "ZZZ",
+    "amount": "5"
+   },
+   "status": 400,
+   "said": "'ZZZ' is not a currency we recognise. Use a three-letter code such as USD, EUR or NGN.",
+   "pass": true
+  },
+  {
+   "question": {
+    "from_currency": "USD",
+    "to_currency": "EUR",
+    "amount": "-5"
+   },
+   "status": 400,
+   "said": "'-5' is not an amount we can convert. Use a number from 0 to 1,000,000,000,000,000.",
+   "pass": true
+  },
+  {
+   "question": {
+    "from_currency": "USD"
+   },
+   "status": 400,
+   "said": "Missing 'to_currency': Currency to convert into, as a three-letter code such as EUR.",
+   "pass": true
+  }
+ ]
+}

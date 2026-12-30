@@ -1,8 +1,12 @@
-/** The list of services for the hackathon entry, built from what is on record. `node entry/inventory.ts` writes SERVICES.md. */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+/** The list of services for the hackathon entry, built from what is on record. `node entry/inventory.ts` writes SERVICES.md, the table in README.md and a page for each service. */
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { services } from '../src/services/index.ts';
+import type { Service } from '../src/kit/types.ts';
+import { ABOUT, type About } from './about.ts';
 
-const root = new URL('../', import.meta.url), json = (p: string) => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
+const root = new URL('../', import.meta.url), text = (p: string) => readFileSync(new URL(p, root), 'utf8'), json = (p: string) => JSON.parse(text(p));
+export const SITE = 'https://last-mile-services.vercel.app';
+const CODE = new Map(readdirSync(new URL('src/services/', root)).flatMap((f) => [...text(`src/services/${f}`).matchAll(/^\s+id: '([a-z-]+)'/gm)].map((m) => [m[1], f] as const)));
 /** Where each service reads, and on what terms the source gives its data away. */
 const NODES = 'public blockchain nodes (PublicNode, dRPC and others)', US = 'US government data, public domain', CG = 'CoinGecko public API (attribution)';
 const SOURCES: Record<string, string> = {
@@ -30,17 +34,38 @@ const SOURCES: Record<string, string> = {
   'task-check': 'the task and result in the question; OpenAI gpt-6.2-sol for what cannot be counted',
 };
 
-export type Row = { id: string; title: string; slug: string; registration_id: string; intent: string; state: string; tested: string; evidence: string; right: number; of: number; refused: number; refusals: number; median_ms: number; slowest_ms: number; compared_with: string; sources: string };
+type Asked = { question: Record<string, string>; got?: unknown; expected?: unknown; pass: boolean; answer?: string; said?: string };
+export type Row = About & { id: string; title: string; slug: string; registration_id: string; intent: string; state: string; tested: string; evidence: string; right: number; of: number; refused: number; refusals: number; median_ms: number; slowest_ms: number; compared_with: string; sources: string; code: string; service: Service; answers: Asked[]; refusedAnswers: Asked[] };
 export function inventory(): Row[] {
   const registry = json('registry.json'), files = readdirSync(new URL('evidence/', root)).sort();
   return services.map((s) => {
     const evidence = files.filter((f) => new RegExp(`^\\d{4}-\\d\\d-\\d\\d-${s.id}\\.json$`).test(f)).at(-1)!, e = json(`evidence/${evidence}`), r = registry[s.id];
-    return { id: s.id, title: s.title.replace(/^Last Mile /, ''), slug: r.slug, registration_id: r.registration_id, intent: r.intent, state: r.state, tested: e.tested_at.slice(0, 10), evidence, right: e.right, of: e.of, refused: e.impossible_questions_right, refusals: e.impossible_questions, median_ms: e.median_ms, slowest_ms: e.slowest_ms, compared_with: e.compared_with, sources: SOURCES[s.id] };
+    return { ...ABOUT[s.id], id: s.id, title: s.title.replace(/^Last Mile /, ''), slug: r.slug, registration_id: r.registration_id, intent: r.intent, state: r.state, tested: e.tested_at.slice(0, 10), evidence, right: e.right, of: e.of, refused: e.impossible_questions_right, refusals: e.impossible_questions, median_ms: e.median_ms, slowest_ms: e.slowest_ms, compared_with: e.compared_with, sources: SOURCES[s.id], code: `src/services/${CODE.get(s.id)}`, service: s, answers: e.answers, refusedAnswers: e.refused };
   });
 }
 
-/** One line for each service, short enough for the entry form. */
-export const pairs = () => inventory().map((r) => `${r.slug} (${r.registration_id}) for ${r.intent}: ${r.right}/${r.of} right, ${r.refused}/${r.refusals} impossible questions refused, median ${(r.median_ms / 1000).toFixed(1)} s`).join('\n');
+/** A right answer to show, with a question short enough to read. */
+export const sample = (r: Row) => { const good = r.answers.filter((a) => a.pass && a.answer); return (good.find((a) => JSON.stringify(a.question).length < 160) ?? good[0]) as Asked & { answer: string }; };
+
+const s1 = (ms: number) => `${(ms / 1000).toFixed(1)} s`, short = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, '')} …`);
+/** The Miner and its task type, with its quality, availability and terms: what the entry form asks for. */
+export const pair = (r: Row) => `${r.slug} (${r.registration_id}) for ${r.intent}. Quality: ${r.right} of ${r.of} test questions right against ${r.compared_with}; ${r.refused} of ${r.refusals} questions with no valid answer refused. Speed: half within ${s1(r.median_ms)}, slowest ${s1(r.slowest_ms)}. Tested on the public address on ${r.tested}. Serving: one app on Vercel's free plan, open to call at ${SITE}/v1/${r.id}, $0.01 test USDC for each answer through Telegraph on Ethereum Sepolia. Sources: ${r.sources}.`;
+
+/** The same question asked directly and through Telegraph's MCP server. */
+export function calls(s: Service) {
+  const post = s.method === 'POST', url = `${SITE}/v1/${s.id}`;
+  return {
+    curl: post ? `curl -X POST ${url} -H 'content-type: application/json' -d '${JSON.stringify(s.example)}'` : `curl '${url}?${new URLSearchParams(s.example)}'`,
+    mcp: { miner: `last-mile-${s.id}`, endpoint: `/${s.id}`, method: s.method ?? 'GET', payload: s.example },
+  };
+}
+
+/** The table in README.md, kept between two marks. */
+export const readmeTable = () => `<!-- services -->
+| Service | Telegraph task type | Right | Compared with |
+| --- | --- | --- | --- |
+${inventory().map((r) => `| [${r.title}](services/${r.id}) | \`${r.intent}\` | [${r.right}/${r.of}](evidence/${r.evidence}) | ${cell(r.compared_with[0].toUpperCase() + r.compared_with.slice(1))} |`).join('\n')}
+<!-- /services -->`;
 
 const cell = (t: string) => t.replaceAll('|', '\\|');
 export const servicesPage = () => `# All ${services.length} services
@@ -51,7 +76,7 @@ Each service is registered on Telegraph's test network (Ethereum Sepolia) by the
 
 | Service | Registration | Task type | Right | Refused | Median | Slowest | Tested |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-${inventory().map((r) => `| [${r.title}](https://last-mile-services.vercel.app/yaml/${r.id}.yaml) | ${r.registration_id} | \`${r.intent}\` | [${r.right}/${r.of}](evidence/${r.evidence}) | ${r.refused}/${r.refusals} | ${(r.median_ms / 1000).toFixed(1)} s | ${(r.slowest_ms / 1000).toFixed(1)} s | ${r.tested} |`).join('\n')}
+${inventory().map((r) => `| [${r.title}](services/${r.id}) | ${r.registration_id} | \`${r.intent}\` | [${r.right}/${r.of}](evidence/${r.evidence}) | ${r.refused}/${r.refusals} | ${(r.median_ms / 1000).toFixed(1)} s | ${(r.slowest_ms / 1000).toFixed(1)} s | ${r.tested} |`).join('\n')}
 
 ## Sources and their terms
 
@@ -65,4 +90,73 @@ ${inventory().map((r) => `| ${r.title} | ${cell(r.sources)} |`).join('\n')}
 - **OpenAI:** used by three services. Each running copy of the app stops at $2 a day and then answers from fixed rules alone.
 `;
 
-if (import.meta.main) { writeFileSync(new URL('SERVICES.md', root), servicesPage()); console.log(pairs(), '\n', pairs().length, 'characters'); }
+const asked = (q: Record<string, string>) => `\`${short(JSON.stringify(q).replaceAll('`', "'"), 220)}\``, quote = (t: string, n: number) => short(t.replace(/\s+/g, ' ').trim(), n);
+export function page(r: Row): string {
+  const { curl, mcp } = calls(r.service), real = sample(r), missed = r.answers.filter((a) => !a.pass);
+  return `# ${r.title}
+
+${r.service.description}
+
+${r.use}
+
+| | |
+| --- | --- |
+| Task type | \`${r.intent}\` |
+| On Telegraph | \`${r.slug}\`, registration ${r.registration_id}, Ethereum Sepolia |
+| Price | $0.01 in test USDC for each answer |
+| Setup file | <${SITE}/yaml/${r.id}.yaml> |
+| Code | [${r.code}](../../${r.code}) |
+| Missions | ${r.missions.join(', ')} |
+
+## Try it
+
+Directly, without a key:
+
+\`\`\`sh
+${curl}
+\`\`\`
+
+Through Telegraph's MCP server, with the tool \`telegraph_ask_miner\`:
+
+\`\`\`json
+${JSON.stringify(mcp, null, 2)}
+\`\`\`
+
+| Input | Needed | What it is |
+| --- | --- | --- |
+${r.service.params.map((p) => `| \`${p.name}\` | ${p.required ? 'yes' : 'no'} | ${cell(p.description)} |`).join('\n')}
+
+## A real answer
+
+Asked on ${r.tested}: ${asked(real.question)}
+
+> ${quote(real.answer, 700)}
+
+The full reply also carries the separate fields, the sources and the time each was read.
+
+## Test results
+
+**${r.right} of ${r.of} right** on the public address, compared with ${r.compared_with}. Half of the answers came within ${s1(r.median_ms)}; the slowest took ${s1(r.slowest_ms)}. Every question and answer is in [the test record](../../evidence/${r.evidence}).
+${missed.length ? `\nCounted as wrong:\n\n${missed.map((a) => `- ${asked(a.question)}`).join('\n')}\n${r.misses ? `\n${r.misses}\n` : ''}` : ''}
+${r.refused} of ${r.refusals} questions with no valid answer were refused:
+
+${r.refusedAnswers.map((a) => `- ${asked(a.question)}: "${quote(a.said ?? '', 260)}"`).join('\n')}
+
+## What it does not do
+
+${r.limits.map((l) => `- ${l}`).join('\n')}
+
+## Sources and their terms
+
+${r.sources[0].toUpperCase()}${r.sources.slice(1)}.
+
+This page is written by \`node entry/inventory.ts\` from the registration, the code and the test record.
+`;
+}
+
+if (import.meta.main) {
+  writeFileSync(new URL('SERVICES.md', root), servicesPage());
+  writeFileSync(new URL('README.md', root), text('README.md').replace(/<!-- services -->[\s\S]*?<!-- \/services -->/, () => readmeTable()));
+  for (const r of inventory()) { mkdirSync(new URL(`services/${r.id}/`, root), { recursive: true }); writeFileSync(new URL(`services/${r.id}/README.md`, root), page(r)); }
+  console.log(`SERVICES.md, the README table and ${services.length} pages written`);
+}
