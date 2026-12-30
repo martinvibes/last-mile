@@ -83,7 +83,7 @@ test('an unknown id is not found, and text without an id is refused', async (t) 
   const r = await triage.run({ cve_id: 'CVE-1999-9999' });
   assert.equal(r.fields.found, false);
   assert.ok(!('cvss_base_score' in r.fields) && !('priority' in r.fields));
-  await assert.rejects(triage.run({ cve_id: 'log4shell' }), BadInput);
+  await assert.rejects(triage.run({ cve_id: 'the logging flaw' }), BadInput);
 });
 
 test('a flaw scored only under CVSS v4 is ranked on that score', async (t) => {
@@ -102,4 +102,14 @@ test('a GitHub advisory number is turned into its CVE number, and the answer say
   assert.ok(calls.length > 1);
   await assert.rejects(triage.run({ cve_id: 'GHSA-9999-9999-9999' }), /no CVE number.*HIGH/s);
   await assert.rejects(triage.run({ cve_id: 'GHSA-2222-2222-2222' }), /does not know GHSA-2222-2222-2222/);
+});
+
+test('well-known names are ranked under their CVE numbers', async (t) => {
+  stubFetch(t, net());
+  const r = await triage.run({ cve_id: 'log4shell' });
+  assert.equal(r.fields.cve_id, 'CVE-2021-44228');
+  assert.match(r.answer, /^Log4Shell is CVE-2021-44228\. /);
+  const two = await triage.run({ cve_id: 'log4shell, CVE-2021-44228 and Heartbleed' });
+  assert.match(two.answer, /Heartbleed is CVE-2014-0160\./);
+  assert.deepEqual((two.fields.ranking as any[]).map((x) => x.cve_id).sort(), ['CVE-2014-0160', 'CVE-2021-44228']);
 });

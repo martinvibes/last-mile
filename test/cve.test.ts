@@ -12,7 +12,7 @@ const org = (metrics: object[] = [], state = 'PUBLISHED') => ({ cveMetadata: { s
 
 test('ids are read in common forms', () => {
   for (const s of ['CVE-2021-44228', 'cve-2021-44228', 'CVE 2021 44228', '2021-44228', 'What is CVE-2021-44228?', 'cve_2021_44228']) assert.equal(parseCveId(s), 'CVE-2021-44228', s);
-  for (const s of ['log4shell', 'CVE-21-1', '']) assert.throws(() => parseCveId(s), BadInput, s);
+  for (const s of ['the logging flaw', 'CVE-21-1', '']) assert.throws(() => parseCveId(s), BadInput, s);
 });
 
 test("NVD's own v3.1 score wins, then its v3.0, then anyone else's v3", () => {
@@ -137,4 +137,15 @@ test('a v3 score from either source comes before a v4 score, and the two scales 
   const r = await cve.run({ cve_id: 'CVE-2021-44228' });
   assert.equal(r.fields.cvss_score, 9.8);
   assert.ok(!/9\.3/.test(r.answer) && r.checks === undefined);
+});
+
+test('a well-known name is turned into its CVE number, and the answer says so', async (t) => {
+  stubFetch(t, { 'nvd.nist': nvd({ cvssMetricV31: [m('nvd@nist.gov', 10, '3.1', 'CRITICAL')] }), cveawg: org() });
+  const r = await cve.run({ cve_id: 'Log4Shell' });
+  assert.equal(r.fields.cve_id, 'CVE-2021-44228');
+  assert.match(r.answer, /^Log4Shell is CVE-2021-44228\. /);
+  assert.equal(parseCveId('how bad is dirty-cow?'), 'CVE-2016-5195');
+  assert.equal(parseCveId('CVE-2014-0160 (Heartbleed)'), 'CVE-2014-0160');
+  assert.doesNotMatch((await cve.run({ cve_id: 'CVE-2021-44228 Log4Shell' })).answer, /^Log4Shell is/);
+  assert.throws(() => parseCveId('the poodles next door'), BadInput);
 });

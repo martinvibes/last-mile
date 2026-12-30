@@ -1,7 +1,7 @@
 import { firstOf, getJson, HttpError, stamped } from '../kit/fetch.ts';
 import { nowIso } from '../kit/num.ts';
 import { BadInput, SourcesDown, type Reply, type Service, type Source } from '../kit/types.ts';
-import { cve, parseCveId } from './cve.ts';
+import { cve, parseCveId, saysWhich, withNumbers } from './cve.ts';
 
 const RULE = "patch-now: CISA lists it as exploited, or EPSS is 50% or more, or CVSS is 9.0 or more with EPSS of 10% or more. soon: CVSS is 7.0 or more, or EPSS is 10% or more. later: everything else.";
 const MOST = 10;
@@ -61,9 +61,8 @@ export const triage: Service = {
   mapping: { input: { cve_id: { from: 'cve_id' } }, output: { cvss_base_score: { path: 'cvss_base_score' } } },
   async run(q) {
     const known = await Promise.all(ghsas(q.cve_id).slice(0, MOST).map(cveFor));
-    if (!known.length) return rankAll(q.cve_id);
-    const r = await rankAll(known.reduce((s, k) => s.replace(new RegExp(k.ghsa, 'gi'), k.cve), q.cve_id));
-    return { ...r, answer: `${known.map((k) => `${k.ghsa} is ${k.cve}.`).join(' ')} ${r.answer}`, sources: [...r.sources, ...known.map((k) => k.source)] };
+    const famous = withNumbers(known.reduce((s, k) => s.replace(new RegExp(k.ghsa, 'gi'), k.cve), q.cve_id)), r = await rankAll(famous.text);
+    return { ...r, answer: `${known.map((k) => `${k.ghsa} is ${k.cve}. `).join('')}${saysWhich(famous.known)}${r.answer}`, sources: [...r.sources, ...known.map((k) => k.source)] };
   },
 };
 

@@ -22,7 +22,7 @@
   {"q":{"cve_id":"cve 2021 3156"}}
  ],
  "failures": [
-  {"q":{"cve_id":"log4shell"},"status":[400],"absent":"cvss_base_score","says":"CVE id"},
+  {"q":{"cve_id":"the logging flaw"},"status":[400],"absent":"cvss_base_score","says":"CVE id"},
   {"q":{"cve_id":"CVE-2023-9999999"},"status":[200],"absent":"cvss_base_score","says":"not found"},
   {"q":{},"status":[400],"absent":"cvss_base_score","says":"cve_id"}
  ]
