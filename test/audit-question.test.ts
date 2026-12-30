@@ -228,3 +228,12 @@ test('when the model cannot be used, the fixed text still answers', async (t) =>
   assert.match((await audit.run({ question: 'How do I prevent reentrancy attacks in Solidity?' })).answer, /SWC-107/);
   assert.match((await audit.run({ question: 'What is the checks-effects-interactions pattern in Solidity?' })).answer, /could not be explained just now/i);
 });
+
+test('asked who controls a contract, the holders come before the fault check, and only once', async (t) => {
+  const src = `pragma solidity 0.8.28; contract T { address public owner; bool paused; modifier onlyOwner() { require(msg.sender == owner); _; } function pause() external onlyOwner { paused = true; } }`;
+  stubFetch(t, { 'sourcify.dev': { match: 'match', compilation: { name: 'T', compilerVersion: '0.8.28' }, proxyResolution: { isProxy: false, implementations: [] }, abi: [{ type: 'function', name: 'owner', inputs: [], outputs: [{ type: 'address' }] }], sources: { 'T.sol': { content: src } } },
+    http: rpcStub({ eth_getCode: ([a]) => (a === A ? '0x6001' : '0x'), eth_call: ([c]) => { if (c.to === A) return `0x${'0'.repeat(24)}${'cd'.repeat(20)}`; throw new Error('execution reverted'); }, eth_getStorageAt: () => `0x${'0'.repeat(64)}`, eth_blockNumber: () => '0x10', eth_getBlockByNumber: () => ({ timestamp: '0x6b30d000' }) }) });
+  const r = await audit.run({ question: `Can the contract ${A} on Ethereum be paused, and who controls it?` });
+  assert.match(r.answer, /^Yes: its controllers can pause the contract or trading \(pause\)\. It is controlled by: owner 0x(?:cd){20} \(ordinary wallet\)\. No known fault/);
+  assert.equal(r.answer.split('cdcdcd').length > 1 && r.answer.match(/\(ordinary wallet\)/g)!.length, 1);
+});

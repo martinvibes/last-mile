@@ -1,7 +1,7 @@
 {
  "service": "contract-audit",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-30T10:37:38.172Z",
+ "tested_at": "2026-12-30T10:52:30.861Z",
  "compared_with": "SmartBugs Curated (faults labelled by researchers, contracts kept aside while the rules were written) and GoPlus token security",
  "rule": "code: a finding of the labelled kind within 3 lines of the label; tokens: same answer to \"can new tokens be made\"",
  "right": 18,
@@ -9,8 +9,8 @@
  "impossible_questions_right": 4,
  "impossible_questions": 4,
  "pass": true,
- "median_ms": 526,
- "slowest_ms": 1930,
+ "median_ms": 458,
+ "slowest_ms": 1908,
  "answers": [
   {
    "question": {
@@ -20,8 +20,8 @@
    "got": "reentrancy line 17, old-compiler line 7",
    "expected": "reentrancy at line 17 (dataset/reentrancy/reentrancy_insecure.sol)",
    "pass": true,
-   "ms": 1930,
-   "answer": "Automated check of the Solidity code sent. The rules found 1 high and 1 low-severity problems. HIGH: Reentrancy (SWC-107) in withdrawBalance(), line 17. It calls another address before it updates its own records, so the receiver can call back in and repeat the withdrawal. Fix: Update the records before the external call, or add a nonReentrant guard. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 1908,
+   "answer": "The code has 2 faults: 1 high and 1 low. HIGH: Reentrancy (SWC-107) in withdrawBalance(), line 17. It calls another address before it updates its own records, so the receiver can call back in and repeat the withdrawal. Fix: Update the records before the external call, or add a nonReentrant guard. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -31,8 +31,8 @@
    "got": "reentrancy line 19, no-visibility line 12, unchecked-call line 19, old-compiler line 7",
    "expected": "reentrancy at line 19 (dataset/reentrancy/simple_dao.sol)",
    "pass": true,
-   "ms": 1924,
-   "answer": "Automated check of the Solidity code sent. The rules found 1 high, 2 medium and 1 low-severity problems. HIGH: Reentrancy (SWC-107) in withdraw(), line 19. It calls another address before it updates its own records, so the receiver can call back in and repeat the withdrawal. Fix: Update the records before the external call, or add a nonReentrant guard. MEDIUM: No visibility stated, so it is public (SWC-100) in donate(), line 12. In this compiler version anyone can call it. Fix: State public, external, internal or private. MEDIUM: Result of a low-level call is ignored (SWC-104) in withdraw(), line 19. If this call fails, the function carries on as if it had worked. Fix: Check the returned value and revert when it is false. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 1036,
+   "answer": "The code has 4 faults: 1 high, 2 medium and 1 low. HIGH: Reentrancy (SWC-107) in withdraw(), line 19. It calls another address before it updates its own records, so the receiver can call back in and repeat the withdrawal. Fix: Update the records before the external call, or add a nonReentrant guard. MEDIUM: No visibility stated, so it is public (SWC-100) in donate(), line 12. In this compiler version anyone can call it. Fix: State public, external, internal or private. MEDIUM: Result of a low-level call is ignored (SWC-104) in withdraw(), line 19. If this call fails, the function carries on as if it had worked. Fix: Check the returned value and revert when it is false. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -42,8 +42,8 @@
    "got": "open-selfdestruct line 13, old-compiler line 8",
    "expected": "access_control at line 12, 13 (dataset/access_control/simple_suicide.sol)",
    "pass": true,
-   "ms": 1097,
-   "answer": "Automated check of the Solidity code sent. The rules found 1 high and 1 low-severity problems. HIGH: Anyone can destroy the contract (SWC-106) in sudicideAnyone(), line 13. It has no check on who is calling. Fix: Restrict it to the owner, or remove it. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 1032,
+   "answer": "The code has 2 faults: 1 high and 1 low. HIGH: Anyone can destroy the contract (SWC-106) in sudicideAnyone(), line 13. It has no check on who is calling. Fix: Restrict it to the owner, or remove it. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -53,8 +53,8 @@
    "got": "open-delegatecall line 19, old-compiler line 7",
    "expected": "access_control at line 19 (dataset/access_control/proxy.sol)",
    "pass": true,
-   "ms": 1100,
-   "answer": "Automated check of the Solidity code sent. The rules found 1 high and 1 low-severity problems. HIGH: Runs code from an address the caller picks (SWC-112) in forward(), line 19. Code run this way can change every record in the contract and take its money. Fix: Only allow a fixed, trusted address and known functions. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 1880,
+   "answer": "The code has 2 faults: 1 high and 1 low. HIGH: Runs code from an address the caller picks (SWC-112) in forward(), line 19. Code run this way can change every record in the contract and take its money. Fix: Only allow a fixed, trusted address and known functions. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -64,8 +64,8 @@
    "got": "unchecked-call line 14, old-compiler line 7",
    "expected": "unchecked_low_level_calls at line 14 (dataset/unchecked_low_level_calls/mishandled.sol)",
    "pass": true,
-   "ms": 1101,
-   "answer": "Automated check of the Solidity code sent. The rules found 1 medium and 1 low-severity problems. MEDIUM: Result of a low-level call is ignored (SWC-104) in withdrawBalance(), line 14. If this send fails, the function carries on as if it had worked. Fix: Check the returned value and revert when it is false. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 1893,
+   "answer": "The code has 2 faults: 1 medium and 1 low. MEDIUM: Result of a low-level call is ignored (SWC-104) in withdrawBalance(), line 14. If this send fails, the function carries on as if it had worked. Fix: Check the returned value and revert when it is false. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -75,8 +75,8 @@
    "got": "no-visibility line 14, loop-payment line 16, unchecked-call line 18, old-compiler line 7",
    "expected": "unchecked_low_level_calls at line 18 (dataset/unchecked_low_level_calls/0xf2570186500a46986f3139f65afedc2afe4f445d.sol)",
    "pass": true,
-   "ms": 835,
-   "answer": "Automated check of the Solidity code sent. The rules found 3 medium and 1 low-severity problems. MEDIUM: No visibility stated, so it is public (SWC-100) in makeOldFucks(), line 14. In this compiler version anyone can call it. Fix: State public, external, internal or private. MEDIUM: Payments inside a loop (SWC-113) in makeOldFucks(), line 16. One receiver that refuses payment, or a long list, blocks everyone. Fix: Let each person withdraw their own share. MEDIUM: Result of a low-level call is ignored (SWC-104) in makeOldFucks(), line 18. If this call fails, the function carries on as if it had worked. Fix: Check the returned value and revert when it is false. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 285,
+   "answer": "The code has 4 faults: 3 medium and 1 low. MEDIUM: No visibility stated, so it is public (SWC-100) in makeOldFucks(), line 14. In this compiler version anyone can call it. Fix: State public, external, internal or private. MEDIUM: Payments inside a loop (SWC-113) in makeOldFucks(), line 16. One receiver that refuses payment, or a long list, blocks everyone. Fix: Let each person withdraw their own share. MEDIUM: Result of a low-level call is ignored (SWC-104) in makeOldFucks(), line 18. If this call fails, the function carries on as if it had worked. Fix: Check the returned value and revert when it is false. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -86,8 +86,8 @@
    "got": "overflow line 17, old-compiler line 10",
    "expected": "arithmetic at line 17 (dataset/arithmetic/integer_overflow_add.sol)",
    "pass": true,
-   "ms": 295,
-   "answer": "Automated check of the Solidity code sent. The rules found 1 medium and 1 low-severity problems. MEDIUM: Arithmetic can overflow (SWC-101) in run(), line 17. Solidity 0.4 does not check for this, so a number can wrap around to a wrong value. Fix: Use Solidity 0.8 or later, or SafeMath. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 880,
+   "answer": "The code has 2 faults: 1 medium and 1 low. MEDIUM: Arithmetic can overflow (SWC-101) in run(), line 17. Solidity 0.4 does not check for this, so a number can wrap around to a wrong value. Fix: Use Solidity 0.8 or later, or SafeMath. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -97,8 +97,8 @@
    "got": "overflow line 17, old-compiler line 10",
    "expected": "arithmetic at line 17 (dataset/arithmetic/integer_overflow_mul.sol)",
    "pass": true,
-   "ms": 836,
-   "answer": "Automated check of the Solidity code sent. The rules found 1 medium and 1 low-severity problems. MEDIUM: Arithmetic can overflow (SWC-101) in run(), line 17. Solidity 0.4 does not check for this, so a number can wrap around to a wrong value. Fix: Use Solidity 0.8 or later, or SafeMath. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 364,
+   "answer": "The code has 2 faults: 1 medium and 1 low. MEDIUM: Arithmetic can overflow (SWC-101) in run(), line 17. Solidity 0.4 does not check for this, so a number can wrap around to a wrong value. Fix: Use Solidity 0.8 or later, or SafeMath. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -108,8 +108,8 @@
    "got": "weak-random line 18, old-compiler line 7",
    "expected": "bad_randomness at line 12, 18, 20, 22 (dataset/bad_randomness/random_number_generator.sol)",
    "pass": true,
-   "ms": 323,
-   "answer": "Automated check of the Solidity code sent. The rules found 1 high and 1 low-severity problems. HIGH: Predictable random number (SWC-120) in random(), line 18. Block values are public, and a block producer can influence them, so the outcome can be known in advance. Fix: Use a verifiable random function such as Chainlink VRF, or commit and reveal. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 395,
+   "answer": "The code has 2 faults: 1 high and 1 low. HIGH: Predictable random number (SWC-120) in random(), line 18. Block values are public, and a block producer can influence them, so the outcome can be known in advance. Fix: Use a verifiable random function such as Chainlink VRF, or commit and reveal. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -119,8 +119,8 @@
    "got": "weak-random line 15, exact-balance line 19, old-compiler line 7",
    "expected": "bad_randomness at line 15 (dataset/bad_randomness/guess_the_random_number.sol)",
    "pass": true,
-   "ms": 312,
-   "answer": "Automated check of the Solidity code sent. The rules found 1 high, 1 medium and 1 low-severity problems. HIGH: Predictable random number (SWC-120) in GuessTheRandomNumberChallenge(), line 15. Block values are public, and a block producer can influence them, so the outcome can be known in advance. Fix: Use a verifiable random function such as Chainlink VRF, or commit and reveal. MEDIUM: Exact balance comparison (SWC-132) in isComplete(), line 19. Anyone can force Ether into a contract, which breaks an exact comparison. Fix: Use >= or track deposits in a variable. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 283,
+   "answer": "The code has 3 faults: 1 high, 1 medium and 1 low. HIGH: Predictable random number (SWC-120) in GuessTheRandomNumberChallenge(), line 15. Block values are public, and a block producer can influence them, so the outcome can be known in advance. Fix: Use a verifiable random function such as Chainlink VRF, or commit and reveal. MEDIUM: Exact balance comparison (SWC-132) in isComplete(), line 19. Anyone can force Ether into a contract, which breaks an exact comparison. Fix: Use >= or track deposits in a variable. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -130,8 +130,8 @@
    "got": "blocked-refund line 23, old-compiler line 7",
    "expected": "denial_of_service at line 23 (dataset/denial_of_service/auction.sol)",
    "pass": true,
-   "ms": 275,
-   "answer": "Automated check of the Solidity code sent. The rules found 1 medium and 1 low-severity problems. MEDIUM: One user can block the next (SWC-113) in bid(), line 23. It must pay the previous user first. If that address refuses payment, nobody else can take part. Fix: Record the refund and let the user withdraw it. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 295,
+   "answer": "The code has 2 faults: 1 medium and 1 low. MEDIUM: One user can block the next (SWC-113) in bid(), line 23. It must pay the previous user first. If that address refuses payment, nobody else can take part. Fix: Record the refund and let the user withdraw it. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -141,8 +141,8 @@
    "got": "old-compiler line 7",
    "expected": "denial_of_service at line 18, 19, 20, 21, 22 (dataset/denial_of_service/dos_number.sol)",
    "pass": false,
-   "ms": 282,
-   "answer": "Automated check of the Solidity code sent. The rules found no known fault of high or medium severity, which does not mean the code is safe. One low-severity note: written for solidity 0.4 (SWC-102) in the file, line 7. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 285,
+   "answer": "No known fault of high or medium severity was found in the code, which does not mean the code is safe. One low-severity note: written for Solidity 0.4 (SWC-102) in the file, line 7. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -153,8 +153,8 @@
    "got": "can mint: true",
    "expected": "can mint: true",
    "pass": true,
-   "ms": 666,
-   "answer": "Automated check of Tether (USDT) at 0xdAC17F958D2ee523a2206206994597C13D831ec7 on Ethereum. The people in control can create new tokens (issue), freeze or block accounts (addBlackList), pause the contract or trading (pause), replace the code (deprecate), take or destroy other people's tokens (destroyBlackFunds) and change the fees (setParams). Held by: owner 0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828 (contract). The rules found no known fault of high or medium severity, which does not mean the code is safe. 2 low-severity notes: written for solidity 0.4 (SWC-102) in the file, line 1; changing an allowance can be front-run (SWC-114) in approve(), line 195. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 645,
+   "answer": "No known fault of high or medium severity was found in Tether (USDT) (0xdAC17F958D2ee523a2206206994597C13D831ec7 on Ethereum), which does not mean the code is safe. 2 low-severity notes: written for Solidity 0.4 (SWC-102) in the file, line 1; changing an allowance can be front-run (SWC-114) in approve(), line 195. The people in control can create new tokens (issue), freeze or block accounts (addBlackList), pause the contract or trading (pause), replace the code (deprecate), take or destroy other people's tokens (destroyBlackFunds) and change the fees (setParams). Held by: owner 0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828 (contract). This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -165,8 +165,8 @@
    "got": "can mint: true",
    "expected": "can mint: false",
    "pass": false,
-   "ms": 752,
-   "answer": "Automated check of USDC at 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 on Ethereum. It is a proxy: the code runs from 0x43506849d7c04f9138d1a2050bbf3a0c054402dd and can be replaced by whoever controls the proxy. The people in control can create new tokens (mint, configureMinter), freeze or block accounts (blacklist, updateBlacklister), pause the contract or trading (pause) and replace the code (upgradeTo, upgradeToAndCall). Held by: proxy admin 0x807a96288a1a408dbc13de2b1d087d10356395d2 (ordinary wallet); blacklister 0x0a06be16275b95a7d2567fbdae118b36c7da78f9 (ordinary wallet); masterMinter 0xe982615d461dd5cd06575bbea87624fda4e3de17 (contract); owner 0xfcb19e6a322b27c06842a71e8c725399f049ae3a (ordinary wallet); pauser 0x4914f61d25e5c567143774b76edbf4d5109a8566 (ordinary wallet); rescuer 0x0000000000000000000000000000000000000000 (nobody). The rules found no known fault of high or medium severity, which does not mean the code is safe. One low-severity note: written for solidity 0.6 (SWC-102) in the file, SafeMath.sol line 3. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 726,
+   "answer": "No known fault of high or medium severity was found in USDC (0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 on Ethereum), which does not mean the code is safe. One low-severity note: written for Solidity 0.6 (SWC-102) in the file, SafeMath.sol line 3. It is a proxy: the code runs from 0x43506849d7c04f9138d1a2050bbf3a0c054402dd and can be replaced by whoever controls the proxy. The people in control can create new tokens (mint, configureMinter), freeze or block accounts (blacklist, updateBlacklister), pause the contract or trading (pause) and replace the code (upgradeTo, upgradeToAndCall). Held by: proxy admin 0x807a96288a1a408dbc13de2b1d087d10356395d2 (ordinary wallet); blacklister 0x0a06be16275b95a7d2567fbdae118b36c7da78f9 (ordinary wallet); masterMinter 0xe982615d461dd5cd06575bbea87624fda4e3de17 (contract); owner 0xfcb19e6a322b27c06842a71e8c725399f049ae3a (ordinary wallet); pauser 0x4914f61d25e5c567143774b76edbf4d5109a8566 (ordinary wallet); rescuer 0x0000000000000000000000000000000000000000 (nobody). This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -177,8 +177,8 @@
    "got": "can mint: false",
    "expected": "can mint: false",
    "pass": true,
-   "ms": 480,
-   "answer": "Automated check of Pepe (PEPE) at 0x6982508145454Ce325dDbE47a25d4ec3d2311933 on Ethereum. The code has functions to freeze or block accounts (blacklist), but the owner role was given up, so no owner is left to use them. Held by: owner 0x0000000000000000000000000000000000000000 (nobody (given up)). The rules found no known fault. That is not proof that the code is safe. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 458,
+   "answer": "No known fault was found in Pepe (PEPE) (0x6982508145454Ce325dDbE47a25d4ec3d2311933 on Ethereum). That is not proof that the code is safe. The code has functions to freeze or block accounts (blacklist), but the owner role was given up, so no owner is left to use them. Held by: owner 0x0000000000000000000000000000000000000000 (nobody (given up)). This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -189,8 +189,8 @@
    "got": "can mint: false",
    "expected": "can mint: false",
    "pass": true,
-   "ms": 502,
-   "answer": "Automated check of Shiba Inu (SHIB) at 0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE on Ethereum. No function was found that lets an owner mint, freeze, pause or upgrade. The rules found no known fault of high or medium severity, which does not mean the code is safe. One low-severity note: written for solidity 0.5 (SWC-102) in the file, line 3. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 492,
+   "answer": "No known fault of high or medium severity was found in Shiba Inu (SHIB) (0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE on Ethereum), which does not mean the code is safe. One low-severity note: written for Solidity 0.5 (SWC-102) in the file, line 3. No function was found that lets an owner mint, freeze, pause or upgrade. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -201,8 +201,8 @@
    "got": "can mint: false",
    "expected": "can mint: false",
    "pass": true,
-   "ms": 526,
-   "answer": "Automated check of Chainlink (LINK) at 0x514910771AF9Ca656af840dff83E8264EcF986CA on Ethereum. No function was found that lets an owner mint, freeze, pause or upgrade. The rules found no known fault of high or medium severity, which does not mean the code is safe. 2 low-severity notes: written for solidity 0.4 (SWC-102) in the file, line 1; changing an allowance can be front-run (SWC-114) in approve(), line 136. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 452,
+   "answer": "No known fault of high or medium severity was found in Chainlink (LINK) (0x514910771AF9Ca656af840dff83E8264EcF986CA on Ethereum), which does not mean the code is safe. 2 low-severity notes: written for Solidity 0.4 (SWC-102) in the file, line 1; changing an allowance can be front-run (SWC-114) in approve(), line 136. No function was found that lets an owner mint, freeze, pause or upgrade. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -213,8 +213,8 @@
    "got": "can mint: true",
    "expected": "can mint: true",
    "pass": true,
-   "ms": 512,
-   "answer": "Automated check of Tether (USDT) at 0x55d398326f99059fF775485246999027B3197955 on BNB Smart Chain. The people in control can create new tokens (mint). Held by: owner 0xf68a4b64162906eff0ff6ae34e2bb1cd42fef62d (ordinary wallet). The rules found no known fault of high or medium severity, which does not mean the code is safe. One low-severity note: written for solidity 0.5 (SWC-102) in the file, line 1. This is an automated check with fixed rules, not a full audit by a person."
+   "ms": 454,
+   "answer": "No known fault of high or medium severity was found in Tether (USDT) (0x55d398326f99059fF775485246999027B3197955 on BNB Smart Chain), which does not mean the code is safe. One low-severity note: written for Solidity 0.5 (SWC-102) in the file, line 1. The people in control can create new tokens (mint). Held by: owner 0xf68a4b64162906eff0ff6ae34e2bb1cd42fef62d (ordinary wallet). This is an automated check with fixed rules, not a full audit by a person."
   },
   {
    "question": {
@@ -225,7 +225,7 @@
    "got": "can mint: true",
    "expected": "can mint: true",
    "pass": true,
-   "ms": 442,
+   "ms": 385,
    "answer": "Automated check of USDC (USDC) at EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v on Solana, a token of the SPL Token program with 6 decimals. Its mint authority BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG (a multisig, 2 of 4 signers) can create new tokens at any time. Its freeze authority 7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar (a multisig, 2 of 4 signers) can freeze any holder's account. Solana tokens run on a shared, public program, so there is no separate token code to check; nobody can change that program. This is an automated check with fixed rules, not a full audit by a person."
   },
   {
@@ -237,7 +237,7 @@
    "got": "can mint: false",
    "expected": "can mint: false",
    "pass": true,
-   "ms": 431,
+   "ms": 435,
    "answer": "Automated check of Bonk (BONK) at DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 on Solana, a token of the SPL Token program with 5 decimals. Its mint authority was given up, so nobody can create new tokens. It has no freeze authority, so nobody can freeze accounts. Solana tokens run on a shared, public program, so there is no separate token code to check; nobody can change that program. This is an automated check with fixed rules, not a full audit by a person."
   }
  ],

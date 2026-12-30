@@ -64,6 +64,12 @@ function answered(r: Reply, about: Fault[], prose = ''): Reply {
     if (hit && hit === findings[0] && hit.severity !== 'low' && findings.length === 1) continue;
     say.push(hit ? `The code has ${f.one}, ${place(hit).replace(/^in the file/, 'in the code sent')}.` : `The rules found no ${f.one.replace(/^an? /, '')} in the code.`);
   }
+  const holders = (r.fields.controlled_by ?? []) as Holder[];
+  if (/\bwho\b[^.?!]{0,60}\b(?:control|own|admin|hold|run|upgrade|mint|pause|freeze)|\b(?:owner|admin|controller)s?\b[^.?!]{0,20}\bof\b/i.test(prose) && contract && holders.length) {
+    const told = ` Held by: ${holding(holders)}.`;
+    say.push(`It is controlled by: ${holding(holders)}.`);
+    r = { ...r, answer: r.answer.replace(told, '') };
+  }
   // A plain yes or no only for code that was sent, and only about a serious fault it has.
   const first = !say.length && !contract && read === 'high' ? yesNo(prose) : '';
   return say.length || first ? { ...r, answer: `${first}${say.length ? `${say.join(' ')} ` : ''}${r.answer}` } : r;
@@ -143,6 +149,7 @@ const OLD_ADMIN_SLOT = '0x10d6a54a4754c8869d6886b5f5d7fbfa5b4522237ea5c60d11bc4e
 const OLD_IMPL_SLOT = '0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3';
 const ROLES = /^(?:_?owner|getOwner|admin|minter|masterMinter|pauser|blacklister|rescuer|governor|governance|authority|controller|timelock|guardian|operator|supplyController|assetProtectionRole|proxyOwner|pendingOwner|treasury)$/;
 type Holder = { role: string; address: string; kind: string };
+const holding = (holders: Holder[]) => holders.map((h) => `${h.role} ${h.address} (${h.kind})`).join('; ');
 
 /** What sort of address holds a role. */
 async function kindOf(call: Call, address: string, block: string): Promise<string> {
@@ -208,7 +215,7 @@ async function fromChain(chain: Chain, address: string, known?: string): Promise
   const active = holders.filter((h) => !h.kind.startsWith('nobody')), abandoned = holders.length > 0 && !active.length;
 
   const name = known ?? (coin ? (coin.name === coin.symbol ? coin.symbol : `${coin.name} (${coin.symbol})`) : src?.compilation.name ?? 'the contract');
-  const who = holders.length ? ` Held by: ${holders.map((h) => `${h.role} ${h.address} (${h.kind})`).join('; ')}.` : '';
+  const who = holders.length ? ` Held by: ${holding(holders)}.` : '';
   const can = list(powers.map((p) => `${POWER_WORDS[p.power]} (${p.functions.join(', ')})`));
   const says = [
     solid ? tell(findings, `${name} (${address} on ${chain.name})`) : `${name[0].toUpperCase()}${name.slice(1)} is at ${address} on ${chain.name}. ${got.length ? 'The published source is not Solidity, so the fixed rules did not check it.' : unread ? 'Sourcify could not be read just now, so the source was not checked. Try again shortly.' : 'It has no published source on Sourcify, so the code itself could not be checked. Treat that as a warning.'}`,
