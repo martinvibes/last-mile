@@ -49,7 +49,7 @@ The full reply also carries the separate fields, the sources and the time each w
 
 ## Test results
 
-**20 of 20 right** on the public address, compared with answers fixed by hand, and OFAC's own live search page for each US match. Half of the answers came within 0.3 s; the slowest took 2.9 s. Every question and answer is in [the test record](../../evidence/2026-12-30-sanctions.json).
+**20 of 20 right** on the public address, compared with answers fixed by hand, and OFAC's own live search page for each US match. Half of the answers came within 0.4 s; the slowest took 3.1 s. Every question and answer is in [the test record](../../evidence/2026-12-30-sanctions.json).
 
 3 of 3 questions with no valid answer were refused:
 
