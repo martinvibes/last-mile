@@ -1,6 +1,6 @@
 import { costOf, createBudget, type Budget, type Usage } from './budget.ts';
 
-export type Tool = { name: string; description: string; input_schema: Record<string, unknown>; run(input: Record<string, unknown>): Promise<string> };
+export type Tool = { name: string; /** What to call it in a report. */ title?: string; description: string; input_schema: Record<string, unknown>; run(input: Record<string, unknown>): Promise<string> };
 export type Call = { name: string; input: Record<string, unknown>; ok: boolean; output: string };
 export type Stopped = 'no key' | 'budget' | 'time' | 'refused' | 'error';
 export type Outcome<T> = { value?: T; calls: Call[]; stopped?: Stopped };

@@ -104,7 +104,7 @@ const NOT_HERE = 'The request holds no Solidity code, no contract address and no
 /** A question about contract security in words only: explained by the model, or from the fixed table when it cannot be used. */
 async function inWords(question: string, about: Fault[], general: Fault[]): Promise<Reply> {
   const { value } = await think<{ kind: string; answer: string }>({ system: WORDS, prompt: `<question>${question.slice(0, 6000).replace(/<(\/?)question>/gi, '‹$1question›')}</question>`, schema: EXPLAINED, tools: [], effort: 'low', deadline: Date.now() + 30_000 });
-  if (value?.kind === 'explained' && value.answer.trim()) return { fields: {}, answer: value.answer.trim(), as_of: nowIso(), sources: [], limits: [`This explanation was written by an AI model from general knowledge. ${NONE_SENT} ${MORE}`] };
+  if (value?.kind === 'explained' && value.answer.trim()) return { fields: {}, answer: value.answer.trim(), as_of: nowIso(), sources: [], limits: ['Written by an AI model from general knowledge. No contract was checked.'] };
   if (value) return nothing(NOT_HERE);
   if (about.length) return explain(about, question);
   return general.length ? advise(general) : nothing('The question holds no contract to check, and it could not be explained just now');
