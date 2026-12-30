@@ -36,6 +36,9 @@ let now = 0, turn = 0;
 const fit = () => { if (!CSS.supports('field-sizing', 'content')) subject.style.width = `${Math.max(3, subject.value.length + 1)}ch`; };
 const wire = () => line.choose(groups.flatMap((g) => g.services).findIndex((s) => s.id === questions[now].service));
 subject.addEventListener('input', fit);
+let fresh = false; // the first click selects the name, so typing replaces it
+subject.addEventListener('focus', () => { fresh = true; });
+subject.addEventListener('click', () => { if (fresh) subject.select(); fresh = false; });
 
 async function ask() {
   const q = questions[now], mine = ++turn, value = subject.value.trim();
