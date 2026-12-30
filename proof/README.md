@@ -47,7 +47,7 @@ A fresh session gets the benchmark's own grading prompt, the job's list of requi
 | --- | --- |
 | `answer.md` | The report the agent delivered |
 | `calls.jsonl` | Every question to Telegraph and its reply, with the receipts. A reply marked `withheld` came from one of our services, and the agent without them was told that no service answered |
-| `run.json` | Time, cost, tools used, instructions, and the facts we read beforehand |
+| `run.json` | Time, cost, tools used (with the time of each step in runs made after 13:00 UTC on 30 December), instructions, and the facts we read beforehand |
 | `grade.json` | The grader's verdict on each requirement |
 
 ## Run it yourself

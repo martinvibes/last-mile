@@ -21,6 +21,7 @@ const byKey = new Map(chains.map((c) => [c.key, c]));
 export const chainByKey = (key: string): Chain => byKey.get(key)!;
 export const evmChains = chains.filter((c) => c.id);
 export const isSolana = (c: Chain): boolean => c.id === 0;
+export const isTestNetwork = (c: Chain): boolean => c.key === 'sepolia' || c.key === 'solana-devnet';
 export const CHAIN_NAMES = chains.map((c) => c.name).join(', ');
 
 const others: Record<string, string> = {

@@ -1,5 +1,5 @@
 import { cached, firstOf, getJson } from '../kit/fetch.ts';
-import { chainByKey, chains, CHAIN_NAMES, decodeText, evmChains, findChain, isAddress, isSolana, pickBlock, pretty, tryRead, units, withNode, type Chain } from '../kit/evm.ts';
+import { chainByKey, chains, CHAIN_NAMES, decodeText, evmChains, findChain, isAddress, isSolana, isTestNetwork, pickBlock, pretty, tryRead, units, withNode, type Chain } from '../kit/evm.ts';
 import { nowIso, plain } from '../kit/num.ts';
 import { isSolanaAddress, readMint, slotTime } from '../kit/solana.ts';
 import { coinAt, findCoin, isNative, type Coin } from '../kit/tokens.ts';
@@ -58,7 +58,8 @@ async function readOnChain(chain: Chain, address: string, asked?: string) {
 }
 
 async function fromChain(chain: Chain, address: string, coin: Coin | null, asked?: string): Promise<Reply | null> {
-  const elsewhere = coin?.id ? market(coin.id, 3000).catch(() => null) : Promise.resolve(null);
+  const test = isTestNetwork(chain); // the real coin's figures say nothing about its test copy
+  const elsewhere = coin?.id && !test ? market(coin.id, 3000).catch(() => null) : Promise.resolve(null);
   const { value: r, node } = await readOnChain(chain, address, asked);
   if (!r) return null;
   const exact = units(r.amount, r.decimals);
@@ -67,7 +68,7 @@ async function fromChain(chain: Chain, address: string, coin: Coin | null, asked
   const share = all === null ? 1 : Number(exact) / all;
   return {
     fields: { total_supply: Number(exact), token_symbol: symbol, chain: chain.name, contract: address, decimals: r.decimals, total_supply_exact: exact, [r.unit]: r.at },
-    answer: `The total supply of ${symbol} on ${chain.name} is ${pretty(exact)} ${symbol} on ${chain.name}, read from its contract at ${r.unit} ${r.at} (${r.time}).`.replace(`of ${symbol} on ${chain.name} is`, `of ${coin?.name ?? symbol} is`) + (share < 0.98 ? ` Counting every chain it is issued on, CoinGecko reports ${plain(Math.round(all!))}.` : share > 1.02 ? ` CoinGecko reports ${plain(Math.round(all!))}, which may leave out burned tokens that the contract still counts.` : ''),
+    answer: `The total supply of ${symbol} on ${chain.name} is ${pretty(exact)} ${symbol} on ${chain.name}, read from its contract at ${r.unit} ${r.at} (${r.time}).`.replace(`of ${symbol} on ${chain.name} is`, `of ${coin?.name ?? symbol} is`) + (share < 0.98 ? ` Counting every chain it is issued on, CoinGecko reports ${plain(Math.round(all!))}.` : share > 1.02 ? ` CoinGecko reports ${plain(Math.round(all!))}, which may leave out burned tokens that the contract still counts.` : '') + (test ? ` ${chain.name} is a test network: these tokens have no value, and this is not the supply of the real ${symbol}.` : ''),
     as_of: r.time,
     sources: [{ name: `${chain.name} node (${new URL(node).hostname})`, url: `${chain.explorer}/token/${address}${chain.key === 'solana-devnet' ? '?cluster=devnet' : ''}`, read_at: nowIso(), note: `${r.unit} ${r.at}` }, ...(all !== null ? [{ name: 'CoinGecko', url: marketUrl(coin!.id), read_at: nowIso() }] : [])],
     checks: all !== null ? { coingecko_total_supply_all_chains: all } : undefined,
@@ -119,7 +120,7 @@ export const supply: Service = {
       return { fields: { token }, answer: `${token} is not a token contract on ${where.map((c) => c.name).join(', ')}, so no supply is given.`, as_of: nowIso(), sources: list };
     }
     // A chain's own coin has no contract there. Its copies on other chains are only a small part of it.
-    const native = (chain ? [chain] : chains).find((c) => c.id !== 11155111 && c.key !== 'solana-devnet' && isNative(token, c));
+    const native = (chain ? [chain] : chains).find((c) => !isTestNetwork(c) && isNative(token, c));
     const main = native && findCoin(native.coin);
     if (main) return fromMarket(main);
     const coin = findCoin(token, chain?.key) ?? (chain ? null : findCoin(token));

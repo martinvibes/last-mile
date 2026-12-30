@@ -53,8 +53,21 @@ const facts = await factsFor(job, request);
 const tools = ['WebSearch', 'WebFetch', ...['ask', 'ask_miner', 'find_intents', 'intent', 'find_miners', 'ranking'].map((t) => `mcp__telegraph__telegraph_${t}`)];
 const started = new Date(), version = process.env.CLAUDE_VERSION;
 const p = spawn('claude', ['-p', request, '--system-prompt', system, '--model', MODEL, '--tools', 'WebSearch,WebFetch', '--allowedTools', tools.join(','), '--strict-mcp-config', '--mcp-config', join(home, 'mcp.json'), '--setting-sources', '', '--no-session-persistence', '--output-format', 'stream-json', '--verbose'], { cwd: home, env: { ...process.env, KEY: undefined, OPENAI_API_KEY: undefined }, stdio: ['ignore', 'pipe', 'inherit'] });
-let raw = '';
-p.stdout.on('data', (d) => { raw += d; });
+// Every tool use with the seconds at which it started and got its reply.
+const steps = new Map<string, { from: number; to?: number; tool: string; what: string }>();
+let raw = '', read = 0;
+p.stdout.on('data', (d) => {
+  raw += d;
+  for (let end; (end = raw.indexOf('\n', read)) >= 0; read = end + 1) {
+    const s = Math.round((Date.now() - started.getTime()) / 100) / 10;
+    let e: any;
+    try { e = JSON.parse(raw.slice(read, end)); } catch { continue; }
+    for (const c of Array.isArray(e.message?.content) ? e.message.content : []) {
+      if (c.type === 'tool_use') steps.set(c.id, { from: s, tool: c.name.replace('mcp__telegraph__', ''), what: String(c.input?.url ?? c.input?.query ?? c.input?.miner ?? c.input?.intent ?? c.input?.question ?? c.input?.search ?? '').slice(0, 200) });
+      if (c.type === 'tool_result' && steps.has(c.tool_use_id)) steps.get(c.tool_use_id)!.to = s;
+    }
+  }
+});
 const timer = setTimeout(() => p.kill(), MINUTES * 60_000);
 await new Promise((done) => p.on('exit', done));
 clearTimeout(timer);
@@ -69,6 +82,6 @@ writeFileSync(join(out, 'run.json'), `${JSON.stringify({
   model: MODEL, claude_code: events.find((e) => e.type === 'system')?.claude_code_version ?? version, telegraph_mcp: readFileSync('proof/telegraph-mcp-version', 'utf8').trim(),
   job_text_sha256: createHash('sha256').update(request).digest('hex'), instructions: same, ...(mode === 'with' ? { our_services_offered: live } : {}),
   tool_calls: Object.fromEntries(Object.entries(Object.groupBy(uses, (u: any) => u.name.replace('mcp__telegraph__', ''))).map(([k, v]) => [k, v!.length])),
-  telegraph_usd: calls.at(-1)?.spent_usd ?? Math.max(0, ...calls.map((c) => c.spent_usd ?? 0)), withheld: calls.filter((c) => c.withheld).length, model_usd_at_list_price: result?.total_cost_usd, facts,
+  telegraph_usd: calls.at(-1)?.spent_usd ?? Math.max(0, ...calls.map((c) => c.spent_usd ?? 0)), withheld: calls.filter((c) => c.withheld).length, model_usd_at_list_price: result?.total_cost_usd, steps: [...steps.values()], facts,
 }, null, 1)}\n`);
 console.log(job, mode, number, answer ? `${answer.length} characters` : 'NO ANSWER', `${Math.round((Date.now() - started.getTime()) / 1000)}s`);

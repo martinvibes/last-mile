@@ -91,3 +91,14 @@ test('without a chain, a small wrapped copy on Ethereum is not taken for the who
   assert.equal((await supply.run({ token: 'TON' })).fields.total_supply, 5.3e9);
   assert.equal((await supply.run({ token: 'TON on Ethereum' })).fields.total_supply, 9_000_000);
 });
+
+test('on a test network the supply is not compared with the real coin, and the answer says it is a test token', async (t) => {
+  const gecko = [{ id: 'usd-coin', total_supply: 69e9, last_updated: '2026-12-27T00:00:00Z' }];
+  stubFetch(t, { 'sepolia-rpc.publicnode': chain({ 'totalSupply()': w(900_000_000_000_000000n), 'decimals()': w(6), 'symbol()': sym('USDC') }), coingecko: gecko });
+  const r = await supply.run({ token: 'USDC on Sepolia' });
+  assert.equal(r.fields.total_supply, 900_000_000_000);
+  assert.doesNotMatch(r.answer, /CoinGecko/);
+  assert.match(r.answer, /test network/);
+  assert.deepEqual(r.sources.map((s) => s.name).filter((n) => /CoinGecko/.test(n)), []);
+  assert.equal(r.checks, undefined);
+});
