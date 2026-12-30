@@ -66,13 +66,22 @@ function ownSide(text: string, role: 'invoice' | 'ledger'): string {
   return !hasMoney(head) || !hasMoney(tail) ? text : role === 'invoice' ? head : /\b(?:invoice|inv|bill)\b/i.test(head) ? tail : text;
 }
 
+/** "3 x 19.99 + shipping 5.00 = 64.97" states its parts and then their total. */
+function spellOut(clause: string): string {
+  const named = clause.replace(/(^|[+:=]\s*|\d\s+)(\d+)\s*[x×*]\s*(?=[$£€₹¥₦]?\d)/gi, '$1$2 items x ');
+  const [parts, result, more] = named.split(/\s*=\s*/);
+  return result === undefined || more !== undefined || !/\d\)?\s*(?:[a-z]{3}\s*)?\+\s/i.test(parts) || !/^\D{0,4}\d/.test(result) ? named : `${parts.replace(/\s+\+\s+/g, ', ')}, total ${result}`;
+}
+const CENT = 10_000n, TAX_ON_TOP = /(?:\+|\bplus\b)\s*(\d+(?:[.,]\d+)?)\s*%\s*(?:sales\s+)?(?:vat|gst|hst|pst|tax|iva|tva|mwst|ust)\b/gi;
+
 function readText(whole: string, known: string[], role: 'invoice' | 'ledger'): Doc {
   // "5 chairs, $250.00 each" is one line, not two.
   const text = ownSide(whole, role).replace(/(\b\d[\d,]*\s+[a-z][a-z ]*?),\s+(?=[^\s\w]{0,3}\s?\d[\d.,]*\s*(?:each|ea|apiece|per)\b)/gi, '$1 @ ');
   const d = blank(), european = commaDecimals(text), spare: Entry[] = [];
   let last: string[] = [];
   const loose: { name: string; value: Money }[] = [];
-  for (const clause of text.split(/\n|;|(?<=[\w)]{2})(?<!\b(?:incl|excl|inc|no|nr|vs|ltd|co|approx))\.\s+(?=[A-Z])/i)) {
+  for (const written of text.split(/\n|;|(?<=[\w)]{2})(?<!\b(?:incl|excl|inc|no|nr|vs|ltd|co|approx))\.\s+(?=[A-Z])/i)) {
+    const clause = spellOut(written);
     // A whole question pasted into one field names the other side too.
     if (role === 'invoice' ? /^\W*(?:the\s+)?(?:\w+\s+)?ledger\b/i.test(clause) && d.entries.length : /^\W*(?:the\s+)?invoice\s+(?:total|amount|says|shows|is)\b/i.test(clause) && /\bledger\b/i.test(text)) continue;
     const pieces = clause.split(/,\s+|\s+\|\s+|\s+and\s+(?=[$£€₹¥₦]|\d)/).map((piece) => {
@@ -128,8 +137,18 @@ function readText(whole: string, known: string[], role: 'invoice' | 'ledger'): D
   }
   // "Entry: 950" is a line number beside other amounts, and the amount itself when it stands alone.
   if (!d.entries.length && spare.length === 1) { d.entries.push(spare[0]); d.total = spare[0].value; }
+  const stated = d.total !== undefined;
   if (loose.length === 1 && d.total === undefined && !d.lines.length && d.subtotal === undefined) d[d.tax === undefined && !d.extras.length ? 'total' : 'subtotal'] = loose[0].value;
   else if (loose.length) d.loose = true, d.lines.push(...loose.map((l) => ({ name: l.name, amount: l.value })));
+  // "100 EUR + 19% VAT" gives the tax only as a rate.
+  const rates = [...text.matchAll(TAX_ON_TOP)], net = amountOf(d)?.value;
+  if (rates.length === 1 && d.tax === undefined && d.due === undefined && !stated && net !== undefined) {
+    d.tax = (times(net, readAmount(rates[0][1])!.value) / 100n + CENT / 2n) / CENT * CENT;
+    if (d.total !== undefined) { d.subtotal = d.total; delete d.total; }
+    d.entries.push({ refs: last, value: d.tax, kind: 'posting', currency: d.currency, text: clean(rates[0][0]) });
+  }
+  // In "10 at 12.50, VAT 20% = 150.00" the last figure is the total: no tax is larger than what it is charged on.
+  if (!stated && d.tax !== undefined && net !== undefined && d.tax > net - d.tax && net > d.tax) { d.total = d.tax; delete d.tax; }
   return d;
 }
 

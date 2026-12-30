@@ -277,3 +277,24 @@ test('amounts in words of currency and plain ledger entries are read', async () 
   await agrees({ invoice_id: 'INV-9', amount_usd: 1250 }, { entry_id: 'L-1', invoice_id: 'INV-9', amount_usd: 1250 });
   await agrees('INV-9: 5 chairs, $250.00 each', 'INV-9 $1,250.00');
 });
+
+test('a sum written out in one line is not added to its own parts', async () => {
+  await agrees('INV-5: 10 x 12.50 = 125.00', 'INV-5 125.00');
+  await agrees('Invoice 12: 100.00 + 20.00 = 120.00', 'Invoice 12 posted 120.00');
+  await agrees('INV-9: 2 x 50.00 + shipping 10.00 = 110.00 USD', 'INV-9 110.00 USD');
+  await agrees('INV-9: 2 x 50.00 + 1 x 20.00 = 120.00', 'INV-9 120.00');
+  await differs('Invoice #A12: 3 x 19.99 + 20% VAT = 71.96 EUR', 'A12 71.97 EUR', 0.01);
+  await agrees('INV-7 widgets 3 x 5.00 = 15.00; bolts 2 x 4.00 = 8.00', 'INV-7: 15.00 + 8.00 = 23.00');
+});
+
+test('tax given only as a percentage on top is worked out', async () => {
+  await agrees('INV-8: 100 EUR + 19% VAT', 'INV-8 119.00 EUR');
+  await agrees('INV-8: 3 x 19.99 plus 20% VAT', 'INV-8 71.96');
+  await agrees('INV-8 total 119.00 EUR (100.00 + 19% VAT)', 'INV-8 119.00 EUR');
+  await agrees('INV-8 total 119.00 EUR including 19% VAT', 'INV-8 119.00 EUR');
+});
+
+test('a figure larger than the net amount is the total, not the tax', async () => {
+  await agrees('INV-5 10 units at 12.50, VAT 20% = 150.00', 'INV-5 150.00');
+  await agrees('INV-5 10 units at 12.50, VAT 20% = 25.00', 'INV-5 150.00');
+});
