@@ -1,0 +1,304 @@
+{
+ "service": "unemployment",
+ "address": "https://last-mile-services.vercel.app",
+ "tested_at": "2026-12-30T10:24:09.787Z",
+ "compared_with": "World Bank's live service",
+ "rule": "same to 0.001",
+ "right": 20,
+ "of": 20,
+ "impossible_questions_right": 3,
+ "impossible_questions": 3,
+ "pass": true,
+ "median_ms": 704,
+ "slowest_ms": 2046,
+ "answers": [
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Nigeria",
+    "year": "2023"
+   },
+   "status": 200,
+   "got": 3.074,
+   "expected": 3.074,
+   "pass": true,
+   "ms": 2018,
+   "answer": "The unemployment rate in Nigeria in 2023 was 3.074% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "United States",
+    "year": "2020"
+   },
+   "status": 200,
+   "got": 8.055,
+   "expected": 8.055,
+   "pass": true,
+   "ms": 2046,
+   "answer": "The unemployment rate in United States in 2020 was 8.055% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Germany"
+   },
+   "status": 200,
+   "got": 3.711,
+   "expected": 3.711,
+   "pass": true,
+   "ms": 1997,
+   "answer": "The unemployment rate in Germany in 2025, the latest year published, was 3.711% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "UK",
+    "year": "2010"
+   },
+   "status": 200,
+   "got": 7.973,
+   "expected": 7.973,
+   "pass": true,
+   "ms": 1998,
+   "answer": "The unemployment rate in United Kingdom in 2010 was 7.973% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "South Africa",
+    "year": "2024"
+   },
+   "status": 200,
+   "got": 32.279,
+   "expected": 32.279,
+   "pass": true,
+   "ms": 1988,
+   "answer": "The unemployment rate in South Africa in 2024 was 32.279% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "JP",
+    "year": "1995"
+   },
+   "status": 200,
+   "got": 3.15,
+   "expected": 3.15,
+   "pass": true,
+   "ms": 340,
+   "answer": "The unemployment rate in Japan in 1995 was 3.15% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Brazil",
+    "year": "2015"
+   },
+   "status": 200,
+   "got": 8.538,
+   "expected": 8.538,
+   "pass": true,
+   "ms": 704,
+   "answer": "The unemployment rate in Brazil in 2015 was 8.538% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "India",
+    "year": "2019"
+   },
+   "status": 200,
+   "got": 6.51,
+   "expected": 6.51,
+   "pass": true,
+   "ms": 305,
+   "answer": "The unemployment rate in India in 2019 was 6.51% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "South Korea",
+    "year": "2008"
+   },
+   "status": 200,
+   "got": 2.959,
+   "expected": 2.959,
+   "pass": true,
+   "ms": 282,
+   "answer": "The unemployment rate in South Korea in 2008 was 2.959% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Turkey",
+    "year": "2021"
+   },
+   "status": 200,
+   "got": 11.969,
+   "expected": 11.969,
+   "pass": true,
+   "ms": 379,
+   "answer": "The unemployment rate in Turkey in 2021 was 11.969% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Egypt",
+    "year": "2013"
+   },
+   "status": 200,
+   "got": 13.154,
+   "expected": 13.154,
+   "pass": true,
+   "ms": 254,
+   "answer": "The unemployment rate in Egypt in 2013 was 13.154% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Vietnam",
+    "year": "2022"
+   },
+   "status": 200,
+   "got": 1.57,
+   "expected": 1.57,
+   "pass": true,
+   "ms": 264,
+   "answer": "The unemployment rate in Vietnam in 2022 was 1.57% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Russia",
+    "year": "1998"
+   },
+   "status": 200,
+   "got": 13.261,
+   "expected": 13.261,
+   "pass": true,
+   "ms": 266,
+   "answer": "The unemployment rate in Russia in 1998 was 13.261% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Ivory Coast",
+    "year": "2018"
+   },
+   "status": 200,
+   "got": 2.852,
+   "expected": 2.852,
+   "pass": true,
+   "ms": 288,
+   "answer": "The unemployment rate in Ivory Coast in 2018 was 2.852% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Spain",
+    "year": "2012"
+   },
+   "status": 200,
+   "got": 24.789,
+   "expected": 24.789,
+   "pass": true,
+   "ms": 1246,
+   "answer": "The unemployment rate in Spain in 2012 was 24.789% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Greece",
+    "year": "2013"
+   },
+   "status": 200,
+   "got": 27.686,
+   "expected": 27.686,
+   "pass": true,
+   "ms": 1122,
+   "answer": "The unemployment rate in Greece in 2013 was 27.686% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Kenya"
+   },
+   "status": 200,
+   "got": 5.449,
+   "expected": 5.449,
+   "pass": true,
+   "ms": 1060,
+   "answer": "The unemployment rate in Kenya in 2025, the latest year published, was 5.449% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "World",
+    "year": "2020"
+   },
+   "status": 200,
+   "got": 6.588,
+   "expected": 6.58754697455279,
+   "pass": true,
+   "ms": 915,
+   "answer": "The unemployment rate in World in 2020 was 6.588% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "European Union",
+    "year": "2016"
+   },
+   "status": 200,
+   "got": 9.104,
+   "expected": 9.10423209617315,
+   "pass": true,
+   "ms": 372,
+   "answer": "The unemployment rate in European Union in 2016 was 9.104% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "DR Congo",
+    "year": "2017"
+   },
+   "status": 200,
+   "got": 4.613,
+   "expected": 4.613,
+   "pass": true,
+   "ms": 581,
+   "answer": "The unemployment rate in Democratic Republic of the Congo in 2017 was 4.613% of the labour force (World Bank series SL.UEM.TOTL.ZS, an ILO modelled estimate)."
+  }
+ ],
+ "refused": [
+  {
+   "question": {
+    "indicator": "inflation",
+    "country": "Nigeria"
+   },
+   "status": 200,
+   "said": "\"inflation\" is not covered. This service gives only the total unemployment rate (World Bank SL.UEM.TOTL.ZS).",
+   "pass": true
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Nigeria",
+    "year": "1965"
+   },
+   "status": 200,
+   "said": "The World Bank has no unemployment rate for Nigeria in 1965, so none is given. Nearest with a figure: 1991 (3.831%).",
+   "pass": true
+  },
+  {
+   "question": {
+    "indicator": "unemployment rate",
+    "country": "Narnia"
+   },
+   "status": 200,
+   "said": "No country called \"Narnia\" was found, so no rate is given. Send a country name or code.",
+   "pass": true
+  }
+ ]
+}

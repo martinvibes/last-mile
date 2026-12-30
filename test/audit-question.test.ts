@@ -1,0 +1,152 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from '../src/app.ts';
+import { audit } from '../src/services/audit.ts';
+import { chainIn, faultsIn, KNOWN_CONTRACTS, knownContract, split } from '../src/kit/audit-question.ts';
+import { isAddress } from '../src/kit/evm.ts';
+import { forgetAll } from '../src/kit/fetch.ts';
+import { BadInput } from '../src/kit/types.ts';
+import { rpcStub, stubFetch } from './stub.ts';
+
+beforeEach(() => forgetAll());
+const BANK = 'contract Bank { mapping(address => uint) balances; function withdraw() public { uint a = balances[msg.sender]; (bool ok,) = msg.sender.call{value: a}(""); require(ok); balances[msg.sender] = 0; } }';
+const A = `0x${'ab'.repeat(20)}`;
+const live = (code = '0x6001') => ({ 'sourcify.dev': 404, http: rpcStub({ eth_getCode: () => code, eth_call: () => { throw new Error('execution reverted'); }, eth_getStorageAt: () => `0x${'0'.repeat(64)}`, eth_blockNumber: () => '0x10', eth_getBlockByNumber: () => ({ timestamp: '0x6b30d000' }) }) });
+
+test('code inside a sentence is found and checked, whatever input it arrives in', async () => {
+  for (const q of [
+    { question: `What's wrong with the owner's contract here? ${BANK} Is it safe?` },
+    { question: `Audit this:\n\`\`\`solidity\n${BANK}\n\`\`\`\nThanks` },
+    { source: `Please audit the following Solidity contract: ${BANK}` },
+    { contract: BANK }, { query: BANK }, { prompt: `Check ${BANK}` },
+    { question: `Audit this contract: ${encodeURIComponent(BANK)}` },
+  ] as Record<string, string>[]) {
+    const r = await audit.run(await inputs(q));
+    assert.equal(r.fields.highest_severity, 'high', JSON.stringify(q).slice(0, 80));
+    assert.match(r.answer, /withdraw/);
+  }
+});
+/** What the service receives when a caller sends these names. */
+async function inputs(q: Record<string, string>): Promise<Record<string, string>> {
+  let got: Record<string, string> = {};
+  await createApp([{ ...audit, run: async (x) => { got = x; return { fields: {}, answer: '', sources: [] }; } }])(new Request('http://x/v1/contract-audit', { method: 'POST', body: JSON.stringify(q) }));
+  return got;
+}
+
+test('a few statements with no function around them are checked too', async () => {
+  const r = await audit.run({ question: 'Is this vulnerable? (bool ok, ) = msg.sender.call{value: amount}(""); require(ok); balances[msg.sender] -= amount;' });
+  assert.equal(r.fields.highest_severity, 'high');
+  assert.match(r.answer, /SWC-107/);
+  assert.doesNotMatch(r.answer, /snippet\(\)/i);
+});
+
+test('words before the code do not move its line numbers', () => {
+  assert.equal(split('Look at\nthis one:\ncontract T {\n uint a;\n}').code!.split('\n')[2], 'contract T {');
+  assert.equal(split('// one\n\npragma solidity ^0.8.0;\ncontract T { }').code!.split('\n')[2], 'pragma solidity ^0.8.0;');
+  assert.equal(split('Is the Uniswap contract safe?').code, null);
+  assert.equal(split('What does a function that sends Ether before updating do?').code, null);
+});
+
+test('the fault the question asks about is answered first, found or not', async () => {
+  const yes = await audit.run({ question: `Does this contract have a reentrancy problem? ${BANK}` });
+  assert.match(yes.answer, /^The code has reentrancy, in withdraw\(\), line 1/);
+  const no = await audit.run({ question: `Is there a tx.origin problem in this contract? ${BANK}` });
+  assert.match(no.answer, /^The rules found no tx\.origin check/);
+  assert.match(no.answer, /SWC-107/, 'the fault it does have is still told');
+});
+
+test('a question that only describes a fault gets that fault explained, and is told nothing was checked', async () => {
+  const cases: [string, RegExp][] = [
+    ['What is the vulnerability if a withdraw function sends ETH before updating the user balance?', /SWC-107/],
+    ['Is it safe to use tx.origin for authorization?', /SWC-115/],
+    ['Can block.timestamp be used as a source of randomness in a lottery?', /SWC-120/],
+    ['Is an unprotected selfdestruct function dangerous?', /SWC-106/],
+    ['Does Solidity 0.7 protect against integer overflow?', /SWC-101/],
+  ];
+  for (const [question, swc] of cases) {
+    const r = await audit.run({ question });
+    assert.match(r.answer, swc, question);
+    assert.match(r.answer, /no contract was checked/i);
+    assert.match(r.answer, /fix/i);
+    assert.equal(r.fields.highest_severity, undefined, 'a severity would read like the result of a check');
+    assert.ok((r.fields.described_faults as any[]).length);
+  }
+  assert.deepEqual(faultsIn('Who wrote this token?'), []);
+});
+
+test('an address or an explorer link in a sentence is read with its chain', async (t) => {
+  const calls = stubFetch(t, live());
+  const r = await audit.run({ question: `Is the contract at ${A} on Base safe to approve?` });
+  assert.equal(r.fields.chain, 'Base');
+  assert.ok(calls.every((u) => !u.includes('ethereum-rpc')));
+  assert.equal((await audit.run({ question: `Audit https://arbiscan.io/address/${A}#code` })).fields.chain, 'Arbitrum One');
+  assert.equal(chainIn('the base contract of this token'), null);
+  assert.equal(chainIn('a vault on BNB Chain that holds USDT')?.key, 'bsc');
+  assert.equal(chainIn('Audit the Polygon bridge')?.key, 'polygon');
+});
+
+test('a well-known contract is found by its name, and the answer says which address was read', async (t) => {
+  for (const c of KNOWN_CONTRACTS) assert.ok(isAddress(c.address), c.name);
+  assert.equal(new Set(KNOWN_CONTRACTS.map((c) => c.address.toLowerCase())).size, KNOWN_CONTRACTS.length);
+  assert.equal(knownContract('Audit the Uniswap V3 Router contract')?.name, 'Uniswap V3 SwapRouter');
+  assert.equal(knownContract('uniswap v2 router')?.name, 'Uniswap V2 Router 02');
+  assert.equal(knownContract('Is the Aave V3 lending pool safe?')?.name, 'Aave V3 Pool');
+  assert.equal(knownContract('WETH9 contract')?.name, 'WETH9');
+  assert.equal(knownContract('my router contract'), null);
+  stubFetch(t, live());
+  const r = await audit.run({ contract: 'Uniswap V2 Router' });
+  assert.equal(r.fields.contract, '0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D');
+  assert.match(r.answer, /Uniswap V2 Router 02/);
+  // The list holds addresses on Ethereum. On another chain the same name is another contract.
+  const other = await audit.run({ question: 'Audit the Uniswap V2 Router on Base' });
+  assert.equal(other.fields.highest_severity, undefined);
+  assert.match(other.answer, /nothing was checked/i);
+});
+
+test('a token named in a sentence is found', async (t) => {
+  stubFetch(t, live());
+  const r = await audit.run({ question: 'Can the owner of the USDT token contract freeze my funds?' });
+  assert.equal(String(r.fields.contract).toLowerCase(), '0xdac17f958d2ee523a2206206994597c13d831ec7');
+});
+
+test('a request with nothing to check says so and claims nothing', async () => {
+  for (const q of [{ question: 'hello there' }, { contract: '0x123' }, { contract: '0x1234...abcd' }, { source: 'hello there' }, { contract: 'My Own Staking Vault' }] as Record<string, string>[]) {
+    const r = await audit.run(q);
+    assert.match(r.answer, /nothing was checked/i, JSON.stringify(q));
+    assert.match(r.answer, /Solidity source/);
+    assert.equal(r.fields.highest_severity, undefined);
+    assert.equal(r.fields.findings, undefined);
+  }
+  assert.match((await audit.run({ contract: '0x1234...abcd' })).answer, /not a complete address/);
+  await assert.rejects(audit.run({}), BadInput);
+});
+
+test('a function on its own that changes the owner with no check is reported', async () => {
+  for (const f of ['function transferOwnership(address newOwner) public { owner = newOwner; }', 'function setAdmin(address a) external { admin = a; }', 'function kill() public { selfdestruct(payable(msg.sender)); }']) {
+    const r = await audit.run({ question: `Review this function for security issues: ${f}` });
+    assert.equal(r.fields.highest_severity, 'high', f);
+  }
+  const guarded = await audit.run({ source: 'function transferOwnership(address newOwner) public onlyOwner { owner = newOwner; }' });
+  assert.equal(guarded.fields.highest_severity, 'no known fault found');
+  const local = await audit.run({ source: 'function f(address a) public pure returns (address) { address owner = a; owner = a; return owner; }' });
+  assert.equal(local.fields.highest_severity, 'no known fault found');
+});
+
+test('a general question gets the faults to look for first', async () => {
+  const r = await audit.run({ question: 'What are common vulnerabilities in ERC-20 token contracts?' });
+  assert.match(r.answer, /reentrancy \(SWC-107\)/i);
+  assert.match(r.answer, /access control \(SWC-105\)/i);
+  assert.match(r.answer, /no contract was checked/i);
+  assert.match((await audit.run({ question: 'Audit my staking contract for vulnerabilities' })).answer, /nothing was checked/i, 'a request for an audit without the contract is not answered with general advice');
+});
+
+test('a described fault reads as a sentence', async () => {
+  assert.match((await audit.run({ question: 'Can a lottery use the blockhash?' })).answer, /^This describes a predictable random number \(SWC-120\)/);
+});
+
+test('a question about a power is answered first', async (t) => {
+  const src = `pragma solidity ^0.8.20; contract T { address owner; bool paused; mapping(address=>uint) balances; modifier onlyOwner() { require(msg.sender == owner); _; } function pause() external onlyOwner { paused = true; } }`;
+  stubFetch(t, { ...live(), 'sourcify.dev': { match: 'match', compilation: { name: 'T', compilerVersion: '0.8.20' }, proxyResolution: { isProxy: false, implementations: [] }, abi: [], sources: { 'T.sol': { content: src } } } });
+  const r = await audit.run({ question: `Can the contract ${A} on Ethereum be paused, and can new tokens be minted?` });
+  assert.match(r.answer, /^Its controllers can pause the contract or trading \(pause\)\. No function was found that can create new tokens\./);
+});

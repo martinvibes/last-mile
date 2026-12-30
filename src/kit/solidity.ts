@@ -106,7 +106,10 @@ export function check(source: string, only?: { contract?: string; version?: stri
   if (!/\b(?:contract|library|interface)\s+\w+[^;{]*\{/.test(code)) {
     const named = [...new Set([...code.matchAll(/\b(\w+)\s*\[[^\]]*\](?:\.\w+)*\s*(?:[-+*]?=(?!=))/g)].map((m) => m[1]))].filter((n) => !new RegExp(`\\b(?:memory|calldata)\\s+${n}\\b`).test(code));
     const pragma = /^\s*pragma[^;]*;/.exec(code)?.[0] ?? '';
-    code = `${pragma}contract Snippet{${named.map((n) => `mapping(address=>uint) ${n};`).join('')}${code.slice(pragma.length)}}`;
+    // A plain name that is written but never declared must be a record of the contract, such as its owner.
+    const ROLE = /^_?(?:owner|admin|creator|governor|governance|controller|minter|deployer)$/i;
+    const roles = [...new Set([...code.matchAll(/(?:^|[;{}])\s*(\w+)\s*=(?!=)/g)].map((m) => m[1]))].filter((n) => ROLE.test(n) && !new RegExp(`\\baddress\\s+(?:payable\\s+)?(?:(?:public|private|internal)\\s+)?${n}\\b`).test(code));
+    code = `${pragma}contract Snippet{${roles.map((n) => `address ${n};`).join('')}${named.map((n) => `mapping(address=>uint) ${n};`).join('')}${code.slice(pragma.length)}}`;
   }
   const pragmas = [...code.matchAll(/pragma\s+solidity\s+([^;]+);/g)].map((m) => m[1]);
   const v = /0?\.?(\d+)\.(\d+)/.exec((only?.version ?? pragmas[0] ?? '').replace(/^[^\d]*0\./, '0.')) ;

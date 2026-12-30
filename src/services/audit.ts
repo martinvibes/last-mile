@@ -2,6 +2,7 @@ import { cached, getJson, HttpError } from '../kit/fetch.ts';
 import { asAddress, chainByKey, CHAIN_NAMES, evmChains, findChain, isAddress, isSolana, pickBlock, selector, tryRead, withNode, ZERO, type Call, type Chain } from '../kit/evm.ts';
 import { nowIso } from '../kit/num.ts';
 import { accountKind, isSolanaAddress, readMint, slotTime, upgradeAuthority } from '../kit/solana.ts';
+import { chainIn, faultsIn, generalFaults, knownContract, powersIn, LOOSE, OTHER, SOLIDITY, split, VYPER, type Fault } from '../kit/audit-question.ts';
 import { check, type Finding, type Power } from '../kit/solidity.ts';
 import { coinAt, findCoin } from '../kit/tokens.ts';
 import { BadInput, SourcesDown, type Reply, type Service, type Source } from '../kit/types.ts';
@@ -13,9 +14,6 @@ const LIMITS = [
   'On 71 contracts from SmartBugs Curated that were kept aside while the rules were written, it pointed at the right place for 60 of 71 labelled faults.',
 ];
 const RULES: Source = { name: 'SWC Registry (the numbered list of known contract faults)', url: 'https://swcregistry.io', read_at: '', note: 'names and numbers of the faults' };
-const SOLIDITY = /\b(?:contract|library|interface)\s+\w+[^;{]*\{|\bfunction\b[^;{]*\([^)]*\)[^;{]*\{|\bconstructor\s*\([^)]*\)[^;{]*\{|\bpragma\s+solidity\b/;
-const OTHER = /\buse\s+(?:anchor_lang|solana_program|ink|cosmwasm_std)\b|#\[(?:program|ink|entry_point)|\bpub\s+(?:fn|mod)\b/;
-const VYPER = /^\s*@(?:external|internal|view|payable|deploy)\b|^\s*#\s*@version|^\s*def\s+\w+\(/m;
 
 const POWER_WORDS: Record<Power['power'], string> = { mint: 'create new tokens', freeze: 'freeze or block accounts', pause: 'pause the contract or trading', upgrade: 'replace the code', seize: 'take or destroy other people\'s tokens', fees: 'change the fees' };
 const list = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
@@ -36,14 +34,42 @@ const RANK = { high: 0, medium: 1, low: 2 };
 const counts = (f: Named[]) => ({ high: f.filter((x) => x.severity === 'high').length, medium: f.filter((x) => x.severity === 'medium').length, low: f.filter((x) => x.severity === 'low').length });
 const worst = (f: Named[]) => f[0]?.severity ?? 'no known fault found';
 
+const MORE = 'To have a contract checked, send its Solidity source, or its full address and chain.';
+const nothing = (why: string, fields: Record<string, unknown> = {}): Reply => ({ fields, answer: `${why}, so nothing was checked. ${MORE}`, as_of: nowIso(), sources: [] });
+
+/** What the question asks about comes first, found or not. */
+function answered(r: Reply, about: Fault[], asked: string[] = []): Reply {
+  const say: string[] = [], { findings, powers, highest_severity: read, ownership, is_proxy: proxy } = r.fields as { findings?: Named[]; powers?: { power: string; functions: string[] }[]; highest_severity?: string; ownership?: string; is_proxy?: boolean };
+  if (read && powers && !ownership) for (const p of asked) {
+    const words = POWER_WORDS[p as Power['power']], hit = powers.find((x) => x.power === p);
+    if (hit) say.push(`Its controllers can ${words} (${hit.functions.join(', ')}).`);
+    else if (!(p === 'upgrade' && proxy)) say.push(`No function was found that can ${words}.`);
+  }
+  if (read && findings) for (const f of about) {
+    const hit = findings.find((x) => f.rules.includes(x.id));
+    say.push(hit ? `The code has ${f.one}, ${place(hit).replace(/^in the file/, 'in the code sent')}.` : `The rules found no ${f.one.replace(/^an? /, '')} in the code.`);
+  }
+  return say.length ? { ...r, answer: `${say.join(' ')} ${r.answer}` } : r;
+}
+
+/** A question about faults, with no contract to look at. */
+const NONE_SENT = 'No contract was checked, because the question holds no code and no address.';
+const swcOf = (f: Fault) => (f.swc ? ` (${f.swc})` : '');
+const explained = (faults: Fault[], answer: string): Reply => ({
+  fields: { described_faults: faults.map(({ title, swc, severity, why, fix }) => ({ title, ...(swc ? { swc } : {}), severity, why, fix })) },
+  answer: `${answer} ${NONE_SENT} ${MORE}`, as_of: nowIso(), sources: [{ ...RULES, read_at: nowIso() }],
+});
+const explain = (about: Fault[]) => explained(about, about.map((f, i) => `${i ? 'It also touches on' : 'This describes'} ${f.one}${swcOf(f)}, a ${f.severity}-severity fault: ${f.why} The fix: ${f.fix}`).join(' '));
+const advise = (faults: Fault[]) => explained(faults, `The faults to look for first are: ${faults.map((f, i) => `${i + 1}. ${f.title}${swcOf(f)}: ${f.why} Fix: ${f.fix}`).join(' ')}`);
+
 function fromCode(source: string): Reply {
   if (!SOLIDITY.test(source)) {
-    const language = OTHER.test(source) ? 'Rust' : VYPER.test(source) ? 'Vyper' : null;
-    if (!language) throw new BadInput('That does not look like contract code. Send Solidity source, or a contract address with its chain.');
+    const language = OTHER.test(source) ? 'Rust' : 'Vyper';
     return { fields: { language }, answer: `This is ${language} code. The fixed rules here cover Solidity only, so it was not checked and nothing is claimed about it.`, as_of: nowIso(), sources: [] };
   }
-  const r = check(source);
-  const { findings, powers } = r;
+  const r = check(source), loose = source.includes(`function ${LOOSE}() public {`);
+  // Without the function around them, nobody can say who may run these lines.
+  const findings = r.findings.filter((f) => !(loose && f.id.startsWith('open-'))).map((f) => (f.function === LOOSE ? { ...f, function: '' } : f)), powers = r.powers;
   return {
     fields: { highest_severity: worst(findings), finding_counts: counts(findings), contracts: r.contracts, ...(r.solidity ? { solidity: r.solidity } : {}), powers, findings },
     answer: `Automated check of the Solidity code sent. ${tell(findings)}${powers.length ? ` Whoever holds the special roles can ${list(powers.map((p) => `${POWER_WORDS[p.power]} (${p.functions.join(', ')})`))}.` : ''} ${NOT_AN_AUDIT}`,
@@ -195,6 +221,15 @@ async function fromSolana(chain: Chain, address: string): Promise<Reply | null> 
   };
 }
 
+const ADDRESS = /\b0x[0-9a-fA-F]{40}\b|\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/;
+/** A token named in a sentence: "the USDT token contract", "$PEPE", or a well-known symbol on its own. */
+function tokenIn(text: string, chain?: string) {
+  const whole = text.length <= 40 ? findCoin(text, chain) : null;
+  if (whole) return whole;
+  const names = [...text.matchAll(/\$([A-Za-z][A-Za-z0-9.]{1,11})\b|\b([A-Z][A-Za-z0-9.]{1,11})(?=\s+(?:\w+\s+)?(?:token|stablecoin|coin|contract)\b)|\b(USDC|USDT|DAI|WETH|WBTC|LINK|UNI|AAVE|SHIB|PEPE|PYUSD|BONK|JUP)\b/g)].map((m) => m[1] ?? m[2] ?? m[3]);
+  return names.filter((n) => !/^(?:the|this|that|my|our|your|a|an|is|smart|solidity|erc\d*|nft|can|does|audit|check|review|safe|gnosis)$/i.test(n)).map((n) => findCoin(n, chain)).find(Boolean) ?? null;
+}
+
 export const audit: Service = {
   id: 'contract-audit',
   intent: 'SMART_CONTRACT_AUDIT_GENERAL',
@@ -202,13 +237,15 @@ export const audit: Service = {
   description: 'Checks a smart contract with fixed rules. Send Solidity source, or a contract address and chain: it names known faults with function, line, SWC number and fix, and says who can mint, freeze, pause or upgrade. For Solana tokens it reads the mint and freeze authority. An automated check, not a full audit.',
   method: 'POST',
   params: [
-    { name: 'source', type: 'string', required: false, max: 400_000, description: 'The Solidity source code to check, exactly as written, with its line breaks. Use this when the question includes code.', aliases: ['code', 'source_code', 'contract_code', 'solidity', 'content', 'text'] },
-    { name: 'contract', type: 'string', required: false, description: 'The contract or token address, with its chain if known: "0x… on Base". Use this when the question names a deployed contract. A well-known token symbol also works.', aliases: ['address', 'contract_address', 'token', 'token_address', 'mint', 'q', 'query', 'question'] },
+    { name: 'question', type: 'string', required: false, max: 400_000, description: "The user's whole request, copied word for word, with any code or contract address in it. Always send this, also when the other inputs are filled.", aliases: ['q', 'query', 'prompt', 'request', 'task', 'message', 'input', 'text'] },
+    { name: 'source', type: 'string', required: false, max: 400_000, description: 'The Solidity source code to check, exactly as written, with its line breaks. Use this when the question includes code.', aliases: ['code', 'source_code', 'contract_code', 'solidity', 'content'] },
+    { name: 'contract', type: 'string', required: false, max: 400_000, description: 'The contract or token address, with its chain if known: "0x… on Base". Use this when the question names a deployed contract. A well-known contract name or token symbol also works.', aliases: ['address', 'contract_address', 'token', 'token_address', 'mint'] },
     { name: 'chain', type: 'string', required: false, description: 'Chain name, if it is not already part of contract.', aliases: ['network', 'blockchain'] },
   ],
   example: { contract: '0xdAC17F958D2ee523a2206206994597C13D831ec7', chain: 'Ethereum' },
   mapping: {
     input: {
+      question: { from: 'question', how: "The user's whole request, copied word for word, code and addresses included." },
       source: { from: 'source', how: 'The contract code in the question, exactly as written. Leave out when the question names a deployed contract instead.' },
       contract: { from: 'contract', how: 'The contract or token address in the question. Leave out when the question includes the code.' },
       chain: { from: 'chain', how: 'The chain the question names, such as ethereum, base or solana.' },
@@ -216,30 +253,37 @@ export const audit: Service = {
     output: Object.fromEntries(['highest_severity', 'findings', 'powers', 'verified_source'].map((f) => [f, { path: f }])),
   },
   async run(q) {
-    const looksLikeCode = (s?: string) => !!s && (SOLIDITY.test(s) || OTHER.test(s) || VYPER.test(s));
-    const code = [q.source, q.contract].find(looksLikeCode);
-    if (code) return fromCode(code);
-    const asked = q.contract ?? (/0x[0-9a-fA-F]{40}\b/.test(q.source ?? '') ? q.source : undefined);
-    if (!asked) return fromCode(q.source ?? '');
-    const { token, chain: named } = splitToken(asked);
+    const said = [q.source, q.question, q.contract].filter((x): x is string => !!x);
+    if (!said.length) throw new BadInput(`Nothing was sent to check. ${MORE}`);
+    const parts = said.map(split), prose = parts.map((p) => p.prose).join(' '), about = faultsIn(prose);
+    const code = parts.find((p) => p.code)?.code;
+    if (code) return answered(fromCode(code), about, powersIn(prose));
+
     if (q.chain && !findChain(q.chain)) return { fields: { requested_chain: q.chain }, answer: `The chain "${q.chain}" is not supported, so nothing was checked. Supported: ${CHAIN_NAMES}.`, sources: [] };
-    const chain = q.chain ? findChain(q.chain) : named ? chainByKey(named) : null;
-    const coin = isAddress(token) || isSolanaAddress(token) ? coinAt(token) : findCoin(token, chain?.key);
-    let address = token;
+    const target = q.contract ?? said.find((x) => ADDRESS.test(x)) ?? said[0];
+    const { token, chain: named } = splitToken(target);
+    const chain = q.chain ? findChain(q.chain) : named ? chainByKey(named) : chainIn(prose);
+    let address = token, coin = isAddress(token) || isSolanaAddress(token) ? coinAt(token) : null, known: { name: string; address: string } | null = null;
     if (!isAddress(token) && !isSolanaAddress(token)) {
-      const at = coin && (chain ? coin.at[chain.key] : Object.values(coin.at)[0]);
+      known = !chain || chain.key === 'ethereum' ? knownContract(target) : null;
+      coin = known ? null : tokenIn(token, chain?.key) ?? (q.question ? tokenIn(q.question, chain?.key) : null);
+      const at = known?.address ?? (coin && (chain ? coin.at[chain.key] : Object.values(coin.at)[0]));
       if (!at) {
-        if (/^0x/i.test(token) || !/^[\w$.-]{2,12}$/.test(token)) throw new BadInput('Give a full contract address and its chain, or the Solidity source.');
-        return { fields: { token }, answer: `No contract called "${token}" is known${chain ? ` on ${chain.name}` : ''}, so nothing was checked. Send its address and chain, or its Solidity source.`, as_of: nowIso(), sources: [] };
+        const piece = /\b0x[0-9a-f]*(?:\s?(?:\.{2,3}|…)\s?[0-9a-f]+)?/i.exec(target)?.[0];
+        if (piece) return nothing(`${piece} is not a complete address`);
+        const general = generalFaults(prose);
+        if (about.length || general.length) return about.length ? explain(about) : advise(general);
+        if (q.contract) return nothing(`No contract called "${token.slice(0, 80)}" is known${chain ? ` on ${chain.name}` : ''}`, { requested_contract: token.slice(0, 80) });
+        return nothing('The request holds no Solidity code, no contract address and no contract name known here');
       }
       address = at;
     }
     const home = coin && Object.keys(coin.at).find((k) => coin.at[k].toLowerCase() === address.toLowerCase());
-    const where = chain ? [chain] : home ? [chainByKey(home)] : isAddress(address) ? evmChains : [chainByKey('solana'), chainByKey('solana-devnet')];
-    if (where.some((c) => isSolana(c) !== !isAddress(address))) throw new BadInput(`${address} is not an address on ${where[0].name}.`);
+    const where = chain ? [chain] : known ? [chainByKey('ethereum')] : home ? [chainByKey(home)] : isAddress(address) ? evmChains : [chainByKey('solana'), chainByKey('solana-devnet')];
+    if (where.some((c) => isSolana(c) !== !isAddress(address))) return nothing(`${address} is not an address on ${where[0].name}`, { contract: address });
     const tried = await Promise.all(where.map((c) => (isSolana(c) ? fromSolana(c, address) : fromChain(c, address)).catch((e: Error) => e)));
     const hit = tried.find((r) => r && !(r instanceof Error));
-    if (hit) return hit as Reply;
+    if (hit) return answered(known ? { ...(hit as Reply), answer: `${known.name} is the contract at ${known.address} on Ethereum. ${(hit as Reply).answer}` } : (hit as Reply), about, powersIn(prose));
     const failed = tried.find((r) => r instanceof Error);
     if (failed) throw failed instanceof BadInput ? failed : new SourcesDown((failed as Error).message);
     const what = isAddress(address) ? 'contract' : 'token';

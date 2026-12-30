@@ -188,12 +188,6 @@ test('a Solana token shows what kind of account holds each power, and whether th
   assert.match(open.answer, /that program can still be changed by its upgrade authority US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx/);
 });
 
-test('nothing to check, or text that is not code, is refused', async () => {
-  await assert.rejects(audit.run({}), BadInput);
-  await assert.rejects(audit.run({ source: 'hello there' }), BadInput);
-  await assert.rejects(audit.run({ contract: '0x123' }), BadInput);
-});
-
 test('a function sent on its own is checked, and code in another language is not guessed at', async () => {
   const r = await audit.run({ source: 'function withdraw() public {\n  uint a = balances[msg.sender];\n  (bool ok,) = msg.sender.call{value: a}("");\n  require(ok);\n  balances[msg.sender] = 0;\n}' });
   assert.match(r.answer, /SWC-107/);

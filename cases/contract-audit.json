@@ -228,10 +228,20 @@
     "contract": "0x123"
    },
    "status": [
-    400
+    200
    ],
    "absent": "highest_severity",
-   "says": "full contract address"
+   "says": "not a complete address"
+  },
+  {
+   "q": {
+    "question": "Audit my staking contract for vulnerabilities"
+   },
+   "status": [
+    200
+   ],
+   "absent": "highest_severity",
+   "says": "nothing was checked"
   }
  ]
 }

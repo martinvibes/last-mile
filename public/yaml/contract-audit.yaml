@@ -17,6 +17,11 @@ endpoints:
     params:
       body:
         optional:
+          - name: question
+            type: string
+            intents:
+              - '*'
+            description: The user's whole request, copied word for word, with any code or contract address in it. Always send this, also when the other inputs are filled.
           - name: source
             type: string
             intents:
@@ -26,7 +31,7 @@ endpoints:
             type: string
             intents:
               - '*'
-            description: 'The contract or token address, with its chain if known: "0x… on Base". Use this when the question names a deployed contract. A well-known token symbol also works.'
+            description: 'The contract or token address, with its chain if known: "0x… on Base". Use this when the question names a deployed contract. A well-known contract name or token symbol also works.'
           - name: chain
             type: string
             intents:
@@ -36,18 +41,27 @@ input_schema:
   type: object
   required: []
   properties:
+    question:
+      type: string
+      description: The user's whole request, copied word for word, with any code or contract address in it. Always send this, also when the other inputs are filled.
     source:
       type: string
       description: The Solidity source code to check, exactly as written, with its line breaks. Use this when the question includes code.
     contract:
       type: string
-      description: 'The contract or token address, with its chain if known: "0x… on Base". Use this when the question names a deployed contract. A well-known token symbol also works.'
+      description: 'The contract or token address, with its chain if known: "0x… on Base". Use this when the question names a deployed contract. A well-known contract name or token symbol also works.'
     chain:
       type: string
       description: Chain name, if it is not already part of contract.
 output_schema:
   type: object
   properties:
+    described_faults:
+      type: array
+      description: Faults the question describes, explained, when no contract was sent.
+    requested_contract:
+      type: string
+      description: Name asked for, when no such contract is known.
     highest_severity:
       type: string
       description: 'Highest severity found: high, medium, low or none.'
@@ -148,6 +162,9 @@ intent_mapping:
   SMART_CONTRACT_AUDIT_GENERAL:
     endpoint: /contract-audit
     input:
+      question:
+        from: question
+        how: The user's whole request, copied word for word, code and addresses included.
       source:
         from: source
         how: The contract code in the question, exactly as written. Leave out when the question names a deployed contract instead.

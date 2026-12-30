@@ -59,6 +59,7 @@ export const returns: Record<string, Returns> = {
     latitude: ['number', 'Latitude in degrees.'], longitude: ['number', 'Longitude in degrees.'], airport: ['object', 'Current report and forecast from the airport, when one was asked for.'],
   },
   'contract-audit': {
+    described_faults: ['array', 'Faults the question describes, explained, when no contract was sent.'], requested_contract: ['string', 'Name asked for, when no such contract is known.'],
     highest_severity: ['string', 'Highest severity found: high, medium, low or none.'], finding_counts: ['object', 'Number of findings at each severity.'], findings: ['array', 'Each finding with its line and reason.'], powers: ['array', 'What the owner can do, such as mint or freeze.'], controlled_by: ['array', 'Who holds those powers.'],
     contract: ['string', 'Contract address.'], chain: ['string', 'Blockchain.'], contract_name: ['string', 'Name in the verified source.'], contracts: ['array', 'Contracts found in the source given.'], compiler: ['string', 'Compiler version.'], solidity: ['string', 'Solidity version the source asks for.'],
     verified_source: ['boolean', 'Whether the source is published and verified.'], is_proxy: ['boolean', 'Whether it passes calls to another contract.'], implementation: ['string', 'Contract behind the proxy.'], ownership: ['string', 'State of the ownership.'], block: ['integer', 'Block it was read at.'],

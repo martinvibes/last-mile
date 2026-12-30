@@ -18,7 +18,8 @@ const tokens = [['0xdAC17F958D2ee523a2206206994597C13D831ec7', 'Ethereum'], ['0x
 const failures = [
   { q: { contract: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', chain: 'Ethereum' }, status: [200], absent: 'highest_severity', says: 'no contract' },
   { q: { source: 'use anchor_lang::prelude::*;\n#[program]\npub mod vault { pub fn take(ctx: Context<Take>) -> Result<()> { Ok(()) } }' }, status: [200], absent: 'highest_severity', says: 'Solidity only' },
-  { q: { contract: '0x123' }, status: [400], absent: 'highest_severity', says: 'full contract address' },
+  { q: { contract: '0x123' }, status: [200], absent: 'highest_severity', says: 'not a complete address' },
+  { q: { question: 'Audit my staking contract for vulnerabilities' }, status: [200], absent: 'highest_severity', says: 'nothing was checked' },
 ];
 writeFileSync('cases/contract-audit.json', JSON.stringify({ cases: [...cases, ...tokens], failures }, null, 1) + '\n');
 console.log(cases.map((c) => `${c.ref} (${c.q.source.length})`).join('\n'), `\n${cases.length + tokens.length} cases`);
