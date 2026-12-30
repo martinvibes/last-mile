@@ -142,16 +142,16 @@
   "tx": "0x96ae824d58cf208ba5d7129043ccdad88f9048a6bd60fdcc3c45a95cfa4c80e8"
  },
  "contract-audit": {
-  "state": "rejected",
+  "state": "sent",
   "registration_id": "7445",
   "slug": "last-mile-contract-audit",
   "intent": "SMART_CONTRACT_AUDIT_GENERAL",
-  "hash": "0xa95d09ca9095a5eb073d274bfcc82cebfd316f24e674f2f273d21da8bc588438",
+  "hash": "0xdb9a05c6d0936d5e45e9b575f63dbad99ccb183e1c614ea2de2fb2a55bdb0cdb",
   "url": "https://last-mile-services.vercel.app/yaml/contract-audit.yaml",
   "sent_at": "2026-12-28T10:36:23Z",
   "tx": "0x23ab8c3c645440bfad9a9045f3cfbb71146bb2f2141a0b4d7cb9b7d4ccf3fd28",
-  "update_tx": "0xc08e6e0d5d7eba3304b9bdc34a95404a676fefd226522872a4ac268b18a125da",
-  "updated_at": "2026-12-30T11:05:37Z",
+  "update_tx": "0xe644c47b1c40e26a3d5bcd1d19abd6a9286a887cbb6264351feb31a84c96fdcf",
+  "updated_at": "2026-12-30T11:29:01Z",
   "reason": "failed validation for SMART_CONTRACT_AUDIT_GENERAL: answered 5 of 5; 1 of 5 graded answers scored at least halfway from the known-bad to the known-good answer; needs 3. This will NOT be retried: fix the miner and re-submit the registration with updateMiner()."
  },
  "task-boss": {

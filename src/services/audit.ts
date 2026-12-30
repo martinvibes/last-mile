@@ -157,10 +157,11 @@ async function fromBytecode(hex: string, prose: string): Promise<Reply> {
 async function fromCode(source: string, prose = ''): Promise<Reply> {
   const loose = source.includes(`function ${LOOSE}() public {`), sent = loose ? source.replace(`function ${LOOSE}() public { `, '').replace(/ \}$/, '') : source;
   if (!SOLIDITY.test(source)) {
-    const language = OTHER.test(source) ? 'Rust' : 'Vyper';
-    const rules: Reply = { fields: { language }, answer: `This is ${language} code. ${RULES_ONLY}, so it was not checked and nothing is claimed about it.`, as_of: nowIso(), sources: [] };
+    // A bare "def" may be Python just as well, so only marks that Vyper alone uses name it.
+    const language = OTHER.test(source) ? 'Rust' : /^\s*@(?:external|internal|view|payable|deploy)\b|^\s*#\s*(?:@version|pragma version)/m.test(source) ? 'Vyper' : undefined;
+    const rules: Reply = { fields: { ...(language ? { language } : {}) }, answer: `This is ${language ?? 'not Solidity'} code. ${RULES_ONLY}, so it was not checked and nothing is claimed about it.`, as_of: nowIso(), sources: [] };
     const seen = await review({ request: prose, code: sent, rules: [] });
-    return seen ? reviewed(rules, seen, [`${RULES_ONLY}, so only the model read this ${language} code.`]) : rules;
+    return seen ? reviewed(rules, seen, [`${RULES_ONLY}, so only the model read this ${language ? `${language} ` : ''}code.`]) : rules;
   }
   const rules = byRules(source, prose, loose), seen = await review({ request: prose, code: sent, rules: rules.fields.findings as Named[] });
   return seen ? reviewed(rules, seen, LIMITS) : rules;

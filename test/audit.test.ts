@@ -291,3 +291,10 @@ test('a pool that locks itself and takes payment through a callback raises no al
   has('open-mint', `${pool}function mint(address to, uint a) external { balances[to] += a; IMintCallback(msg.sender).mintCallback(a); }`);
   assert.ok(!check('pragma solidity =0.7.6; contract P { using LowGasSafeMath for uint256; uint total; mapping(address => uint) balances; function burn(uint a) external { balances[msg.sender] = total - a; } }').findings.some((f) => f.id === 'overflow'));
 });
+
+test('plain Python is not called Vyper', async () => {
+  const python = await audit.run({ source: 'def add(a, b):\n    return a + b' }), vyper = await audit.run({ source: '# @version 0.3.10\n@external\ndef add(a: uint256, b: uint256) -> uint256:\n    return a + b' });
+  assert.equal(python.fields.language, undefined);
+  assert.match(python.answer, /^This is not Solidity code\b/);
+  assert.equal(vyper.fields.language, 'Vyper');
+});
