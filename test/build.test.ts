@@ -25,9 +25,11 @@ test('the packaged site answers requests and carries every setup file unchanged'
     assert.equal(r.status, 200);
     assert.ok(((await r.json()) as any).rate_pct > 0);
     for (const x of services) assert.equal(readFileSync(join(out, 'static/yaml', `${x.id}.yaml`), 'utf8'), readFileSync(`public/yaml/${x.id}.yaml`, 'utf8'));
-    const page = readFileSync(join(out, 'static/index.html'), 'utf8');
+    const page = readFileSync(join(out, 'static/index.html'), 'utf8') + readFileSync(join(out, 'static/docs/index.html'), 'utf8');
+    assert.equal(Object.keys(JSON.parse(readFileSync(join(out, 'static/openapi.json'), 'utf8')).paths).length, services.length);
+    assert.match(readFileSync(join(out, 'static/llms.txt'), 'utf8'), /^# Last Mile/);
     for (const x of services) assert.ok(page.includes(`/v1/${x.id}?`), x.id);
-    for (const [, file] of (page + readFileSync(join(out, 'static/style.css'), 'utf8')).matchAll(/(?:src|href|url)(?:="|\(["']?)(\/[\w./-]+\.\w+)["')]/g)) assert.ok(existsSync(join(out, 'static', file)), file);
+    for (const [, file] of (page + readFileSync(join(out, 'static/style.css'), 'utf8') + readFileSync(join(out, 'static/docs.css'), 'utf8')).matchAll(/(?:src|href|url)(?:="|\(["']?)(\/[\w./-]+\.\w+)["')]/g)) assert.ok(existsSync(join(out, 'static', file)), file);
     assert.ok(existsSync(join(out, 'config.json')));
     assert.doesNotMatch(page + readFileSync(join(fn, conf.handler), 'utf8'), /\/Users\/|@gmail/); // nothing personal in what we publish
   } finally { s.closeAllConnections(); s.close(); rmSync(out, { recursive: true }); }

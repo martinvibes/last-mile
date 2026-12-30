@@ -2,6 +2,9 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { build, type PluginBuild } from 'esbuild';
+import { inventory } from '../entry/inventory.ts';
+import { docs } from '../src/docs.ts';
+import { llms, openapi } from '../src/machine.ts';
 import { page, type Result } from '../src/page.ts';
 import { services } from '../src/services/index.ts';
 
@@ -19,8 +22,8 @@ await build({ plugins: [dataApart], supported: { 'import-attributes': true }, en
 writeFileSync(join(fn, '.vc-config.json'), JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, maxDuration: 60 }));
 
 cpSync('public', web, { recursive: true });
-cpSync('src/front/style.css', join(web, 'style.css'));
-await build({ entryPoints: ['src/front/main.ts'], outfile: join(web, 'app.js'), bundle: true, platform: 'browser', target: 'es2022', format: 'esm', minify: true, logLevel: 'warning' });
+for (const css of ['style.css', 'docs.css']) cpSync(`src/front/${css}`, join(web, css));
+for (const [from, to] of [['main', 'app'], ['docs', 'docs']]) await build({ entryPoints: [`src/front/${from}.ts`], outfile: join(web, `${to}.js`), bundle: true, platform: 'browser', target: 'es2022', format: 'esm', minify: true, logLevel: 'warning' });
 const results = new Map<string, Result>();
 if (existsSync('evidence')) {
   cpSync('evidence', join(web, 'evidence'), { recursive: true });
@@ -32,6 +35,11 @@ if (existsSync('evidence')) {
 const film = existsSync('demo/demo.mp4');
 if (film) { cpSync('demo/demo.mp4', join(web, 'demo.mp4')); cpSync('demo/captions.vtt', join(web, 'demo.vtt')); }
 writeFileSync(join(web, 'index.html'), page(services, results, film));
+const rows = inventory();
+mkdirSync(join(web, 'docs'));
+writeFileSync(join(web, 'docs/index.html'), docs(rows));
+writeFileSync(join(web, 'openapi.json'), JSON.stringify(openapi(rows), null, 1));
+writeFileSync(join(web, 'llms.txt'), llms(rows));
 writeFileSync(join(out, 'config.json'), JSON.stringify({
   version: 3,
   routes: [

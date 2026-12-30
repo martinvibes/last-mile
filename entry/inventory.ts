@@ -35,12 +35,12 @@ const SOURCES: Record<string, string> = {
 };
 
 type Asked = { question: Record<string, string>; got?: unknown; expected?: unknown; pass: boolean; answer?: string; said?: string };
-export type Row = About & { id: string; title: string; slug: string; registration_id: string; intent: string; state: string; tested: string; evidence: string; right: number; of: number; refused: number; refusals: number; median_ms: number; slowest_ms: number; compared_with: string; sources: string; code: string; service: Service; answers: Asked[]; refusedAnswers: Asked[] };
+export type Row = About & { id: string; title: string; slug: string; registration_id: string; tx: string; intent: string; state: string; tested: string; evidence: string; right: number; of: number; refused: number; refusals: number; median_ms: number; slowest_ms: number; compared_with: string; sources: string; code: string; service: Service; answers: Asked[]; refusedAnswers: Asked[] };
 export function inventory(): Row[] {
   const registry = json('registry.json'), files = readdirSync(new URL('evidence/', root)).sort();
   return services.map((s) => {
     const evidence = files.filter((f) => new RegExp(`^\\d{4}-\\d\\d-\\d\\d-${s.id}\\.json$`).test(f)).at(-1)!, e = json(`evidence/${evidence}`), r = registry[s.id];
-    return { ...ABOUT[s.id], id: s.id, title: s.title.replace(/^Last Mile /, ''), slug: r.slug, registration_id: r.registration_id, intent: r.intent, state: r.state, tested: e.tested_at.slice(0, 10), evidence, right: e.right, of: e.of, refused: e.impossible_questions_right, refusals: e.impossible_questions, median_ms: e.median_ms, slowest_ms: e.slowest_ms, compared_with: e.compared_with, sources: SOURCES[s.id], code: `src/services/${CODE.get(s.id)}`, service: s, answers: e.answers, refusedAnswers: e.refused };
+    return { ...ABOUT[s.id], id: s.id, title: s.title.replace(/^Last Mile /, ''), slug: r.slug, registration_id: r.registration_id, tx: r.tx, intent: r.intent, state: r.state, tested: e.tested_at.slice(0, 10), evidence, right: e.right, of: e.of, refused: e.impossible_questions_right, refusals: e.impossible_questions, median_ms: e.median_ms, slowest_ms: e.slowest_ms, compared_with: e.compared_with, sources: SOURCES[s.id], code: `src/services/${CODE.get(s.id)}`, service: s, answers: e.answers, refusedAnswers: e.refused };
   });
 }
 
