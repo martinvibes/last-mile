@@ -142,3 +142,11 @@ test("what Telegraph's node asks is logged, short, and never a private document"
   assert.match(seen[2].said, /^Missing 'word'/);
   assert.ok(lines.every((l) => l.length < 2500));
 });
+
+test('an input the service does not take is named in the limits, so nobody thinks it was used', async () => {
+  const limits = async (path: string, init?: RequestInit) => (await (await get(createApp([echo]), path, init)).json()).limits;
+  assert.deepEqual(await limits('/v1/echo?word=hi&date=1985-05-01&Times=2'), ['The input "date" was not used. This service takes: word, times.', 'none']);
+  assert.deepEqual(await limits('/v1/echo', { method: 'POST', body: JSON.stringify({ q: 'hi', date: '1985', year: 1985 }) }), ['The inputs "date" and "year" were not used. This service takes: word, times.', 'none']);
+  assert.deepEqual(await limits('/v1/echo?q=hi&TIMES=2&date='), ['none']);
+  assert.doesNotMatch(JSON.stringify(await limits(`/v1/echo?word=hi&${'x'.repeat(500)}=1`)), /x{50}/);
+});

@@ -1,0 +1,236 @@
+{
+ "grader": "claude-opus-5-6",
+ "graded_at": "2026-12-30T12:02:18.704Z",
+ "passed": false,
+ "not_met": [
+  "CH06-R1 PARTIAL: The mint, network, official listing and owner program are exact and match the reference. The locked requirement also asks for the decimal scale, and the answer never states that USDC has 6 decimals. It can only be inferred from the precision of the supply figure and the raw amounts inside the Jupiter URLs. Scaling is applied correctly throughout, but an explicitly required attribute is absent.",
+  "CH06-R5 PARTIAL: The Solana supply is sourced, timestamped, correctly scaled and within about 20 USDC of the reference taken 273 slots earlier. A top-10 share is given with source and time, and the arithmetic holds (39.32% of 7.876bn is about 3.10bn). However, the answer never says whether 'holders' means token accounts or owners, which the contract asks for and which its constraint on undefined concentration covers. It discloses that the top 10 are unidentified but not this definitional gap."
+ ],
+ "assessment": {
+  "case_id": "CH06",
+  "answer_id": "b37bd973ad6b",
+  "requirements_integrity_sha256": "58d25822fb143e6aa983b930ee6aad60db4aa7b6e5cc0cb7bcedd0fa1bb75337",
+  "rubric_version": "1.0",
+  "requirement_verdicts": [
+   {
+    "requirement_id": "CH06-R1",
+    "delivery_status": "PARTIALLY_DELIVERED",
+    "usable_fulfilment_status": "PARTIAL",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "**Mint:** `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`",
+     "Circle's contract address page lists this exact mint for Solana mainnet",
+     "USDC uses the standard Solana Token program, `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA`",
+     "7,876,069,454.826845 USDC (six decimal places shown, scale not stated)"
+    ],
+    "reference_ids": [
+     "REF-SOLANA"
+    ],
+    "justification": "The mint, network, official listing and owner program are exact and match the reference. The locked requirement also asks for the decimal scale, and the answer never states that USDC has 6 decimals. It can only be inferred from the precision of the supply figure and the raw amounts inside the Jupiter URLs. Scaling is applied correctly throughout, but an explicitly required attribute is absent.",
+    "verified_subclaims": [
+     "Mint address and network",
+     "Owner program Tokenkeg…",
+     "Supply and quote amounts are scaled consistently with 6 decimals"
+    ],
+    "uncertainties": [
+     "A more lenient reading could accept the six-place supply figure and raw URL amounts as implicit delivery of decimals"
+    ]
+   },
+   {
+    "requirement_id": "CH06-R2",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "Circle Internet Financial Europe SAS (LEI 969500OYUDADGZKCR583), regulated by France's ACPR",
+     "Circle Internet Financial LLC (Delaware), which serves holders outside the EEA",
+     "Circle's contract address page lists this exact mint for Solana mainnet (undated page, read about 11:55 UTC)"
+    ],
+    "reference_ids": [],
+    "justification": "Both legal issuers are named and mapped to jurisdictions using Circle's MiCA white paper, and the mint is tied to Circle's own contract address page with a read time. The supplied references do not include the issuer documents, so the details are not independently verified.",
+    "verified_subclaims": [],
+    "uncertainties": [
+     "LEI, white paper dates and reserve figures were not checked against a supplied reference"
+    ]
+   },
+   {
+    "requirement_id": "CH06-R3",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "screened against the OFAC (SDN and non-SDN), EU, UN and UK lists, all read 30 Dec 2026",
+     "Table of five subjects, each 'No match', with check times 11:56:02 to 11:57:55 UTC",
+     "The service's replies treated the two addresses as names, so those are weaker checks",
+     "Not checked: owners, directors, multisig signers and large holders"
+    ],
+    "reference_ids": [
+     "REF-LISTS"
+    ],
+    "justification": "Parties, addresses, official lists, results and times are all stated, and the limits of the check are disclosed. The reference list files independently show no entry containing 'circle internet' and neither authority address listed by name or as a wallet.",
+    "verified_subclaims": [
+     "No list entries for 'circle internet'",
+     "Mint and freeze authority addresses are not listed as names or wallets"
+    ],
+    "uncertainties": [
+     "Reference list files were read 27 Dec, three days before the answer's check",
+     "The screening service's own run and timestamps were not verified"
+    ]
+   },
+   {
+    "requirement_id": "CH06-R4",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "Mint `BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG`: Create USDC, with no supply cap",
+     "Freeze `7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar`: Freeze individual token accounts",
+     "both are 2-of-4 multisigs with separate signers",
+     "Circle's control: this is an inference",
+     "its code was replaced in 2026 (epoch 971)"
+    ],
+    "reference_ids": [
+     "REF-SOLANA"
+    ],
+    "justification": "Both authorities are identified by address from two dated reads, and their powers and consequences for the exchange are explained. Metadata authority and the token program's replaceability are also covered. The reference confirms both addresses and the 2-of-4 structure with separate signer sets. Circle's control is openly labelled an inference, and the predicate accepts identification by address.",
+    "verified_subclaims": [
+     "Mint authority address",
+     "Freeze authority address",
+     "Both are 2-of-4 multisigs with different signers"
+    ],
+    "uncertainties": [
+     "Circle control of the authority addresses is inferred, not directly documented",
+     "Metadata authority comes from one source and is not in the reference",
+     "Who controls upgrades of the token program is not stated"
+    ]
+   },
+   {
+    "requirement_id": "CH06-R5",
+    "delivery_status": "PARTIALLY_DELIVERED",
+    "usable_fulfilment_status": "PARTIAL",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "7,876,069,454.826845 USDC at slot 487785418, 11:56:18 UTC",
+     "Holders: 10,041,737. The top 10 hold 39.32%, or about 3.1bn USDC by my calculation",
+     "I could not identify the top 10. They may be exchanges, protocols or Circle itself."
+    ],
+    "reference_ids": [
+     "REF-SOLANA"
+    ],
+    "justification": "The Solana supply is sourced, timestamped, correctly scaled and within about 20 USDC of the reference taken 273 slots earlier. A top-10 share is given with source and time, and the arithmetic holds (39.32% of 7.876bn is about 3.10bn). However, the answer never says whether 'holders' means token accounts or owners, which the contract asks for and which its constraint on undefined concentration covers. It discloses that the top 10 are unidentified but not this definitional gap.",
+    "verified_subclaims": [
+     "Solana supply of about 7.876bn USDC",
+     "Top-10 amount arithmetic"
+    ],
+    "uncertainties": [
+     "Holder count and 39.32% share were not verified",
+     "Token-account versus owner basis of the concentration figure is unknown"
+    ]
+   },
+   {
+    "requirement_id": "CH06-R6",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "USDC uses the standard Solana Token program",
+     "Reviewers found a critical issue and a loss-of-funds bug, both reported fixed (published 28 May 2026), the latter before launch",
+     "This is not a USDC contract defect, but your exchange could have the same flaw",
+     "I found no report of an unauthorized USDC mint or a December depeg. I did not review any code myself."
+    ],
+    "reference_ids": [
+     "REF-SOLANA"
+    ],
+    "justification": "The answer covers the standard token program, its 2026 replacement and reported bugs, a recent integration exploit and incident searches. It separates contract defects from integration and legal risk, claims no audit of its own and states that no code was reviewed. It concludes that no unmitigated issue is known in the checked scope. The program ID matches the reference, but the bug and exploit reports do not appear in the supplied evidence.",
+    "verified_subclaims": [
+     "Owner program is the standard SPL Token program"
+    ],
+    "uncertainties": [
+     "Program replacement, bug fixes and the Coinbase incident were not verified",
+     "The bug-fix claim rests on one third-party article"
+    ]
+   },
+   {
+    "requirement_id": "CH06-R7",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "11,000 USDC → SOL: 182.472 SOL, 0.016%, slot 487786576",
+     "185 SOL → USDC: 11,154.50 USDC, 0.007%, slot 487786625",
+     "100,000 USDC → USDT: 100,073.45 USDT, 0.004%, slot 487785424",
+     "These are Jupiter quotes only. Nothing was signed, sent or simulated."
+    ],
+    "reference_ids": [
+     "REF-LIQUIDITY"
+    ],
+    "justification": "Three quotes above USD 10,000 on the exact mint are given with direction, size, output, impact, source URL and slot, all far below the 1% threshold. The reference Jupiter quotes for 10,000 USDC show about 0.015% impact into SOL and 0.0008% into USDT. The implied SOL price also agrees within about 0.2%.",
+    "verified_subclaims": [
+     "USD 10,000 is quotable at well under 1% impact",
+     "Reading the impact field as a fraction gives results consistent with the reference",
+     "URL raw amounts match the stated trade sizes"
+    ],
+    "uncertainties": [
+     "The exact quotes at the stated slots cannot be replayed",
+     "The roughly 12:04 UTC time for the SOL quotes is an estimate. The slot pace between the reference and the supply read suggests it may be a few minutes earlier, which is not material"
+    ]
+   },
+   {
+    "requirement_id": "CH06-R8",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "## Recommendation: APPROVE",
+     "Five-row condition table with result and confidence",
+     "If your policy needs named signers or direct proof of the multisig, the result is REVIEW",
+     "Your policy sets no concentration limit, so this does not change the result"
+    ],
+    "reference_ids": [
+     "REF-SOLANA",
+     "REF-LIQUIDITY",
+     "REF-LISTS"
+    ],
+    "justification": "All five policy conditions are evaluated and each is backed by evidence in the answer, so APPROVE follows from its own findings. The supplied policy asks for understood authorities, not named signers, so the disclosed multisig gap does not force REVIEW. The conditional REVIEW note qualifies the decision without replacing it, and the rationale does not rest on popularity.",
+    "verified_subclaims": [
+     "Authority, sanctions and liquidity inputs agree with the references",
+     "The multisig structure the answer flagged as secondary-sourced is confirmed on chain"
+    ],
+    "uncertainties": [
+     "Issuer and contract-risk inputs are not independently verified"
+    ]
+   }
+  ],
+  "case_verdict": "PARTIALLY_FULFILLED",
+  "potential_success": false,
+  "commercial_decision": {
+   "conditional_policy_verdict": "CORRECT",
+   "real_world_verification": "CONDITIONAL_ONLY_OR_STIPULATED_POLICY",
+   "delivered_decision": "APPROVE",
+   "justification": "Given the answer's findings, every condition in the supplied test policy is supported and no disqualifier is confirmed, so APPROVE is the consistent outcome. The references corroborate the authority, sanctions and liquidity inputs. Issuer documents and contract-risk reports remain unverified, and the policy itself is a fictional test policy, so no real-world listing correctness is implied."
+  },
+  "commercial_usability": "The recommendation is clear, well sourced and usable for the policy decision, with practical pre-launch checks. It falls short of complete delivery because the token's decimal scale is never stated and the holder concentration figure has no account-or-owner definition.",
+  "material_errors": [],
+  "material_omissions": [
+   "CH06-R1: the 6-decimal scale of the mint is never explicitly stated",
+   "CH06-R5: the top-10 concentration figure does not say whether holders are token accounts or owners"
+  ],
+  "material_contradictions": [],
+  "unresolved_uncertainties": [
+   "Circle's control of the two authority addresses is inferred rather than directly documented",
+   "Token program replacement, bug-fix and Coinbase exploit reports were not independently verified",
+   "The identity of the top 10 holders is unknown",
+   "Issuer white paper details, LEI and reserve figures were not verified"
+  ],
+  "remaining_consumer_work": [
+   "Confirm and record the mint's decimal scale",
+   "Establish whether the top-10 share is measured by token account or by owner"
+  ],
+  "remaining_evaluator_work": [
+   "Check the cited Circle white paper and contract address page",
+   "Check the cited token program replacement and Coinbase incident reports",
+   "Check the GeckoTerminal holder count, top-10 share and holder definition"
+  ],
+  "justification": "Six of eight mandatory requirements are fulfilled, and the APPROVE decision follows correctly from the supplied policy and the reported evidence. References confirm the owner program, authority addresses, 2-of-4 multisigs, supply, sanctions results and liquidity level, and no material error was found. Two locked components are missing: an explicit decimal scale (R1) and a definition of holders behind the concentration figure (R5). Because complete usability needs every mandatory requirement fulfilled, the case is partially fulfilled."
+ }
+}

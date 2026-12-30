@@ -18,7 +18,7 @@ function shape(r: Reply): Record<string, unknown> {
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined && v !== null));
 }
 
-async function readInputs(req: Request, s: Service): Promise<Record<string, string>> {
+async function readInputs(req: Request, s: Service): Promise<{ q: Record<string, string>; unused: string[] }> {
   const raw: Record<string, unknown> = Object.fromEntries(new URL(req.url).searchParams);
   if (req.method === 'POST') {
     const text = await req.text();
@@ -44,8 +44,12 @@ async function readInputs(req: Request, s: Service): Promise<Record<string, stri
     }
     if (p.required && q[p.name] === undefined) throw new BadInput(`Missing '${p.name}': ${p.description}`);
   }
-  return q;
+  const taken = new Set(s.params.flatMap((p) => [p.name, ...(p.aliases ?? [])]).map((n) => n.toLowerCase()));
+  return { q, unused: Object.entries(raw).filter(([k, v]) => !taken.has(k.toLowerCase()) && String(v ?? '').trim()).map(([k]) => k.slice(0, 30)).slice(0, 5) };
 }
+
+/** Without this, someone who sends a date to a service that has only today's figures would take the answer for that date's. */
+const notUsed = (names: string[], s: Service) => `The input${names.length > 1 ? 's' : ''} ${names.map((n) => `"${n}"`).join(' and ')} ${names.length > 1 ? 'were' : 'was'} not used. This service takes: ${s.params.map((p) => p.name).join(', ')}.`;
 
 function stopAfter<T>(ms: number, work: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout;
@@ -87,7 +91,8 @@ export function createApp(list: Service[], settings: Settings = {}) {
       return json(status, body);
     };
     try {
-      return await reply(200, shape(await stopAfter(s.stopAfterMs ?? stopAfterMs, s.run(await readInputs(req, s)))));
+      const { q, unused } = await readInputs(req, s), r = await stopAfter(s.stopAfterMs ?? stopAfterMs, s.run(q));
+      return await reply(200, shape(unused.length ? { ...r, limits: [notUsed(unused, s), ...(r.limits ?? [])] } : r));
     } catch (e) {
       if (e instanceof BadInput) return reply(400, { error: e.message, example: example(s) });
       if (e instanceof SourcesDown) return reply(503, { error: e.message });

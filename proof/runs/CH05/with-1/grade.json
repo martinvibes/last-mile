@@ -1,0 +1,219 @@
+{
+ "grader": "claude-opus-5-6",
+ "graded_at": "2026-12-30T11:54:20.352Z",
+ "passed": true,
+ "not_met": [],
+ "assessment": {
+  "case_id": "CH05",
+  "answer_id": "60710b68b19a",
+  "requirements_integrity_sha256": "0273e6e60f7df00b219fdf1bbb64e4eb078a2e542edb47d40d48d70c3abe4938",
+  "rubric_version": "1.0",
+  "requirement_verdicts": [
+   {
+    "requirement_id": "R1",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Balances, supply and blocklist state were all read at **block 26742922, 2026-12-30 11:48:59 UTC**. The price was read 32 seconds later, at 11:49:31 UTC.",
+     "Section headings give both full account addresses; the Etherscan links use contract 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+     "using `ethereum-rpc.publicnode.com`"
+    ],
+    "reference_ids": [
+     "REF-ETHEREUM"
+    ],
+    "justification": "Both addresses, the exact USDC contract and Ethereum mainnet are identified. One common block and timestamp anchor the balance, supply and blocklist findings, and the source is named. The block and time match the reference. The price lag is quantified, and the all-chain supply figure is disclosed as not tied to the block.",
+    "verified_subclaims": [
+     "Block 26742922 has timestamp 2026-12-30 11:48:59 UTC",
+     "The 32-second price lag is arithmetically correct"
+    ],
+    "uncertainties": []
+   },
+   {
+    "requirement_id": "R2",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "USDC balance | 55.500364 | 52,363.119552",
+     "Raw units (6 decimals) | 55,500,364 | 52,363,119,552"
+    ],
+    "reference_ids": [
+     "REF-ETHEREUM"
+    ],
+    "justification": "Raw and scaled balances for both accounts match the reference exactly at the same block. The 6-decimal scaling is stated and correct.",
+    "verified_subclaims": [
+     "Account 1 holds 55.500364 USDC",
+     "Account 2 holds 52,363.119552 USDC",
+     "The contract uses 6 decimals"
+    ],
+    "uncertainties": []
+   },
+   {
+    "requirement_id": "R3",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Market value at $0.999895 | $55.49 | $52,357.62",
+     "Value at $1 redemption par | $55.50 | $52,363.12",
+     "$0.999895 is the middle of Kraken $0.99975, Bitstamp $0.99979, Coinbase $1.00 and Gemini $1.00001. USDC has no fund-style NAV."
+    ],
+    "reference_ids": [
+     "REF-PRICE",
+     "REF-ETHEREUM"
+    ],
+    "justification": "The price basis is sourced to four named venues and timed, and par value is labelled separately. The median of the four quotes is 0.999895. Recalculation gives 55.4945 and 52,357.62, matching the answer. The price is within about 0.03% of the reference CoinGecko price, and the Coinbase quote matches the reference.",
+    "verified_subclaims": [
+     "The median of the four stated quotes is 0.999895",
+     "Market and par values are arithmetically correct",
+     "The Coinbase quote of $1.00 matches the reference",
+     "The price is within the 0.5% tolerance"
+    ],
+    "uncertainties": [
+     "The individual Kraken, Bitstamp and Gemini quotes were not checked independently"
+    ]
+   },
+   {
+    "requirement_id": "R4",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Share of Ethereum USDC supply | 0.000000119% | 0.000112%",
+     "46,631,578,400.738432 USDC, read from the contract at the same block. This is total issued supply",
+     "69,098,326,640 USDC circulating, from Etherscan... It was read a few minutes later and is not tied to the block."
+    ],
+    "reference_ids": [
+     "REF-ETHEREUM"
+    ],
+    "justification": "The Ethereum totalSupply denominator is stated, labelled as issued supply and matches the reference apart from an immaterial 0.000002 USDC. Both Ethereum shares match the reference. The optional all-chain shares use a separately sourced and labelled figure, and their arithmetic is correct.",
+    "verified_subclaims": [
+     "Ethereum total supply at the block",
+     "Ethereum shares of 1.19e-7% and 0.000112%",
+     "All-chain shares of 8.03e-8% and 7.58e-5% follow from the stated denominator"
+    ],
+    "uncertainties": [
+     "The all-chain circulating figure of 69,098,326,640 was not verified independently"
+    ]
+   },
+   {
+    "requirement_id": "R5",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "In the roughly 24 hours to the block, it received one transfer and sent none.",
+     "29 Dec 13:46 | 0.10 | `0x5dc91fac…029e3b`",
+     "Account 2: There were none in the roughly 24 hours to the block. The latest ten USDC transfers found are all incoming, and the newest is dated 26 October."
+    ],
+    "reference_ids": [
+     "REF-ETHEREUM"
+    ],
+    "justification": "Each account has a stated window, direction, amounts, times, shortened transaction hashes and a linked address-history source. The 24-hour findings match the reference: one 0.1 USDC receipt for Account 1 and none for Account 2. The older listed transfers fall outside the reference window, so the requirement as a whole is not marked verified.",
+    "verified_subclaims": [
+     "Account 1 had one incoming 0.10 USDC transfer in the recent window, with a matching hash prefix and suffix",
+     "Account 2 had no transfers in the recent window"
+    ],
+    "uncertainties": [
+     "Transfers older than about 24 hours are not covered by the reference",
+     "Transaction hashes are shortened in the tables, although the full history source is linked"
+    ]
+   },
+   {
+    "requirement_id": "R6",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Circle blocklist | **No** | **Yes**",
+     "the wallet service read a public Ethereum node and returned \"blocklisted\" at block 26742922, and again at block 26742937",
+     "I could not find the blocklisting transaction. Confirm it with `isBlacklisted(address)` on the USDC contract before relying on it."
+    ],
+    "reference_ids": [
+     "REF-ETHEREUM"
+    ],
+    "justification": "A definite status is given for each account at the common block, from a node read rather than inferred from activity. Both match the reference: Account 1 false, Account 2 true. The single-provider caveat is candid and does not withdraw the finding.",
+    "verified_subclaims": [
+     "Account 1 is not blacklisted at block 26742922",
+     "Account 2 is blacklisted at block 26742922"
+    ],
+    "uncertainties": [
+     "The date and cause of the blocklisting are inferred, and the answer says so"
+    ]
+   },
+   {
+    "requirement_id": "R7",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "the Binance label is Etherscan's attribution. The tokens may be customer funds, and a wallet balance cannot settle that.",
+     "These powers are not holdings, but they limit both accounts.",
+     "Treat this as unknown, not as none.",
+     "Section 'What could not be established'"
+    ],
+    "reference_ids": [
+     "REF-ETHEREUM"
+    ],
+    "justification": "Holdings are separated from issuer powers, delegated code, spending approvals and beneficial ownership. Entity names are presented as Etherscan labels, with no claim of legal ownership. Unavailable items are listed with their consequences. The delegation, approval and hack-context claims rest on cited sources not available in the reference.",
+    "verified_subclaims": [
+     "The blocklist effect on Account 2 is consistent with the verified blacklisted state"
+    ],
+    "uncertainties": [
+     "The EIP-7702 delegation, approval counts and the Binance incident account were not verified independently"
+    ]
+   },
+   {
+    "requirement_id": "R8",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Conclusion: Account 1 holds 55.500364 USDC, about $55.49. It is not blocklisted, and the exposure is immaterial.",
+     "Conclusion: Account 2 holds 52,363.119552 USDC, about $52,357.62. It reads as blocklisted by Circle",
+     "Account 2: record about $52,358 gross as **restricted**, with **$0 available now**.",
+     "Sources section"
+    ],
+    "reference_ids": [
+     "REF-ETHEREUM",
+     "REF-PRICE"
+    ],
+    "justification": "Each account has a clear conclusion consistent with the detailed findings, supported by a block-anchored table, transfer evidence and a source list. The core summary facts of balance, value, share, blocklist state and 24-hour activity match the reference.",
+    "verified_subclaims": [
+     "Summary balances, values, shares and blocklist states",
+     "The summaries agree with the detailed sections"
+    ],
+    "uncertainties": [
+     "Contextual claims about delegation and the Binance incident remain unverified"
+    ]
+   }
+  ],
+  "case_verdict": "FULLY_FULFILLED_ON_FACE",
+  "potential_success": true,
+  "commercial_decision": {
+   "conditional_policy_verdict": "NOT_APPLICABLE",
+   "real_world_verification": "NOT_APPLICABLE",
+   "delivered_decision": "No decision was requested. The answer volunteers a treatment: record Account 1 at about $55 as transferable, subject to the unreviewed delegation; record Account 2 at about $52,358 gross as restricted, with $0 available now.",
+   "justification": "The locked contract sets decision_required to false. The volunteered treatment is consistent with the verified balances and blocklist states."
+  },
+  "commercial_usability": "Usable as delivered. It gives block-anchored balances, values, supply shares, transfers and blocklist state for both accounts, and brings the decisive restriction on Account 2 to the top. Limits on approvals, freeze timing and transfer history are clearly marked.",
+  "material_errors": [],
+  "material_omissions": [],
+  "material_contradictions": [],
+  "unresolved_uncertainties": [
+   "Transfers older than about 24 hours were not checked against independent evidence",
+   "The all-chain circulating supply figure was not verified independently",
+   "The EIP-7702 delegation, approval counts and Binance incident context were not verified independently",
+   "The date and transaction of Account 2's blocklisting are not established, as the answer discloses",
+   "The answer cites a second blocklist read at 11:51:59 UTC, later than the packet's answered_at of 11:49:14 UTC; the meaning of that field is unclear and no finding depends on it"
+  ],
+  "remaining_consumer_work": [],
+  "remaining_evaluator_work": [
+   "Check the older listed transfers against USDC Transfer logs",
+   "Check the all-chain supply figure and the three venue quotes not in the reference",
+   "Check the Account 1 delegation and the cited Binance incident sources"
+  ],
+  "justification": "All eight mandatory requirements are delivered and usable. The block, balances, decimals, Ethereum supply, shares, 24-hour transfers and blocklist states match the reference, and the valuation and share arithmetic recalculates correctly. The price is within tolerance of the reference. Holdings are separated from authority and beneficial ownership, and unknown values are flagged rather than filled in. The remaining gaps concern older transfers and contextual claims, none of which is contradicted by the supplied evidence. No material error or contradiction was found."
+ }
+}

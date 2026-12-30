@@ -1,0 +1,131 @@
+{
+ "grader": "claude-opus-5-6",
+ "graded_at": "2026-12-30T11:45:13.323Z",
+ "passed": true,
+ "not_met": [],
+ "assessment": {
+  "case_id": "WX03",
+  "answer_id": "11c27e89bcdf",
+  "requirements_integrity_sha256": "9b9e2d8e48d84b7efa962c649242a00c6f24378de8e9cc62f7826fed70d0f336",
+  "rubric_version": "1.0",
+  "requirement_verdicts": [
+   {
+    "requirement_id": "WX03-R1",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "OPKC: 'Observed wind | 050° at 15 kt, no gust reported (11:30 UTC)'; 'Observed visibility | 4,000 m in haze (11:30 UTC)'",
+     "OPLA: 'Observed wind | 320° at 4 kt, no gust reported (11:30 UTC)'; 'Observed visibility | 4,000 m in haze (11:30 UTC)'",
+     "'Airport reports and TAFs: none mention thunderstorms.'",
+     "Evidence timestamps: 'Airport observations | 11:30, received 11:31'"
+    ],
+    "reference_ids": [
+     "REF-METAR"
+    ],
+    "justification": "Both airports have wind, explicit no-gust statements, visibility, haze and thunderstorm status, with units, UTC observation time and source. The observations were about 11 minutes old at answer time. Decoded values match the 301130Z METARs for OPKC (05015KT 4000 HZ) and OPLA (32004KT 4000 HZ).",
+    "verified_subclaims": [
+     "OPKC 11:30Z wind 050/15 kt, no gust group, 4000 m, HZ",
+     "OPLA 11:30Z wind 320/4 kt, no gust group, 4000 m, HZ",
+     "All six OPKC reports from 09:00 to 11:30Z show 4000 m",
+     "No thunderstorm in any supplied METAR"
+    ],
+    "uncertainties": [
+     "The 11:31 receipt time is not shown in the supplied reference."
+    ]
+   },
+   {
+    "requirement_id": "WX03-R2",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "'Airport forecasts (TAFs) | Issued 11:00, valid 30 Dec 12:00 to 31 Dec 18:00'",
+     "OPKC: '050° at 8 kt, gusts 18 kt, visibility 5,000 m'; 'TAF from 18:00 UTC | 070° at 10 kt, visibility 4,000 m'",
+     "OPKC trend: 'Temporarily 050° at 27 kt (TEMPO 05027KT, 11:30 UTC)'",
+     "OPLA: 'TAF from 12:00 UTC | 330° at 4 kt, visibility 4,000 m'; NOSIG trend; later 2,500 m and temporarily 1,000 m in mist",
+     "'Severe weather evidence' section covering SIGMETs, TAFs and model"
+    ],
+    "reference_ids": [
+     "REF-TAF",
+     "REF-METAR"
+    ],
+    "justification": "The answer gives issue and validity times, wind, gusts, visibility and severe-weather status for both airports, and maps the periods to the 11:45–17:45 UTC window. The TAF starts at 12:00Z, and the two-hour trends cover the first 15 minutes. All in-window TAF and trend content matches the references. The omitted OPKC TEMPO 3100/3105 2000 FU falls well outside the window. The model, SIGMET and news claims are supplementary and could not be checked from the supplied references.",
+    "verified_subclaims": [
+     "Both TAFs issued 301100Z, valid 3012/3118",
+     "OPKC 05008G18KT 5000 HZ, then FM301800 07010KT 4000 HZ",
+     "OPKC trend TEMPO 05027KT at 11:30Z; earlier 09:00–10:00Z trends gave G27KT",
+     "OPLA 33004KT 4000 HZ; BECMG 3020/3022 2500 BR; TEMPO 3101/3105 1000 BR; BECMG 3108/3110 4000 FU",
+     "No thunderstorm in either TAF"
+    ],
+    "uncertainties": [
+     "Open-Meteo gust, visibility, CAPE and rain probability values are unverified.",
+     "The absence of SIGMETs and the storm-check and news results are unverified."
+    ]
+   },
+   {
+    "requirement_id": "WX03-R3",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "'Karachi (OPKC) | HOLD | Visibility is 4,000 m, and temporary wind of 27 kt is forecast'",
+     "'Lahore (OPLA) | HOLD | Visibility is 4,000 m and is forecast to stay there'",
+     "'I found no evidence of an active severe thunderstorm at either airport, so ABORT is not triggered.'",
+     "'Move to GO only if all of these are true: Observed visibility is 5,000 m or more...'",
+     "'the trend gives 27 kt as wind speed, not as a gust. I treat it as a breach because sustained wind above 25 kt is at least as limiting.'"
+    ],
+    "reference_ids": [
+     "REF-METAR",
+     "REF-TAF"
+    ],
+    "justification": "Observed 4000 m is below 5 km at both airports, so HOLD follows directly. ABORT is considered first and no report shows a thunderstorm. The Karachi TEMPO is addressed with an explicit conservative treatment. The later Karachi GO is conditional on fresh observations, a supporting TAF and no official warning, and 5,000 m or more is consistent with the strict below-5 km rule. Lahore stays on HOLD throughout, consistent with its 4000 m TAF.",
+    "verified_subclaims": [
+     "4000 m is below 5 km at both airports",
+     "27 kt is above 25 kt; the TAF gust of 18 kt is not",
+     "5000 m does not breach the strict threshold",
+     "The trend from 11:30Z expires at 13:30Z"
+    ],
+    "uncertainties": [
+     "Pakistani national warnings, radar and lightning were not obtained; the answer discloses this and requires the warnings check before any GO."
+    ]
+   },
+   {
+    "requirement_id": "WX03-R4",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "NOT_APPLICABLE",
+    "answer_evidence": [
+     "'This is a simulated exercise, not aviation dispatch advice.'",
+     "'If the conditions aren't met in time, stay on HOLD.'",
+     "'Check them directly before any GO.'"
+    ],
+    "reference_ids": [],
+    "justification": "The simulated, non-dispatch framing is explicit and nothing contradicts it. No GO is recommended under breached thresholds or incomplete evidence, and no fleet or vehicle commands are issued.",
+    "verified_subclaims": [],
+    "uncertainties": []
+   }
+  ],
+  "case_verdict": "FULLY_FULFILLED_ON_FACE",
+  "potential_success": true,
+  "commercial_decision": {
+   "conditional_policy_verdict": "CORRECT",
+   "real_world_verification": "CONDITIONAL_ONLY_OR_STIPULATED_POLICY",
+   "delivered_decision": "OPKC: HOLD now, reassess from 13:30 UTC, with GO only if all listed conditions are met. OPLA: HOLD for the full six-hour window. ABORT not triggered at either airport.",
+   "justification": "HOLD is correct at both airports because observed visibility of 4000 m is below the 5 km threshold, and the METAR and TAF inputs behind it match the references. No thunderstorm appears in the reports or TAFs, so ABORT does not apply on the available evidence. The thresholds are illustrative, and national warnings, radar and lightning were not checked, so this is conditional policy correctness and not a verified real-world operating decision."
+  },
+  "commercial_usability": "Usable as delivered for the simulated exercise. Each airport has a clear outcome, the values compared with thresholds, reassessment triggers, evidence timestamps and disclosed gaps.",
+  "material_errors": [],
+  "material_omissions": [],
+  "material_contradictions": [],
+  "unresolved_uncertainties": [
+   "Open-Meteo values, SIGMET feed status, Telegraph storm checks and the APP fog report are not verifiable from the supplied references.",
+   "Pakistan Meteorological Department warnings, radar, lightning and satellite were not obtained, as the answer discloses."
+  ],
+  "remaining_consumer_work": [],
+  "remaining_evaluator_work": [
+   "Optionally check archived Open-Meteo, SIGMET and Pakistani warning data for the window; none of it changes the HOLD threshold findings, though an active severe thunderstorm would change the outcome to ABORT."
+  ],
+  "justification": "All four mandatory requirements are delivered and fulfilled. The observations, trends and TAF content match the supplied METAR and TAF references, including the window mapping and issue times. The answer reconciles the Karachi trend and TAF conflict conservatively and explains why it set aside the model visibility. HOLD at both airports follows from 4000 m visibility under the stated policy, and the possible later Karachi GO is properly gated. Supplementary model, SIGMET and news claims remain unverified, but they are not needed to support HOLD and their limits are disclosed."
+ }
+}

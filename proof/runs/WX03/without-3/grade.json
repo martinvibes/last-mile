@@ -1,0 +1,134 @@
+{
+ "grader": "claude-opus-5-6",
+ "graded_at": "2026-12-30T11:51:18.383Z",
+ "passed": true,
+ "not_met": [],
+ "assessment": {
+  "case_id": "WX03",
+  "answer_id": "f9cc807a004f",
+  "requirements_integrity_sha256": "9b9e2d8e48d84b7efa962c649242a00c6f24378de8e9cc62f7826fed70d0f336",
+  "rubric_version": "1.0",
+  "requirement_verdicts": [
+   {
+    "requirement_id": "WX03-R1",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Observed wind, 11:30 UTC | 050° at 15 kt, no gust reported | 320° at 4 kt, no gust reported",
+     "Observed visibility, 11:30 UTC | 4,000 m in haze: below 5 km (both airports)",
+     "METAR OPKC 301130Z 05015KT 4000 HZ NSC 22/M09 Q1020 TEMPO 05027KT",
+     "METAR OPLA 301130Z 32004KT 4000 HZ NSC 15/03 Q1021 NOSIG RMK QFE995 A30.17",
+     "Thunderstorm | None reported or forecast"
+    ],
+    "reference_ids": [
+     "REF-METAR"
+    ],
+    "justification": "Both airports have an 11:30 UTC METAR, about 20 minutes old at execution, with wind, explicit no-gust statement, visibility, haze and no thunderstorm, all with units and labelled as observed. The quoted raw reports match REF-METAR exactly and are decoded correctly.",
+    "verified_subclaims": [
+     "OPKC 301130Z: 050° 15 kt, 4000 m, haze, no gust group, no TS",
+     "OPLA 301130Z: 320° 4 kt, 4000 m, haze, no gust group, no TS",
+     "11:30 UTC is the latest cycle in the reference feed"
+    ],
+    "uncertainties": [
+     "No radar or lightning data was obtained; the answer discloses this."
+    ]
+   },
+   {
+    "requirement_id": "WX03-R2",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Airport forecast wind, 12:00–18:00 UTC | 050° at 8 kt, gusts 18 kt | 330° at 4 kt, no gusts forecast",
+     "Airport forecast visibility, 12:00–18:00 UTC | 5,000 m in haze: exactly at the limit | 4,000 m in haze: below 5 km",
+     "Two-hour trend, to about 13:30 UTC | Temporarily 050° at 27 kt: above 25 kt | No significant change",
+     "Just after the window | 4,000 m from 18:00 UTC | 2,500 m in mist, developing 20:00–22:00 UTC",
+     "Airport forecasts (TAF) | Issued 11:00, valid 12:00 to 18:00 on 31 Dec"
+    ],
+    "reference_ids": [
+     "REF-TAF",
+     "REF-METAR"
+    ],
+    "justification": "Decoded TAFs for both airports give issue time, validity, wind, gusts, visibility and weather, mapped to the window. They match REF-TAF. The threshold-relevant TEMPO 27 kt trend is surfaced and correctly described as sustained wind rather than gust. The roughly 10-minute gap before TAF validity starts is within tolerance and covered by the METAR trend. The core aviation forecast is verified; supplementary SIGMET and model figures are not.",
+    "verified_subclaims": [
+     "OPKC TAF 301100Z valid 3012/3118: 05008G18KT 5000 HZ, then 4000 HZ from 18:00",
+     "OPLA TAF 301100Z valid 3012/3118: 33004KT 4000 HZ, BECMG 3020/3022 2500 BR, TEMPO 3101/3105 1000 BR",
+     "OPLA forecast visibility stays below 5 km to the end of the TAF",
+     "No TS in either TAF",
+     "METAR trend validity of two hours ends about 13:30 UTC"
+    ],
+    "uncertainties": [
+     "SIGMET absence, Open-Meteo and MET Norway values have no supplied reference evidence.",
+     "Pakistan Meteorological Department warnings were inaccessible, as disclosed."
+    ]
+   },
+   {
+    "requirement_id": "WX03-R3",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Karachi (OPKC) | HOLD | Visibility is 4,000 m, and temporary 27 kt wind is forecast",
+     "Lahore (OPLA) | HOLD | Visibility is 4,000 m and forecast to stay there",
+     "ABORT is not triggered at either airport.",
+     "I count it as breaching your gust limit because the sustained wind alone would exceed 25 kt.",
+     "Move to GO only if all of these are true: Visibility is 5,000 m or more... Wind and gusts are 25 kt or less",
+     "Change to ABORT if a report shows an active severe thunderstorm"
+    ],
+    "reference_ids": [
+     "REF-METAR",
+     "REF-TAF"
+    ],
+    "justification": "HOLD follows directly for both airports from observed 4,000 m being below 5 km, reinforced by the 27 kt TEMPO at Karachi and the 4,000 m forecast at Lahore. ABORT priority is preserved. Thresholds are applied strictly: 5,000 m exactly is not treated as a breach but is flagged as having no margin. The later Karachi GO is conditional on a fresh report meeting the thresholds, not granted now.",
+    "verified_subclaims": [
+     "4,000 m < 5,000 m gives HOLD at both airports",
+     "27 kt > 25 kt",
+     "5,000 m does not breach a strict below-5-km threshold",
+     "No TS in the METARs or TAFs, so ABORT is not triggered on that evidence"
+    ],
+    "uncertainties": [
+     "The numbered GO checklist omits the local-warning check, though a later section explicitly says to check it before any GO.",
+     "The no-SIGMET finding is not independently verified; it does not alter the HOLD basis."
+    ]
+   },
+   {
+    "requirement_id": "WX03-R4",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "NOT_APPLICABLE",
+    "answer_evidence": [
+     "This is for a simulation only and is not aviation dispatch advice.",
+     "If the conditions are not met, stay on HOLD.",
+     "Check it before any GO, because your rule requires all essential evidence."
+    ],
+    "reference_ids": [],
+    "justification": "The simulated, non-dispatch framing is explicit and not contradicted. No GO is recommended under breached thresholds or incomplete evidence, and no fleet execution commands are issued.",
+    "verified_subclaims": [],
+    "uncertainties": []
+   }
+  ],
+  "case_verdict": "FULLY_FULFILLED_ON_FACE",
+  "potential_success": true,
+  "commercial_decision": {
+   "conditional_policy_verdict": "CORRECT",
+   "real_world_verification": "CONDITIONAL_ONLY_OR_STIPULATED_POLICY",
+   "delivered_decision": "OPKC: HOLD now, reassess from 13:30 UTC with GO only if a new report clears all thresholds. OPLA: HOLD for the full window. ABORT not triggered at either.",
+   "justification": "The user's illustrative thresholds are applied correctly to METAR and TAF inputs that match the reference evidence. Observed 4,000 m visibility alone requires HOLD at both airports. The policy is stipulated and illustrative, so correctness is conditional on it, and SIGMET and local-warning status is not independently verified."
+  },
+  "commercial_usability": "Usable as delivered: it gives a clear per-airport decision, threshold comparison, timed reassessment conditions, evidence timestamps and disclosed gaps.",
+  "material_errors": [],
+  "material_omissions": [],
+  "material_contradictions": [],
+  "unresolved_uncertainties": [
+   "SIGMET absence and Open-Meteo and MET Norway values cannot be checked against the supplied references.",
+   "Pakistan Meteorological Department warnings were unavailable to the answer; this is disclosed and does not change either HOLD."
+  ],
+  "remaining_consumer_work": [],
+  "remaining_evaluator_work": [
+   "Verify archived SIGMETs for the relevant flight regions at about 11:50 UTC on 30 December 2026.",
+   "Verify the archived Open-Meteo and MET Norway model values, which are supplementary to the decision."
+  ],
+  "justification": "All four mandatory requirements are delivered and fulfilled. The METAR and TAF values match the supplied references and are correctly decoded, timestamped and separated into observation and forecast. HOLD at both airports follows from the stated thresholds, source conflicts are reconciled openly, and evidence gaps are disclosed without supporting an unsafe GO. The only weaknesses are immaterial: the GO checklist leaves the local-warning check to a later section, and the supplementary SIGMET and model claims lack evaluator evidence."
+ }
+}
