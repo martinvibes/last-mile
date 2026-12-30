@@ -402,8 +402,9 @@ function effects(f: Fn, c: Contract, all: Contract[], modifiers: Map<string, str
   const out = new Set<Power['power']>();
   if (/\b(?:re)?initializer\b/.test(f.head) || /^_*(?:init|un|resume|transfer|safeTransfer|burn|approve)/i.test(f.name)) return out;
   const moving = c.kin.concat(all.flatMap((x) => x.fns)).filter((x) => /^(?:transfer|transferFrom|_transfer\w*|_update|_beforeTokenTransfer)$/.test(x.name));
-  if (!moving.length && !c.state.some((s) => /supply/i.test(s.name))) return out; // it is no token
-  const text = reach(f, c.kin), escaped = (s: State) => escape(s.name);
+  const text = reach(f, c.kin);
+  if (!moving.length && !c.state.some((s) => /supply|^_?balanceOf$/i.test(s.name)) && !/(?<![\w.])_mint\s*\(/.test(text)) return out; // it is no token
+  const escaped = (s: State) => escape(s.name);
   const paid = /msg\.value|transferFrom|merkle|ecrecover|signature|\bproof\b|\.balance\b|balanceOf\s*\(\s*(?:address\s*\(\s*)?this/i.test(text + f.params + f.head);
   const books = c.state.filter((s) => /^mapping\s*\(\s*address\b[^=]*=>\s*uint/.test(s.type) && /balance/i.test(s.name)).map(escaped);
   const raises = books.some((b) => {

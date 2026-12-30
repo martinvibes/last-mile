@@ -52,7 +52,7 @@ The full reply also carries the separate fields, the sources and the time each w
 
 ## Test results
 
-**18 of 20 right** on the public address, compared with SmartBugs Curated (faults labelled by researchers, contracts kept aside while the rules were written) and GoPlus token security. Half of the answers came within 0.5 s; the slowest took 2.5 s. Every question and answer is in [the test record](../../evidence/2026-12-30-contract-audit.json).
+**18 of 20 right** on the public address, compared with SmartBugs Curated (faults labelled by researchers, contracts kept aside while the rules were written) and GoPlus token security. Half of the answers came within 0.7 s; the slowest took 2.0 s. Every question and answer is in [the test record](../../evidence/2026-12-30-contract-audit.json).
 
 Counted as wrong:
 

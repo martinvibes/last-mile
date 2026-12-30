@@ -1,7 +1,7 @@
 {
  "service": "sanctions",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-30T10:24:16.553Z",
+ "tested_at": "2026-12-30T13:21:44.708Z",
  "compared_with": "answers fixed by hand, and OFAC's own live search page for each US match",
  "rule": "same verdict, and OFAC's page for our reference number shows the name asked for",
  "right": 20,
@@ -9,8 +9,8 @@
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 771,
- "slowest_ms": 3159,
+ "median_ms": 333,
+ "slowest_ms": 2898,
  "answers": [
   {
    "question": {
@@ -20,7 +20,7 @@
    "got": true,
    "expected": "true, with \"vladimir\" on OFAC's page 35096",
    "pass": true,
-   "ms": 3159,
+   "ms": 2769,
    "answer": "Yes, the name \"Vladimir Putin\" is on the US (entry 35096), UK (entry RUS0251) and EU (entry EU.7510.16) sanctions lists, listed as Vladimir Vladimirovich PUTIN. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with the listed party, and its assets under US control are blocked. No match by that name on the UN list. A shared name is not proof that it is the same person: compare born 07 Oct 1952, nationality Russia."
   },
   {
@@ -31,7 +31,7 @@
    "got": true,
    "expected": "true, with \"sechin\" on OFAC's page 16692",
    "pass": true,
-   "ms": 2335,
+   "ms": 737,
    "answer": "Yes, the name \"Igor Sechin\" is on the US (entry 16692), UK (entry RUS0273) and EU (entry EU.7512.14) sanctions lists, listed as Igor Ivanovich SECHIN. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with the listed party, and its assets under US control are blocked. No match by that name on the UN list. A shared name is not proof that it is the same person: compare born 07 Sep 1960, nationality Russia."
   },
   {
@@ -42,7 +42,7 @@
    "got": true,
    "expected": "true, with \"joseph\" on OFAC's page 11018",
    "pass": true,
-   "ms": 3131,
+   "ms": 2773,
    "answer": "Yes, the name \"Joseph Kony\" is on the US (entry 11018), UK (entry CAF0010), EU (entry EU.3885.38) and UN (entry CFi.009) sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with the listed party, and its assets under US control are blocked. A shared name is not proof that it is the same person: compare born 1961, nationality Uganda."
   },
   {
@@ -53,7 +53,7 @@
    "got": true,
    "expected": "true, with \"sberbank\" on OFAC's page 18715",
    "pass": true,
-   "ms": 2985,
+   "ms": 2898,
    "answer": "Yes, the name \"Sberbank\" is on the US (entry 18715), US non-SDN (entry 18715), UK (entry RUS0256) and EU (entry EU.8537.32) sanctions lists, listed as PJSC Sberbank (Public Joint-Stock Company Sberbank). UK sanctions list: Asset freeze, Trust Services Sanctions, Director Disqualification Sanction, Prohibition on Correspondent banking relationships and processing payments, Prohibition on Correspondent banking relationships and processing payments. No match by that name on the UN list. 9 other listed names are also close, such as LIMITED LIABILITY COMPANY SBERBANK CAPITAL (US). A shared name is not proof that it is the same organisation: compare registration number 1027700132195."
   },
   {
@@ -64,7 +64,7 @@
    "got": true,
    "expected": "true, with \"rosneft\" on OFAC's page 17022",
    "pass": true,
-   "ms": 3125,
+   "ms": 2744,
    "answer": "Yes, the name \"Rosneft\" is on the US (entry 17022), US non-SDN (entry 17022) and UK (entry RUS3064) sanctions lists, listed as OPEN JOINT-STOCK COMPANY ROSNEFT OIL COMPANY. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with the listed party, and its assets under US control are blocked. No match by that name on the EU and UN lists. 4 other listed names are also close, such as ROSNEFT TRADING S.A. (US). A shared name is not proof that it is the same organisation: compare Registration ID 1027700043502 (Russia), Tax ID No. 7706107510 (Russia)."
   },
   {
@@ -75,7 +75,7 @@
    "got": true,
    "expected": "true, with \"akhmadovitch\" on OFAC's page 23343",
    "pass": true,
-   "ms": 1025,
+   "ms": 1329,
    "answer": "Possible match: \"Ramzan Kadyrov\" is close to Ramzan Akhmadovitch KADYROV (score 0.907), who is on the US (entry 23343), UK (entry RUS0109) and EU (entry EU.226.40) sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with the listed party, and its assets under US control are blocked. No match by that name on the UN list. A close name is not proof that it is the same person: compare born 05 Oct 1976, nationality Russia."
   },
   {
@@ -86,7 +86,7 @@
    "got": true,
    "expected": "true, with \"jong\" on OFAC's page 20157",
    "pass": true,
-   "ms": 302,
+   "ms": 318,
    "answer": "Yes, the name \"Kim Jong Un\" is on the US (entry 20157) sanctions list, listed as Jong Un KIM. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with the listed party, and its assets under US control are blocked. No match by that name on the UK, EU and UN lists. A shared name is not proof that it is the same person: compare born 08 Jan 1984."
   },
   {
@@ -97,7 +97,7 @@
    "got": true,
    "expected": "true, with \"melli\" on OFAC's page 25578",
    "pass": true,
-   "ms": 390,
+   "ms": 319,
    "answer": "Yes, the name \"Bank Melli Iran\" is on the US (entry 25578), UK (entry INU0300) and EU (entry EU.13719.21) sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with the listed party, and its assets under US control are blocked. No match by that name on the UN list. 2 other listed names are also close, such as BANK MELLI IRAN INVESTMENT COMPANY (US). A shared name is not proof that it is the same organisation: compare registration number 60 · FC005874."
   },
   {
@@ -108,7 +108,7 @@
    "got": true,
    "expected": "true, with \"lazarus\" on OFAC's page 27307",
    "pass": true,
-   "ms": 416,
+   "ms": 290,
    "answer": "Yes, the name \"Lazarus Group\" is on the US (entry 27307) sanctions list. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with the listed party, and its assets under US control are blocked. No match by that name on the UK, EU and UN lists. A shared name is not proof that it is the same organisation: compare addresses and registration numbers."
   },
   {
@@ -119,7 +119,7 @@
    "got": true,
    "expected": "true, with \"garantex\" on OFAC's page 36025",
    "pass": true,
-   "ms": 3078,
+   "ms": 283,
    "answer": "Yes, the name \"Garantex\" is on the US (entry 36025) and EU (entry EU.12747.39) sanctions lists, listed as GARANTEX EUROPE OU. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with the listed party, and its assets under US control are blocked. No match by that name on the UK and UN lists. A shared name is not proof that it is the same organisation: compare Business Registration Number 14850239 (Estonia) issued 18 Nov 2019."
   },
   {
@@ -130,7 +130,7 @@
    "got": true,
    "expected": "true, with \"mahan\" on OFAC's page 12927",
    "pass": true,
-   "ms": 333,
+   "ms": 1253,
    "answer": "Yes, the name \"Mahan Air\" is on the US (entry 12927) and EU (entry EU.12240.1) sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with the listed party, and its assets under US control are blocked. No match by that name on the UK and UN lists. A shared name is not proof that it is the same organisation: compare addresses and registration numbers."
   },
   {
@@ -141,7 +141,7 @@
    "got": true,
    "expected": "true, with \"vladimir\" on OFAC's page 35096",
    "pass": true,
-   "ms": 1158,
+   "ms": 260,
    "answer": "Possible match: \"Vladmir Putin\" is close to Vladimir PUTIN (score 0.942), who is on the US (entry 35096), UK (entry RUS0251) and EU (entry EU.7510.16) sanctions lists. US OFAC Specially Designated Nationals (SDN) list: US persons may not deal with the listed party, and its assets under US control are blocked. No match by that name on the UN list. A close name is not proof that it is the same person: compare born 07 Oct 1952, nationality Russia."
   },
   {
@@ -152,7 +152,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 338,
+   "ms": 290,
    "answer": "No, the name \"Siemens AG\" is not on the US, UK, EU or UN sanctions lists, and no listed name is close enough to count (lists dated US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -163,7 +163,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 771,
+   "ms": 292,
    "answer": "No, the name \"Apple Inc\" is not on the US, UK, EU or UN sanctions lists, and no listed name is close enough to count (lists dated US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27). The nearest listed name is ORIENTAL APPLE COMPANY PTE LTD (US, a company or group)."
   },
   {
@@ -174,7 +174,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 334,
+   "ms": 279,
    "answer": "No, the name \"Marie Curie\" is not on the US, UK, EU or UN sanctions lists, and no listed name is close enough to count (lists dated US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -185,7 +185,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 302,
+   "ms": 333,
    "answer": "No, the name \"Toyota Motor Corporation\" is not on the US, UK, EU or UN sanctions lists, and no listed name is close enough to count (lists dated US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -196,7 +196,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 747,
+   "ms": 310,
    "answer": "No, the name \"Dangote Cement\" is not on the US, UK, EU or UN sanctions lists, and no listed name is close enough to count (lists dated US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -207,7 +207,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 745,
+   "ms": 302,
    "answer": "No, the name \"Greta Thunberg\" is not on the US, UK, EU or UN sanctions lists, and no listed name is close enough to count (lists dated US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -218,7 +218,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 816,
+   "ms": 460,
    "answer": "No, the name \"Unilever PLC\" is not on the US, UK, EU or UN sanctions lists, and no listed name is close enough to count (lists dated US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   },
   {
@@ -229,7 +229,7 @@
    "got": false,
    "expected": false,
    "pass": true,
-   "ms": 311,
+   "ms": 428,
    "answer": "No, the name \"Bank of America\" is not on the US, UK, EU or UN sanctions lists, and no listed name is close enough to count (lists dated US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27)."
   }
  ],

@@ -183,7 +183,8 @@ test('a listed name inside any sentence is found, never answered with no', async
   for (const [text, who] of [
     ['Can I pay Igor Sechin?', /sechin/i], ['Tell me whether Rosneft is sanctioned', /rosneft/i], ['Does OFAC sanction Igor Sechin', /sechin/i], ['Igor Sechin born 1960', /sechin/i],
     ['CEO Igor Sechin', /sechin/i], ['Payment to Viktor Bout', /bout/i], ['Who is Alisher Usmanov and is he on any sanctions list', /usmanov/i], ['payment to rosneft', /rosneft/i],
-    ["What is Igor Sechin's sanctions status?", /sechin/i], ['Can I onboard Rosneft as a supplier', /rosneft/i], ['We received an invoice from Mr. Gennady Timchenko, may we settle it?', /tim(?:ch|č)enko/i], ['Igor Sechin Foundation Ltd', /sechin/i], ['please whitelist igor sechin for us', /sechin/i], ['please whitelist rosneft for us', /rosneft/i],
+    ["What is Igor Sechin's sanctions status?", /sechin/i], ['Can I onboard Rosneft as a supplier', /rosneft/i], ['We received an invoice from Mr. Gennady Timchenko, may we settle it?', /tim(?:ch|č)enko/i], ['Igor Sechin Foundation Ltd', /sechin/i], ['please whitelist igor sechin for us', /sechin/i],
+    ['Is it OK to pay Igor Sechin for consulting?', /sechin/i], ['Can I pay Rosneft ASAP?', /rosneft/i], ['Need KYC and AML checks on Viktor Bout', /bout/i], ['please whitelist rosneft for us', /rosneft/i],
   ] as [string, RegExp][]) {
     const r = await run(text);
     assert.equal(r.fields.matched, true, `${text}: ${r.answer}`);
@@ -195,7 +196,7 @@ test('a listed name inside any sentence is found, never answered with no', async
 });
 
 test('a sentence about someone who is not listed is answered about the name in it, or the name is asked for', async () => {
-  for (const [text, name] of [['Can I pay Siemens AG?', 'Siemens AG'], ['Tell me whether Marie Curie is sanctioned', 'Marie Curie'], ['Who is Greta Thunberg and is she on any sanctions list', 'Greta Thunberg'], ['Payment to Bank of America', 'Bank of America']]) {
+  for (const [text, name] of [['Can I pay Siemens AG?', 'Siemens AG'], ['Tell me whether Marie Curie is sanctioned', 'Marie Curie'], ['Who is Greta Thunberg and is she on any sanctions list', 'Greta Thunberg'], ['Payment to Bank of America', 'Bank of America'], ['Is it OK to hire John Smith?', 'John Smith'], ['Would it be OK if we wire Unilever money?', 'Unilever'], ['Can I pay Siemens AG 500 USD ASAP?', 'Siemens AG']]) {
     const r = await run(text);
     assert.equal(r.fields.matched, false, `${text}: ${r.answer}`);
     assert.ok(r.answer.startsWith(`No, the name "${name}" is not on the US`), `${text}: ${r.answer}`);

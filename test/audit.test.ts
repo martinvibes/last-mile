@@ -340,5 +340,7 @@ test('asked who can mint, a function open to anyone is named', async () => {
   assert.doesNotMatch(open, /No function was found/);
   assert.match(open, /^Yes: anyone can call mint, which can create new tokens\./);
   assert.match(await ask('Can the owner mint new tokens?', 'function airdrop(address to,uint256 a) external onlyOwner { _mint(to,a); }'), /^Yes: its controllers can create new tokens \(airdrop\)\./);
+  const bare = 'contract T { address owner; mapping(address=>uint) balanceOf; modifier onlyOwner(){ require(msg.sender==owner); _; } function airdrop(address to,uint a) external onlyOwner { _mint(to,a); } function _mint(address to,uint a) internal { balanceOf[to]+=a; } }';
+  assert.match((await audit.run({ question: 'Can the owner mint new tokens?', source: bare })).answer, /^Yes: its controllers can create new tokens \(airdrop\)\./);
   assert.match(await ask('Can the owner mint new tokens?', 'function hello() external onlyOwner { live = true; }'), /No function was found that can create new tokens/);
 });

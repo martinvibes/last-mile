@@ -112,11 +112,12 @@ const AROUND = new Set(`i we you he she it they me us him them my our your his t
   is are was were be been being am has have had do does did can could may might should shall would will must to from with by on in at as if whether about against any
   tell say show find see look know want need please check screen verify confirm make sure pay paid paying payment payments send sending sent receive received settle money funds wire transfer invoice
   sanction sanctions sanctioned sanctioning ofac sdn us uk eu un list lists listed watchlist blacklist blacklisted screening status search deal dealing hire buy sell work working onboard
-  allowed legal safe ok okay risk risky supplier customer client vendor person man woman company entity named called name born aged currently now still under appear appears not or but so then there`.split(/\s+/));
-const FILLER = /^(?:the|a|an|of|and|for|or)$/i, PARTICLE = /^(?:al|el|bin|ibn|bint|abu|von|van|der|den|de|da|di|del|la|le|dos|du)$/i, SHORT = /^(?:I|US|UK|EU|UN|OFAC|SDN)$/;
+  allowed legal safe ok okay risk risky supplier customer client vendor person man woman company entity named called name born aged currently now still under appear appears not or but so then there
+  asap fyi kyc aml pep usd eur gbp usdc usdt dollars euros pounds check checks`.split(/\s+/));
+const FILLER = /^(?:the|a|an|of|and|for|or)$/i, PARTICLE = /^(?:al|el|bin|ibn|bint|abu|von|van|der|den|de|da|di|del|la|le|dos|du)$/i, SHORT = /^(?:I|US|UK|EU|UN|OFAC|SDN|OK|ASAP|FYI|KYC|AML|PEP|USD|EUR|GBP|USDC|USDT)$/;
 /** The names in a sentence, or null when the text is a name itself. */
 function namesIn(text: string): string[] | null {
-  const parts = text.replace(/['’]s\b/g, '').split(/([,;:?!()"“”]|\.(?=\s|$))/).map((p) => p.split(/\s+/).filter(Boolean)), all = parts.flat().filter((w) => /[\p{L}\p{N}]/u.test(w));
+  const parts = text.replace(/['’]s\b/g, '').replace(/[$€£]\s?\d[\d.,]*[kKmM]?(?=\s|$)|\b\d[\d.,]*[kKmM]?(?=\s?(?:usd|eur|gbp|usdc|usdt|dollars|euros|pounds)\b)/gi, ' ').split(/([,;:?!()"“”]|\.(?=\s|$))/).map((p) => p.split(/\s+/).filter(Boolean)), all = parts.flat().filter((w) => /[\p{L}\p{N}]/u.test(w));
   const shouted = text === text.toUpperCase(), cased = !shouted && /\p{Lu}/u.test(all.slice(1).join(' '));
   const around = (w: string) => AROUND.has(w.toLowerCase()) && (w === all[0] || shouted || SHORT.test(w) || w === w.toLowerCase());
   if (all.length === 1 && /^(?:i|we|you|he|she|it|they|me|us|him|her|them|this|that)$/.test(all[0].toLowerCase())) return [];

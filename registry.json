@@ -110,7 +110,7 @@
   "tx": "0xe3e12f0f29fd406679aa350bf20153f732d31751d7a6d8bcfcb145c57aad7566"
  },
  "sanctions": {
-  "state": "pending",
+  "state": "active",
   "registration_id": "7442",
   "slug": "last-mile-sanctions",
   "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
@@ -174,7 +174,7 @@
   "tx": "0x8e0162de7b63fe41fe95d0f9b87141709187364640de202543cb66d7034a8e32"
  },
  "email-security": {
-  "state": "pending",
+  "state": "active",
   "registration_id": "7837",
   "slug": "last-mile-email-security",
   "intent": "EMAIL_SECURITY_GENERAL",
