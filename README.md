@@ -60,25 +60,25 @@ Built for the **Telegraph hackathon, Season II Part 2**, Miners track.
 ## Demo video
 
 <p align="center">
-  <a href="https://last-mile-services.vercel.app/demo.mp4"><img src="docs/media/film.jpg" width="100%" alt="Watch the Last Mile demo video" /></a>
+  <a href="https://youtu.be/iXBtUwaqRT0"><img src="docs/media/film.jpg" width="100%" alt="Watch the Last Mile demo video" /></a>
 </p>
 
-**[Watch it](https://last-mile-services.vercel.app/demo.mp4)**. It runs 2 minutes 43 seconds. Everything on the screen is the live site, a
+**[Watch it on YouTube](https://youtu.be/iXBtUwaqRT0)**. It runs 2 minutes 43 seconds. Everything on the screen is the live site, a
 real run of an AI agent, or a real transaction.
 
 | Time | What it shows |
 |---|---|
-| [0:00](https://last-mile-services.vercel.app/demo.mp4#t=0) | The telegram of 1887 |
-| [0:20](https://last-mile-services.vercel.app/demo.mp4#t=20) | The same problem today: an agent gets an invoice, and can only guess |
-| [0:37](https://last-mile-services.vercel.app/demo.mp4#t=37) | Last Mile, and where each of the 22 services reads |
-| [0:49](https://last-mile-services.vercel.app/demo.mp4#t=49) | The live site: a company under sanctions, then a question that has no answer |
-| [1:11](https://last-mile-services.vercel.app/demo.mp4#t=71) | All 22 services, and one of them run on the page |
-| [1:24](https://last-mile-services.vercel.app/demo.mp4#t=84) | 440 test questions, with the five misses |
-| [1:33](https://last-mile-services.vercel.app/demo.mp4#t=93) | The docs |
-| [1:43](https://last-mile-services.vercel.app/demo.mp4#t=103) | Telegraph, where agents find the services and pay for them |
-| [1:51](https://last-mile-services.vercel.app/demo.mp4#t=111) | Claude checks the invoice for one cent, and decides not to pay |
-| [1:59](https://last-mile-services.vercel.app/demo.mp4#t=119) | The receipt, and the transaction that settles a round |
-| [2:09](https://last-mile-services.vercel.app/demo.mp4#t=129) | The same jobs with and without our services |
+| [0:00](https://youtu.be/iXBtUwaqRT0) | The telegram of 1887 |
+| [0:20](https://youtu.be/iXBtUwaqRT0?t=20) | The same problem today: an agent gets an invoice, and can only guess |
+| [0:37](https://youtu.be/iXBtUwaqRT0?t=37) | Last Mile, and where each of the 22 services reads |
+| [0:49](https://youtu.be/iXBtUwaqRT0?t=49) | The live site: a company under sanctions, then a question that has no answer |
+| [1:11](https://youtu.be/iXBtUwaqRT0?t=71) | All 22 services, and one of them run on the page |
+| [1:24](https://youtu.be/iXBtUwaqRT0?t=84) | 440 test questions, with the five misses |
+| [1:33](https://youtu.be/iXBtUwaqRT0?t=93) | The docs |
+| [1:43](https://youtu.be/iXBtUwaqRT0?t=103) | Telegraph, where agents find the services and pay for them |
+| [1:51](https://youtu.be/iXBtUwaqRT0?t=111) | Claude checks the invoice for one cent, and decides not to pay |
+| [1:59](https://youtu.be/iXBtUwaqRT0?t=119) | The receipt, and the transaction that settles a round |
+| [2:09](https://youtu.be/iXBtUwaqRT0?t=129) | The same jobs with and without our services |
 
 ## The problem
 

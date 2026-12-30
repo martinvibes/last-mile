@@ -5,7 +5,7 @@ import { entries } from './entry.ts';
 import { SITE } from './inventory.ts';
 
 const FIELDS: [string, string][] = [['projectName', 'Project name'], ['githubUrl', 'GitHub repository'], ['accessUrl', 'Working link'], ['demoUrl', 'Demo video'], ['liveUrl', 'Live app link'], ['missions', 'Missions (tick these)'], ['pairs', 'Contribution inventory'], ['mcp', 'MCP usage evidence'], ['consumption', 'Consumption claims (optional)'], ['howToRun', 'How to run it'], ['evidence', 'Reproduction and test evidence'], ['publicSummary', 'Short public summary']];
-const all = entries({ contactName: '', contactEmail: '', discordUsername: '' }, `${SITE}/demo.mp4`), ready = all.filter((x) => x.state === 'active');
+const all = entries({ contactName: '', contactEmail: '', discordUsername: '' }, 'https://youtu.be/iXBtUwaqRT0'), ready = all.filter((x) => x.state === 'active');
 /** The names the form shows beside its tick boxes. */
 const NAMES: Record<string, string> = { 'web3-defi': 'Web3 Native and DeFi', 'business-commerce': 'Business & Commerce', 'healthcare-life-sciences': 'Healthcare & Life Sciences', 'science-engineering': 'Science & Engineering', 'mining-and-power': 'Mining and Power', 'resources-and-agriculture': 'Resources and Agriculture' };
 const named = (slug: string) => NAMES[slug] ?? slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
