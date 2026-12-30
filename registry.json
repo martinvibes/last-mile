@@ -142,7 +142,7 @@
   "tx": "0x96ae824d58cf208ba5d7129043ccdad88f9048a6bd60fdcc3c45a95cfa4c80e8"
  },
  "contract-audit": {
-  "state": "sent",
+  "state": "rejected",
   "registration_id": "7445",
   "slug": "last-mile-contract-audit",
   "intent": "SMART_CONTRACT_AUDIT_GENERAL",
@@ -150,12 +150,12 @@
   "url": "https://last-mile-services.vercel.app/yaml/contract-audit.yaml",
   "sent_at": "2026-12-28T10:36:23Z",
   "tx": "0x23ab8c3c645440bfad9a9045f3cfbb71146bb2f2141a0b4d7cb9b7d4ccf3fd28",
-  "reason": "failed validation for SMART_CONTRACT_AUDIT_GENERAL: no answer to 3 of 5 questions; at most 2 allowed. This will NOT be retried: fix the miner and re-submit the registration with updateMiner().",
+  "reason": "failed validation for SMART_CONTRACT_AUDIT_GENERAL: answered 5 of 5; 1 of 5 graded answers scored at least halfway from the known-bad to the known-good answer; needs 3. This will NOT be retried: fix the miner and re-submit the registration with updateMiner().",
   "update_tx": "0xff9f665a2c2c410f66e190604fa76abb6ae69804d0c8ea6f38ceafbdc038bc8f",
   "updated_at": "2026-12-30T10:38:13Z"
  },
  "task-boss": {
-  "state": "sent",
+  "state": "pending",
   "registration_id": "7835",
   "slug": "last-mile-task-boss",
   "intent": "TASK_COMPLETION_GENERAL",
@@ -165,7 +165,7 @@
   "tx": "0x4e2c46df01fd85df4bb43fd740fe2e763717a1b75f6a26082e2d8ea771a93259"
  },
  "task-check": {
-  "state": "sent",
+  "state": "pending",
   "registration_id": "7836",
   "slug": "last-mile-task-check",
   "intent": "TASK_EXECUTION_QUALITY_GENERAL",
@@ -175,7 +175,7 @@
   "tx": "0x8e0162de7b63fe41fe95d0f9b87141709187364640de202543cb66d7034a8e32"
  },
  "email-security": {
-  "state": "sent",
+  "state": "pending",
   "registration_id": "7837",
   "slug": "last-mile-email-security",
   "intent": "EMAIL_SECURITY_GENERAL",
@@ -185,7 +185,7 @@
   "tx": "0xaf474fb9b65fdcd1f2bed1b426545a45110dfaa39692d6461c348d963c99f0ea"
  },
  "validator": {
-  "state": "sent",
+  "state": "pending",
   "registration_id": "7838",
   "slug": "last-mile-validator",
   "intent": "VALIDATOR_PERFORMANCE_VERIFY_GENERAL",
@@ -195,7 +195,7 @@
   "tx": "0xcd6ad88b3f618915c07d96be68aa94024deb331c27a6b230c5c7ffe492da9a8b"
  },
  "vuln-triage": {
-  "state": "sent",
+  "state": "pending",
   "registration_id": "7839",
   "slug": "last-mile-vuln-triage",
   "intent": "VULNERABILITY_TRIAGE_GENERAL",
@@ -205,7 +205,7 @@
   "tx": "0x4e84581a9f82d198b54f13d7c34573b7b1c556e311b0615b89da3b68e7115898"
  },
  "company": {
-  "state": "sent",
+  "state": "pending",
   "registration_id": "7840",
   "slug": "last-mile-company",
   "intent": "CORPORATE_REGISTRY_LOOKUP_GENERAL",
@@ -215,7 +215,7 @@
   "tx": "0x5ac40c9214a336e735d161de314c9c65bf5c66ba88a8a4bbc8fa95fe8089931c"
  },
  "invoice": {
-  "state": "sent",
+  "state": "pending",
   "registration_id": "7841",
   "slug": "last-mile-invoice",
   "intent": "INVOICE_LEDGER_RECONCILE_GENERAL",
@@ -225,7 +225,7 @@
   "tx": "0x9f6b9830aab3e3f74104275f578d601441d3af887e0fd8628e43bf64a906a35c"
  },
  "purchase-order": {
-  "state": "sent",
+  "state": "pending",
   "registration_id": "7842",
   "slug": "last-mile-purchase-order",
   "intent": "PURCHASE_ORDER_VERIFY_GENERAL",

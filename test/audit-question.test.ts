@@ -1,4 +1,4 @@
-import { test, beforeEach } from 'node:test';
+import { test, beforeEach, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.ts';
 import { audit } from '../src/services/audit.ts';
@@ -6,6 +6,7 @@ import { chainIn, faultsIn, KNOWN_CONTRACTS, knownContract, split } from '../src
 import { isAddress } from '../src/kit/evm.ts';
 import { forgetAll } from '../src/kit/fetch.ts';
 import { BadInput } from '../src/kit/types.ts';
+import { modelStub } from './model.ts';
 import { rpcStub, stubFetch } from './stub.ts';
 
 beforeEach(() => forgetAll());
@@ -49,7 +50,7 @@ test('words before the code do not move its line numbers', () => {
 
 test('the fault the question asks about is answered first, found or not', async () => {
   const yes = await audit.run({ question: `Does this contract have a reentrancy problem? ${BANK}` });
-  assert.match(yes.answer, /^The code has reentrancy, in withdraw\(\), line 1/);
+  assert.match(yes.answer, /^(?:Yes\. )?The code has a high-severity fault: reentrancy \(SWC-107\) in withdraw\(\), line 1/);
   const no = await audit.run({ question: `Is there a tx.origin problem in this contract? ${BANK}` });
   assert.match(no.answer, /^The rules found no tx\.origin check/);
   assert.match(no.answer, /SWC-107/, 'the fault it does have is still told');
@@ -66,7 +67,8 @@ test('a question that only describes a fault gets that fault explained, and is t
   for (const [question, swc] of cases) {
     const r = await audit.run({ question });
     assert.match(r.answer, swc, question);
-    assert.match(r.answer, /no contract was checked/i);
+    assert.match(r.limits!.join(' '), /no contract was checked/i);
+    assert.doesNotMatch(r.answer, /no contract was checked/i, 'nobody asked for a check, so the answer is the explanation');
     assert.match(r.answer, /fix/i);
     assert.equal(r.fields.highest_severity, undefined, 'a severity would read like the result of a check');
     assert.ok((r.fields.described_faults as any[]).length);
@@ -136,7 +138,7 @@ test('a general question gets the faults to look for first', async () => {
   const r = await audit.run({ question: 'What are common vulnerabilities in ERC-20 token contracts?' });
   assert.match(r.answer, /reentrancy \(SWC-107\)/i);
   assert.match(r.answer, /access control \(SWC-105\)/i);
-  assert.match(r.answer, /no contract was checked/i);
+  assert.match(r.limits!.join(' '), /no contract was checked/i);
   assert.match((await audit.run({ question: 'Audit my staking contract for vulnerabilities' })).answer, /nothing was checked/i, 'a request for an audit without the contract is not answered with general advice');
 });
 
@@ -148,5 +150,81 @@ test('a question about a power is answered first', async (t) => {
   const src = `pragma solidity ^0.8.20; contract T { address owner; bool paused; mapping(address=>uint) balances; modifier onlyOwner() { require(msg.sender == owner); _; } function pause() external onlyOwner { paused = true; } }`;
   stubFetch(t, { ...live(), 'sourcify.dev': { match: 'match', compilation: { name: 'T', compilerVersion: '0.8.20' }, proxyResolution: { isProxy: false, implementations: [] }, abi: [], sources: { 'T.sol': { content: src } } } });
   const r = await audit.run({ question: `Can the contract ${A} on Ethereum be paused, and can new tokens be minted?` });
-  assert.match(r.answer, /^Its controllers can pause the contract or trading \(pause\)\. No function was found that can create new tokens\./);
+  assert.match(r.answer, /^Yes: its controllers can pause the contract or trading \(pause\)\. No function was found that can create new tokens\./);
+});
+
+const VAULT = 'contract Vault { mapping(address=>uint256) public balances; function withdraw(uint256 amount) external { require(balances[msg.sender] >= amount); (bool ok, ) = msg.sender.call{value: amount}(""); require(ok); balances[msg.sender] -= amount; } }';
+const SAFE_VAULT = 'pragma solidity 0.8.28; contract Vault { mapping(address=>uint256) public balances; function deposit() external payable { balances[msg.sender] += msg.value; } }';
+
+test('the verdict comes first, and a yes-or-no question about faults gets a yes or no', async () => {
+  const start = async (question: string) => (await audit.run({ question })).answer;
+  assert.match(await start(`Audit this contract: ${VAULT}`), /^The code has a high-severity fault: reentrancy \(SWC-107\) in withdraw\(\), line 1\. It calls another address/);
+  assert.match(await start(`Does this contract have any vulnerabilities? ${VAULT}`), /^Yes\. The code has a high-severity fault/);
+  assert.match(await start(`Is this contract safe? ${VAULT}`), /^No\. The code has a high-severity fault/);
+  // Finding nothing is never turned into "yes, it is safe" or "no, it has none".
+  for (const q of ['Is this contract safe?', 'Does this contract have any vulnerabilities?']) assert.match(await start(`${q} ${SAFE_VAULT}`), /^No known fault was found in the code\. That is not proof/);
+  assert.match(await start('Is an unprotected selfdestruct function dangerous?'), /^Yes\. This describes an unprotected selfdestruct/);
+  assert.match(await start('Is it safe to use tx.origin for authorization?'), /^No\. This describes a tx\.origin check/);
+  assert.match(await start('Is it dangerous for a contract to use block.timestamp to pick a lottery winner?'), /^Yes\. This describes a predictable random number/);
+});
+
+test('several faults are counted first, then told worst first', async () => {
+  const r = await audit.run({ question: 'Review: contract W { address owner; function send(address payable to, uint v) public { require(tx.origin == owner); to.send(v); } }' });
+  assert.match(r.answer, /^The code has 2 faults: 1 high and 1 medium\. HIGH: tx\.origin/);
+});
+
+test('a deployed contract is named once, verdict first', async (t) => {
+  stubFetch(t, { ...live(), 'sourcify.dev': { match: 'match', compilation: { name: 'R', compilerVersion: '0.8.28' }, proxyResolution: { isProxy: false, implementations: [] }, abi: [], sources: { 'R.sol': { content: SAFE_VAULT } } } });
+  const r = await audit.run({ contract: 'Uniswap V2 Router' });
+  assert.equal(r.answer.split('0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D').length, 2, r.answer);
+  assert.match(r.answer, /^No known fault[^.]* was found in Uniswap V2 Router 02 \(0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D on Ethereum\)/);
+});
+
+test('a question about tokens gets the faults of tokens', async () => {
+  const r = await audit.run({ question: 'What are common vulnerabilities in ERC-20 token contracts?' });
+  assert.match(r.answer, /approve/i);
+  assert.match(r.answer, /mint/i);
+  assert.doesNotMatch(r.answer, /flash loan/i);
+  assert.match((await audit.run({ question: 'What are the most common DeFi exploits in smart contracts?' })).answer, /flash loan/i);
+});
+
+const withModel = (t: TestContext, say: object) => {
+  const m = modelStub([{ say }]);
+  process.env.OPENAI_API_KEY = 'test'; t.after(() => { delete process.env.OPENAI_API_KEY; });
+  stubFetch(t, { 'api.openai.com': m.reply, ...live() });
+  return m;
+};
+
+test('a question with no contract in it is explained by the model, and the answer says so', async (t) => {
+  const m = withModel(t, { kind: 'explained', answer: 'An uncapped mint lets the owner create any number of tokens and dilute every holder. Add a cap, or put minting behind a timelock.' });
+  const r = await audit.run({ question: 'My contract has an onlyOwner mint function with no cap. What is the risk?' });
+  assert.match(r.answer, /^An uncapped mint lets the owner/);
+  assert.match(r.limits!.join(' '), /written by an AI model from general knowledge/i);
+  assert.match(r.limits!.join(' '), /no contract was checked/i);
+  assert.equal(r.fields.described_faults, undefined, 'the fixed text can miss the point, so it does not stand next to the explanation');
+  assert.match(JSON.stringify(m.sent[0].input), /no cap/);
+  assert.equal(m.sent[0].tools.length, 0);
+});
+
+test('a request to audit a contract that is not there is not answered from memory', async (t) => {
+  withModel(t, { kind: 'contract_missing', answer: 'The Foo contract is safe.' });
+  const r = await audit.run({ question: 'Audit the Foo staking contract for vulnerabilities' });
+  assert.match(r.answer, /nothing was checked/i);
+  assert.doesNotMatch(r.answer, /safe\./);
+});
+
+test('the model is never asked about code, addresses, or things that are not about contracts', async (t) => {
+  const m = withModel(t, { kind: 'explained', answer: 'x' });
+  await audit.run({ question: `Is this safe? ${VAULT}` });
+  await audit.run({ question: `Is the contract at ${A} on Base safe?` });
+  await audit.run({ question: 'hello there' });
+  await audit.run({ contract: '0x1234...abcd' });
+  assert.equal(m.sent.length, 0);
+});
+
+test('when the model cannot be used, the fixed text still answers', async (t) => {
+  process.env.OPENAI_API_KEY = 'test'; t.after(() => { delete process.env.OPENAI_API_KEY; });
+  stubFetch(t, { 'api.openai.com': modelStub([{ status: 401 }]).reply });
+  assert.match((await audit.run({ question: 'How do I prevent reentrancy attacks in Solidity?' })).answer, /SWC-107/);
+  assert.match((await audit.run({ question: 'What is the checks-effects-interactions pattern in Solidity?' })).answer, /could not be explained just now/i);
 });
