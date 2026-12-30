@@ -178,7 +178,9 @@ function readQuestion(s: string): { company: string; place?: string } {
 
 const tidyNumber = (s: string) => s.replace(/^(?:company|registration|registered|reg|org|organisation|business)?\s*(?:number|no|nr|id|abn|acn|siren|siret|ičo|ico|lei)?\s*[.:#]*\s*/i, '').trim();
 const LEI = /^[0-9A-Z]{18}\d{2}$/i;
-const looksLikeNumber = (s: string) => /^[A-Z]{0,4}[\s-]?\d[\d\s./-]{3,}[A-Z]?$/i.test(s);
+/** India's numbers mix letters and digits: L22210MH1995PLC084781 for a company, 09ADBFS0463K1ZX for its tax number. */
+const INDIAN = /^(?:[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}|\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]{3})$/i;
+const looksLikeNumber = (s: string) => /^[A-Z]{0,4}[\s-]?\d[\d\s./-]{3,}[A-Z]?$/i.test(s) || INDIAN.test(s);
 
 function readPlace(s?: string): { country?: string; region?: string; unread?: boolean } {
   if (!s) return {};
@@ -214,7 +216,7 @@ export const company: Service = {
     // "Kraken (Payward, Inc.)" is two names, and "Statoil (UK) Limited" is one.
     const names = [...new Set([q.company, ...inside.filter((x) => parts(x).forms || LEI.test(x) || looksLikeNumber(tidyNumber(x))), ...(inside.length ? [outside] : [])])].filter((n) => parts(n).core.length);
     if (!names.length) throw new BadInput(`"${q.company}" is not a company name. Send something like Equinor ASA.`);
-    const id = names.map(tidyNumber).find((n) => LEI.test(n) || looksLikeNumber(n));
+    const id = names.map(tidyNumber).find((n) => LEI.test(n) || looksLikeNumber(n))?.replace(INDIAN, (n) => n.toUpperCase());
     const national = place.country ? NATIONAL[place.country] : undefined;
     const digits = id?.replace(/[\s./]/g, '') ?? '';
 

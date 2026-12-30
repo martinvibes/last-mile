@@ -363,3 +363,15 @@ test('a legal name in another alphabet is given in English when the register has
   assert.equal(r.fields.legal_name_original, '삼성전자(주)');
   assert.match(r.answer, /SAMSUNG ELECTRONICS CO\., LTD\. \(삼성전자\(주\)\)/);
 });
+
+test('register numbers that mix letters and digits, as in India, are looked up as numbers', async (t) => {
+  const tata = lei('TATA CONSULTANCY SERVICES LIMITED', { country: 'IN', number: 'L22210MH1995PLC084781' }), sk = lei('S. K. INDUSTRIES', { country: 'IN', number: '09ADBFS0463K1ZX', id: 'SK' });
+  let asked: string[] = [];
+  stubFetch(t, { 'api.gleif.org': (init: unknown, url: string) => { asked.push(new URL(url).searchParams.get('filter[entity.registeredAs]') ?? ''); return gleif([tata, sk])(init, url); } });
+  assert.equal((await company.run({ company: 'L22210MH1995PLC084781' })).fields.legal_name, 'TATA CONSULTANCY SERVICES LIMITED');
+  assert.ok(asked.includes('L22210MH1995PLC084781'));
+  assert.equal((await company.run({ company: '09adbfs0463k1zx', jurisdiction: 'India' })).fields.legal_name, 'S. K. INDUSTRIES');
+  asked = [];
+  await company.run({ company: 'Studio54321 Ltd' });
+  assert.ok(asked.every((n) => !n), 'a name with digits in it is still a name');
+});

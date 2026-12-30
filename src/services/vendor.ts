@@ -1,5 +1,6 @@
 import { countryByCode } from '../kit/countries.ts';
 import { getJson, stamped, within } from '../kit/fetch.ts';
+import { readGstin } from '../kit/gstin.ts';
 import { nowIso } from '../kit/num.ts';
 import { parts } from '../kit/names.ts';
 import { norm } from '../kit/text.ts';
@@ -87,29 +88,37 @@ export const vendor: Service = {
     if (!name && !q.vat_number) throw new BadInput('Send `vendor`, `vat_number`, or both.');
     const leiAsked = /^[0-9A-Z]{18}\d{2}$/i.test(q.vat_number ?? '') ? q.vat_number.toUpperCase() : null;
     let vat: ReturnType<typeof readVat> | null = null, unread: string | undefined;
-    if (q.vat_number && !leiAsked) try { vat = readVat(q.vat_number); } catch (e) { if (!name) throw e; unread = q.vat_number; }
+    const gst = q.vat_number && !leiAsked ? readGstin(q.vat_number) : null;
+    if (q.vat_number && !leiAsked && !gst) try { vat = readVat(q.vat_number); } catch (e) { if (!name) throw e; unread = q.vat_number; }
     const covered = vat && COVERED[vat.country];
     const warn = (what: string) => (e: Error) => { console.warn(`source failed: ${what}: ${e.message}`); return e; };
-    const place = vat ? ({ EL: 'GR', XI: 'GB' } as Record<string, string>)[vat.country] ?? vat.country : undefined;
-    const [vies, reg] = await Promise.all([
+    const place = vat ? ({ EL: 'GR', XI: 'GB' } as Record<string, string>)[vat.country] ?? vat.country : gst ? 'IN' : undefined;
+    const [vies, reg, holder] = await Promise.all([
       covered ? within(PATIENCE, readVies(vat!.country, vat!.number)).catch(warn('VIES')) : null,
       leiAsked ?? name ? lookUp(leiAsked ?? name, leiAsked ? undefined : place).catch((e) => { if (e instanceof BadInput) return null; return warn('company register')(e); }) : null,
+      gst?.fits ? lookUp(gst.number, 'IN').catch(warn('company register, by GST number')) : null,
     ]);
     const viesDown = vies instanceof Error, regDown = reg instanceof Error;
     const wrongDigit = vat?.country === 'DE' && !germanDigitFits(vat.number);
-    if (regDown && (viesDown || !vies) && !wrongDigit) throw new SourcesDown('The VAT and company registers could not be reached just now. Try again shortly.');
+    if (regDown && (viesDown || !vies) && !wrongDigit && !gst) throw new SourcesDown('The VAT and company registers could not be reached just now. Try again shortly.');
 
     const read = viesDown || !vies ? null : vies;
-    const looked = regDown ? null : reg, found = looked?.found ?? null;
-    const id = leiAsked ?? (vat ? vat.country + vat.number : undefined);
-    const valid = leiAsked && !regDown ? found?.active ?? false : read ? read.value.valid : wrongDigit ? false : undefined;
-    const regName = leiAsked ? found?.legal_name : read?.value.name;
-    const regAddress = leiAsked ? found?.address : read?.value.address;
+    const holds = holder instanceof Error ? null : holder?.found ?? null;
+    const looked = regDown ? null : reg, found = holds ?? looked?.found ?? null;
+    const id = leiAsked ?? gst?.number ?? (vat ? vat.country + vat.number : undefined);
+    const valid = leiAsked && !regDown ? found?.active ?? false : gst ? (gst.fits ? holds?.active : false) : read ? read.value.valid : wrongDigit ? false : undefined;
+    const regName = leiAsked ? found?.legal_name : holds?.legal_name ?? read?.value.name;
+    const regAddress = leiAsked ? found?.address : holds ? holds.address : read?.value.address;
     const agrees = name && regName ? namesAgree(name, regName) : null;
 
     const say: string[] = [];
     if (unread) say.push(`"${unread}" is not a VAT number with a country code in front, such as IE6388047V, so no VAT number was checked.`);
-    if (id && !leiAsked && !covered) say.push(`${id} is not in the EU's VAT register, which covers EU countries and Northern Ireland only, so it was not checked.${vat?.country === 'GB' ? ' UK numbers can be checked at https://www.gov.uk/check-uk-vat-number.' : ''}`);
+    if (gst) {
+      const from = gst.state ? ` from ${gst.state}` : '';
+      if (!gst.fits) say.push(`${id} is not a valid Indian GST number: its last character is a check character, and for this number it would be ${gst.check}, not ${gst.number[14]}.`);
+      else if (holds) say.push(`${id} is an Indian GST number${from}, and the global LEI register lists it for ${holds.legal_name}${agrees === false ? `, not for ${name}` : holds.address ? `, ${holds.address}` : ''}.${holds.active ? '' : ` That company is not active (${holds.status}).`}`);
+      else say.push(`${id} is a well-formed Indian GST number${from}: its check character is right. India's tax portal cannot be read by a program, so whether it is registered, and to whom, was not checked. Look it up at https://services.gst.gov.in/services/searchtp.`);
+    } else if (id && !leiAsked && !covered) say.push(`${id} is not in the EU's VAT register, which covers EU countries and Northern Ireland only, so it was not checked.${vat?.country === 'GB' ? ' UK numbers can be checked at https://www.gov.uk/check-uk-vat-number.' : ''}`);
     else if (valid === undefined && id) say.push(`${id} could not be checked: ${covered && vies instanceof RegisterDown ? `the VAT register of ${covered} is not answering` : 'the register is not answering'} just now. This does not mean the number is invalid.`);
     else if (valid === false) say.push(`${id} is not valid${read ? ` according to ${covered}'s VAT register` : leiAsked ? ': there is no active company with this LEI' : ': its check digit is wrong, so it cannot be a German VAT number'}.`);
     else if (valid) {
@@ -117,7 +126,7 @@ export const vendor: Service = {
         : agrees === false ? `${id} is a valid number, but it is registered to ${regName}, not to ${name}.`
           : `${id} is valid and registered to ${regName}${regAddress ? `, ${regAddress}` : ''}.${agrees === null && name ? ` That name is in another alphabet, so it was not compared with ${name}.` : ''}`);
     }
-    if (found && !leiAsked) say.push(`${/^the /.test(looked!.register) ? 'The global LEI register' : `${looked!.register}${looked!.register.includes(',') ? ',' : ''}`} lists ${found.legal_name}, number ${found.register_number}${found.address ? `, ${found.address}` : ''}.${found.active ? '' : ` It is not active (${found.status}).`}${/not renewed/.test(found.status) ? ' Its entry was not renewed, so check that it still exists.' : ''}${looked!.note}`);
+    if (found && !leiAsked && !holds) say.push(`${/^the /.test(looked!.register) ? 'The global LEI register' : `${looked!.register}${looked!.register.includes(',') ? ',' : ''}`} lists ${found.legal_name}, number ${found.register_number}${found.address ? `, ${found.address}` : ''}.${found.active ? '' : ` It is not active (${found.status}).`}${/not renewed/.test(found.status) ? ' Its entry was not renewed, so check that it still exists.' : ''}${looked!.note}`);
     else if (!id && name && !regDown) say.push(`${unread ? '' : 'No VAT number was given, and '}${name} was not found in ${looked?.register ?? 'the company registers'}. That does not show that it does not exist.${looked?.note ?? ''}`);
 
     const screened = [...new Set([name, regName].filter((n): n is string => Boolean(n)))];
@@ -128,7 +137,9 @@ export const vendor: Service = {
 
     const sources: Source[] = [];
     if (read) sources.push({ name: 'European Commission VIES', url: `${VIES}/`, read_at: read.read_at });
-    if (reg && !regDown) sources.push(reg.source);
+    if (holds) sources.push((holder as Lookup).source);
+    else if (reg && !regDown) sources.push(reg.source);
+    if (gst && !gst.fits) sources.push({ name: 'Check-character rule for Indian GST numbers', url: 'https://services.gst.gov.in/services/searchtp', read_at: nowIso() });
     if (screened.length) sources.push({ name: 'US, UK, EU and UN sanctions lists', url: LISTS.US.url, read_at: `${dates.UN}T00:00:00Z`, note: `list dates: US ${dates.US}, UK ${dates.UK}, EU ${dates.EU}, UN ${dates.UN}` });
     return {
       fields: {

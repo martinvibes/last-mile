@@ -145,3 +145,38 @@ test('a VAT register that never answers does not use up the whole wait', async (
   assert.ok(r, 'no answer after 12 seconds');
   assert.match(r.answer, /does not mean the number is invalid/);
 });
+
+// India's GST numbers carry their state, the holder's tax number and a check character.
+const indian = (name: string, number: string) => ({ id: '984500Q579A83C702C21', attributes: { lei: '984500Q579A83C702C21', entity: { legalName: { name }, status: 'ACTIVE', registeredAs: number, jurisdiction: 'IN', legalAddress: { addressLines: ['G T ROAD'], city: 'KHURJA', postalCode: '203131', country: 'IN' } }, registration: { status: 'ISSUED' } } });
+
+test('an Indian GST number with a wrong check character is invalid, with or without a name', async (t) => {
+  stubFetch(t, { 'api.gleif.org': gleif() });
+  for (const q of [{ vat_number: '09ADBFS0463K1Z4' }, { vendor: 'S K Industries', vat_number: 'GSTIN: 09 ADBFS0463K 1Z4' }] as Record<string, string>[]) {
+    const r = await vendor.run(q);
+    assert.equal(r.fields.valid, false);
+    assert.equal(r.fields.vat_number, '09ADBFS0463K1Z4');
+    assert.match(r.answer, /^09ADBFS0463K1Z4 is not a valid Indian GST number: its last character is a check character, and for this number it would be X, not 4\./);
+  }
+});
+
+test('an Indian GST number that the LEI register lists is given with its holder', async (t) => {
+  stubFetch(t, { 'api.gleif.org': (_: unknown, url: string) => (decodeURIComponent(url).includes('registeredAs]=09ADBFS0463K1ZX') ? gleif(indian('S. K. INDUSTRIES', '09ADBFS0463K1ZX')) : gleif()) });
+  const r = await vendor.run({ vendor: 'S K Industries', vat_number: '09adbfs0463k1zx' });
+  assert.equal(r.fields.valid, true);
+  assert.equal(r.fields.registered_name, 'S. K. INDUSTRIES');
+  assert.equal(r.fields.name_matches, true);
+  assert.match(r.answer, /^09ADBFS0463K1ZX is an Indian GST number from Uttar Pradesh, and the global LEI register lists it for S\. K\. INDUSTRIES, .*KHURJA/);
+  const other = await vendor.run({ vendor: 'Acme Widgets', vat_number: '09ADBFS0463K1ZX' });
+  assert.equal(other.fields.name_matches, false);
+  assert.match(other.answer, /lists it for S\. K\. INDUSTRIES, not for Acme Widgets/);
+});
+
+test('an Indian GST number that only fits its check character is not called registered', async (t) => {
+  stubFetch(t, { 'api.gleif.org': gleif() });
+  const r = await vendor.run({ vendor: 'Any Trader', vat_number: '27AAPFU0939F1ZV' });
+  assert.equal(r.fields.valid, undefined);
+  assert.equal(r.fields.vat_number, '27AAPFU0939F1ZV');
+  assert.match(r.answer, /^27AAPFU0939F1ZV is a well-formed Indian GST number from Maharashtra/);
+  assert.match(r.answer, /whether it is registered, and to whom, was not checked/);
+  assert.match(r.answer, /services\.gst\.gov\.in/);
+});

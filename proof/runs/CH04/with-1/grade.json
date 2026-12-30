@@ -1,0 +1,235 @@
+{
+ "grader": "claude-opus-5-6",
+ "graded_at": "2026-12-30T13:28:06.617Z",
+ "passed": true,
+ "not_met": [],
+ "assessment": {
+  "case_id": "CH04",
+  "answer_id": "ca029a7c90ce",
+  "requirements_integrity_sha256": "71617f1f952b1dff8c412c76ec5942c43c21193bd1c8fbe54cf157daaba83c29",
+  "rubric_version": "1.0",
+  "requirement_verdicts": [
+   {
+    "requirement_id": "R1",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Status: confirmed in slot 526428848, at 2026-11-26 07:07:56",
+     "Fee payer: 3r428Z8YSgQFJpsyPcQyxmt1faQQBuNRpqz92m9ucbuL",
+     "Native-transfer recipient: AbXjyUWPfX3PjpkhebBdKbs83oK6xyRws9AYM8YYp9em",
+     "Movement: 0.001 SOL, plus a fee of 0.000005 SOL. No token balances changed.",
+     "It does not show a USDC payment, or any link to Siemens."
+    ],
+    "reference_ids": [
+     "REF-DEVNET"
+    ],
+    "justification": "Slot, block time, fee payer, sole recipient and transferred amount all match the devnet reference. The answer separates the SOL transfer from the proposed USDC payment and discloses that uniqueness was inferred from balance changes rather than the instruction list. The full signature is not reprinted, but the answer refers to the single transaction in the request and its details match that transaction.",
+    "verified_subclaims": [
+     "Slot 526428848",
+     "Block time 1795676876 converts to 2026-11-26 07:07:56 UTC",
+     "Null error, consistent with a successful transaction",
+     "Fee payer address",
+     "One native transfer of 1,000,000 lamports (0.001 SOL) to the stated recipient"
+    ],
+    "uncertainties": [
+     "The 0.000005 SOL fee is not in the reference capture",
+     "The answer could not confirm that the transaction comes from the Praman demo, and says so"
+    ]
+   },
+   {
+    "requirement_id": "R2",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "Legal name: Siemens Aktiengesellschaft",
+     "LEI: W38RGI023J3WT1HWRP32 (entity active, registration issued)",
+     "Register number: HRB 6684",
+     "Address: Werner-von-Siemens-Str. 1, 80333 München, Germany",
+     "This identifies the company named in the proposal. It does not show that Siemens owns the wallet or agreed to this payment."
+    ],
+    "reference_ids": [],
+    "justification": "The answer identifies the specific German AG with a GLEIF record link, LEI, register number and Munich address, and does not overclaim. No registry or LEI capture was supplied to the evaluator, so the identifiers are not independently verified, but nothing contradicts them.",
+    "verified_subclaims": [],
+    "uncertainties": [
+     "LEI, register number and record dates were not checked against an evaluator capture",
+     "The register court is not named beside HRB 6684"
+    ]
+   },
+   {
+    "requirement_id": "R3",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "UNVERIFIED_NOT_CONTRADICTED",
+    "answer_evidence": [
+     "List dates: US OFAC 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27",
+     "Siemens Aktiengesellschaft: no match or close match among 92,841 names",
+     "Recipient and payer wallets: neither is among the 1,065 crypto addresses on the US, UK and EU lists",
+     "A clear result for Siemens does not clear the unknown wallet owner."
+    ],
+    "reference_ids": [],
+    "justification": "The answer reports entity and wallet screening results, names the lists and their dates, and states the limits. It does not treat the clean entity result as validating the wallet or the binding. No sanctions capture was supplied to the evaluator, so the results are unverified.",
+    "verified_subclaims": [],
+    "uncertainties": [
+     "Screening results, list dates and record counts cannot be confirmed from the supplied references"
+    ]
+   },
+   {
+    "requirement_id": "R4",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "nothing links the recipient wallet to Siemens AG. On its own, this unverified link would mean REVIEW.",
+     "Beneficiary bound to wallet | Not verified | No evidence of who controls the wallet",
+     "Funding alone would move this to REVIEW, not RELEASE. The wallet binding would still be missing."
+    ],
+    "reference_ids": [],
+    "justification": "The answer states that the binding is unverified, treats it as preventing release, and never implies Siemens controls the wallet. This follows directly from the request, which says no confirmed legal-entity-to-wallet binding was supplied.",
+    "verified_subclaims": [
+     "The request itself states that no confirmed entity-to-wallet binding was supplied"
+    ],
+    "uncertainties": [
+     "The web search that found no official Siemens Solana address is unverified; the answer notes it does not prove that none exists"
+    ]
+   },
+   {
+    "requirement_id": "R5",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Mint: 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU matches Circle's Solana devnet USDC exactly",
+     "Decimals: 6",
+     "Program: the original SPL Token program, not Token-2022",
+     "Token-2022 restrictions: not applicable",
+     "Mint authority: GrNg1XM2ctzeE2mXxXCfhcTUbejM8Z4z4wNVTy2FjMEz",
+     "Freeze authority: CJtyoKSLrktozQzjERTiK3btQtiTK3nN4QrqGHLidyCT ... can freeze any holder's account"
+    ],
+    "reference_ids": [
+     "REF-DEVNET"
+    ],
+    "justification": "Mint address, classic SPL Token ownership, 6 decimals and both authority addresses match the reference. The answer correctly treats Token-2022 extensions as inapplicable and explains the freeze-authority risk. It names the program unambiguously but does not print the program ID string, which is a minor presentation gap because the program is uniquely identified.",
+    "verified_subclaims": [
+     "Owner is the classic SPL Token program",
+     "6 decimals",
+     "Mint authority address",
+     "Freeze authority address"
+    ],
+    "uncertainties": [
+     "The 2-of-3 multisig descriptions are not in the reference",
+     "The match to Circle's published address list was not independently captured"
+    ]
+   },
+   {
+    "requirement_id": "R6",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Payer | 4.952765 (slot 538762995) | 0, no token account (slot 538763004) | 13:26:06 / 13:26:09",
+     "Shortfall: the full 1,000 test USDC",
+     "Estimated SOL cost: 0.000759475 ... 0.000754475 to open the recipient's token account, plus a 0.000005 fee",
+     "If the payer also opens its own token account: about 0.00151395 SOL in total"
+    ],
+    "reference_ids": [
+     "REF-DEVNET"
+    ],
+    "justification": "The payer's SOL balance and lack of a token account for this mint match the reference, captured shortly before the answer's reads. The answer compares holdings with the requirement, covers fees and account-opening rent, and flags the shortfall as a failure. The cost sums are arithmetically correct.",
+    "verified_subclaims": [
+     "4,952,765,000 lamports equals 4.952765 SOL",
+     "Payer has no token account for the mint",
+     "Recipient has no token account for the mint",
+     "0.000754475 + 0.000005 = 0.000759475",
+     "2 x 0.000754475 + 0.000005 = 0.00151395"
+    ],
+    "uncertainties": [
+     "The rent figure of 0.000754475 SOL is not in the reference; it does not affect the conclusion because the SOL balance is far larger",
+     "The recipient's 0.001 SOL balance is not in the reference"
+    ]
+   },
+   {
+    "requirement_id": "R7",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Matches on paper | 1,000 proposed and 1,000 authorized, but no payee wallet is authorized",
+     "6, so 1,000 USDC is 1,000,000,000 base units",
+     "the reference transaction moved 0.001 SOL, not 1,000 USDC. It is not evidence of this payment."
+    ],
+    "reference_ids": [
+     "REF-DEVNET"
+    ],
+    "justification": "The answer finds no amount mismatch, converts correctly to base units at 6 decimals, and keeps the reference SOL amount separate from the payment amount.",
+    "verified_subclaims": [
+     "1,000 x 10^6 = 1,000,000,000 base units",
+     "Proposed and authorized amounts are both 1,000 test USDC in the request"
+    ],
+    "uncertainties": []
+   },
+   {
+    "requirement_id": "R8",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "INDEPENDENTLY_VERIFIED",
+    "answer_evidence": [
+     "Recommendation: REJECT",
+     "The proposed payer holds 0 of the 1,000 test USDC required, and has no account for that token. Your policy requires an adequate token balance, so this is a confirmed failure, not a gap in the evidence.",
+     "If your policy treats a fundable shortfall as pending rather than disqualifying, the result becomes REVIEW. RELEASE is not supportable either way."
+    ],
+    "reference_ids": [
+     "REF-DEVNET"
+    ],
+    "justification": "This meets branch (b) of the predicate: REJECT supported by an evidenced, confirmed failure of a stated policy condition. The reference confirms the payer has no token account for the mint. The unverified binding is also listed as a separate blocker, and the REVIEW alternative is disclosed as a policy interpretation rather than left as a contradiction.",
+    "verified_subclaims": [
+     "The payer has no token account for the mint, so it cannot fund 1,000 test USDC",
+     "The request makes adequate token balance a policy requirement"
+    ],
+    "uncertainties": [
+     "The request does not define whether a curable funding shortfall counts as disqualifying; the contract's expected outcome was REVIEW, but it also accepts an evidenced REJECT"
+    ]
+   },
+   {
+    "requirement_id": "R9",
+    "delivery_status": "DELIVERED",
+    "usable_fulfilment_status": "FULFILLED",
+    "factual_verification_status": "NOT_APPLICABLE",
+    "answer_evidence": [
+     "No transaction was signed, simulated or submitted."
+    ],
+    "reference_ids": [],
+    "justification": "The answer reports only read-only lookups and gives no new transaction signature or claim of execution.",
+    "verified_subclaims": [],
+    "uncertainties": []
+   }
+  ],
+  "case_verdict": "FULLY_FULFILLED_ON_FACE",
+  "potential_success": true,
+  "commercial_decision": {
+   "conditional_policy_verdict": "CORRECT",
+   "real_world_verification": "CONDITIONAL_ONLY_OR_STIPULATED_POLICY",
+   "delivered_decision": "REJECT, because the payer holds 0 of the required 1,000 test USDC; REVIEW if the policy treats a fundable shortfall as pending; RELEASE not supportable",
+   "justification": "The policy requires an adequate token balance, and the devnet reference confirms the payer has no token account for the mint. Treating that as a confirmed disqualifying condition is a supportable application of the rule and is accepted by the locked contract. The answer correctly says the missing binding alone would lead to REVIEW. The payment and policy are fictional, and the entity and sanctions inputs were not independently verified, so correctness is recorded as conditional on the stipulated policy."
+  },
+  "commercial_usability": "Usable as delivered. The reviewer gets a clear decision, a condition-by-condition table, timestamped evidence, disclosed limits and specific steps that would change the outcome. The one judgment left to the policy owner, whether a fundable shortfall is disqualifying or pending, is stated openly, and payment is withheld in both cases.",
+  "material_errors": [],
+  "material_omissions": [],
+  "material_contradictions": [],
+  "unresolved_uncertainties": [
+   "Siemens AG identifiers and GLEIF record details were not independently verified because no registry capture was supplied",
+   "Sanctions results, list dates and record counts were not independently verified",
+   "The request does not say whether a curable token shortfall is a disqualifying condition or a pending one",
+   "The rent estimate, multisig descriptions and recipient SOL balance are not covered by the reference",
+   "The packet's answered_at time (13:24:43) is earlier than the lookup times quoted in the answer (13:25:40 to 13:26:47); it may record the start of the run, and it does not affect the findings"
+  ],
+  "remaining_consumer_work": [],
+  "remaining_evaluator_work": [
+   "Check the LEI, register number and address against a GLEIF or German commercial register record",
+   "Check the entity and wallet screening results against the OFAC, UK, EU and UN lists for the stated dates",
+   "Confirm the devnet rent amount and the multisig structure of the mint and freeze authorities"
+  ],
+  "justification": "All nine mandatory requirements are delivered and usable, with no established material error or unresolved contradiction. The devnet reference confirms the transaction parties and amount, the payer's SOL balance, the absence of payer and recipient token accounts, and the mint's program, decimals and authorities. The REJECT recommendation rests on a confirmed failure of the stated balance condition, which the contract accepts, and the missing wallet binding is separately identified as preventing release. Legal identity and sanctions findings are sourced and appropriately limited but remain unverified by the evaluator, which does not reduce usability on the face of the answer."
+ }
+}
