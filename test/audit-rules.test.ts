@@ -1,0 +1,102 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { check } from '../src/kit/solidity.ts';
+import { split } from '../src/kit/audit-question.ts';
+import { audit } from '../src/services/audit.ts';
+import { forgetAll } from '../src/kit/fetch.ts';
+
+beforeEach(() => forgetAll());
+const found = (code: string, version?: string) => check(code, version ? { version } : undefined).findings;
+const ids = (code: string, version?: string) => found(code, version).map((f) => f.id);
+
+test('the compiler version named in the words around the code is used', async () => {
+  const code = 'function add(uint a) public { points += a; }';
+  const now = await audit.run({ question: `We compile with Solidity 0.8.24. Any overflow here? ${code}` });
+  assert.doesNotMatch(JSON.stringify(now.fields.findings), /overflow/i);
+  const then = await audit.run({ question: `This was built with solc 0.6.12: ${code}` });
+  assert.match(JSON.stringify(then.fields.findings), /Solidity 0\.6 does not check/);
+});
+
+test('with no version stated, syntax of the current compiler counts, and no version is made up', async () => {
+  assert.ok(!ids('contract P { mapping(address => uint) points; function add(uint a) external { points[msg.sender] += a; (bool ok,) = msg.sender.call{value: 1}(""); require(ok); } }').includes('overflow'));
+  const r = await audit.run({ question: 'function add(uint a) public { points += a; }' });
+  assert.doesNotMatch(r.answer, /Solidity 0\.4/);
+  assert.match(JSON.stringify(r.fields.findings), /before 0\.8/);
+});
+
+test('unchecked blocks can wrap in current Solidity too', () => {
+  const pay = (body: string) => `pragma solidity ^0.8.20; contract P { mapping(address => uint) held; function f(uint a, uint n) external { ${body} } }`;
+  assert.ok(ids(pay('unchecked { held[msg.sender] -= a; }')).includes('overflow'));
+  assert.ok(ids(pay('unchecked { held[msg.sender] = a * n; }')).includes('overflow'));
+  assert.ok(!ids(pay('require(held[msg.sender] >= a); unchecked { held[msg.sender] -= a; }')).includes('overflow'));
+  assert.ok(!ids(pay('held[msg.sender] -= a;')).includes('overflow'));
+});
+
+test('a role that is bought with Ether is not called a misnamed constructor', () => {
+  const hill = 'pragma solidity ^0.4.24; contract Hill { address owner; uint top; function Climb() public payable { if (msg.value > top) { owner = msg.sender; top = msg.value; } } }';
+  assert.ok(!ids(hill).includes('open-owner'));
+  const slip = found('pragma solidity ^0.4.24; contract Wallet { address owner; function Walet() public { owner = msg.sender; } }').find((f) => f.id === 'open-owner')!;
+  assert.equal(slip.swc, 'SWC-118');
+  const plain = found('pragma solidity ^0.4.24; contract Wallet { address owner; function grab() public { owner = msg.sender; } }').find((f) => f.id === 'open-owner')!;
+  assert.equal(plain.swc, 'SWC-105');
+});
+
+test('a variable that hides the one of its parent is named', () => {
+  const pair = (parent: string, child: string, v = '^0.5.0') => `pragma solidity ${v};\ncontract Base { ${parent} modifier mine() { require(msg.sender == boss); _; } }\ncontract Shop is Base {\n ${child}\n function set(address a) public mine { boss = a; } }`;
+  const f = found(pair('address public boss;', 'address public boss;')).find((x) => x.id === 'shadowed-variable')!;
+  assert.deepEqual([f.swc, f.line, f.contract], ['SWC-119', 4, 'Shop']);
+  assert.match(f.why, /Base/);
+  assert.ok(!ids(pair('address public boss;', 'address public clerk;')).includes('shadowed-variable'));
+  assert.ok(!ids(pair('address public boss;', 'address public boss;', '^0.8.0')).includes('shadowed-variable'), 'this compiler refuses it');
+});
+
+test('a proxy that keeps its own records in the first slots is named', () => {
+  const proxy = (vars: string, more = '') => `pragma solidity ^0.8.0; contract Door { ${vars} constructor(address l) { } ${more} fallback() external payable { address t = target(); assembly { calldatacopy(0, 0, calldatasize()) let ok := delegatecall(gas(), t, 0, calldatasize(), 0, 0) returndatacopy(0, 0, returndatasize()) switch ok case 0 { revert(0, returndatasize()) } default { return(0, returndatasize()) } } } }`;
+  const bad = found(proxy('address public logic; address public keeper;', 'function move(address l) external { require(msg.sender == keeper); logic = l; }'));
+  const f = bad.find((x) => x.id === 'storage-collision')!;
+  assert.equal(f.severity, 'high');
+  assert.match(f.why, /logic.*keeper/);
+  assert.match(f.fix, /1967/);
+  const good = proxy('bytes32 internal constant SLOT = 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;');
+  assert.ok(!ids(good).includes('storage-collision'));
+  assert.ok(!ids(proxy('address internal singleton;')).includes('storage-collision'), 'one record that is set once, as in Safe');
+  assert.ok(!ids('pragma solidity ^0.8.0; contract Plain { address a; address b; fallback() external payable { b = msg.sender; } }').includes('storage-collision'));
+});
+
+test('a price feed answer used without looking at its age or its sign is named', () => {
+  const read = (body: string) => `pragma solidity ^0.8.0; contract Desk { Feed feed; function price() public view returns (uint) { ${body} } }`;
+  const f = found(read('(, int256 p, , , ) = feed.latestRoundData(); return uint256(p) * 1e10;')).find((x) => x.id === 'stale-price')!;
+  assert.equal(f.severity, 'medium');
+  assert.match(f.why, /old|stale/i);
+  assert.ok(ids(read('(, int256 p, , uint256 at, ) = feed.latestRoundData(); return uint256(p);')).includes('stale-price'), 'the time is read and never used');
+  assert.ok(ids(read('return uint256(feed.latestAnswer());')).includes('stale-price'));
+  assert.ok(!ids(read('(, int256 p, , uint256 at, ) = feed.latestRoundData(); require(p > 0); require(block.timestamp - at < 3600); return uint256(p);')).includes('stale-price'));
+  assert.ok(!ids(read('(uint80 a, int256 p, , , uint80 b) = feed.latestRoundData(); require(p > 0 && b >= a); return uint256(p);')).includes('stale-price'));
+  assert.match(found(read('(, int256 p, , uint256 at, ) = feed.latestRoundData(); require(block.timestamp - at < 3600); return uint256(p);')).find((x) => x.id === 'stale-price')!.why, /zero|negative/);
+});
+
+test('an old-style feed read that does refuse zero is only told about its age', () => {
+  const f = found('pragma solidity ^0.8.0; contract Desk { Feed feed; function price() public view returns (uint) { int256 p = feed.latestAnswer(); if (p > 0) { return uint256(p); } return 0; } }').find((x) => x.id === 'stale-price')!;
+  assert.doesNotMatch(f.why, /zero/);
+});
+
+test('a proxy that passes calls on without delegatecall unless told to is not called a storage collision', () => {
+  assert.ok(!ids('pragma solidity ^0.5.0; contract Door { address target; bool deep; function set(address t) external { require(msg.sender == address(1)); target = t; } function() external payable { address t = target; assembly { calldatacopy(0, 0, calldatasize) } if (deep) { assembly { let r := delegatecall(gas, t, 0, calldatasize, 0, 0) } } else { assembly { let r := call(gas, t, callvalue, 0, calldatasize, 0, 0) } } } }').includes('storage-collision'));
+});
+
+test('an amount credited to the caller with nothing paid for it is named', () => {
+  const bank = (body: string, head = 'external') => `pragma solidity ^0.8.0; contract Bank { mapping(address => uint) credit; IERC20 coin; address owner; function put(uint a, uint n) ${head} { ${body} } }`;
+  const f = found(bank('credit[msg.sender] += a;')).find((x) => x.id === 'open-credit')!;
+  assert.equal(f.severity, 'high');
+  assert.ok(ids(bank('uint sum = a * n; credit[msg.sender] += sum;')).includes('open-credit'));
+  assert.ok(ids(bank('credit[msg.sender] = credit[msg.sender] + a;')).includes('open-credit'));
+  for (const ok of ['require(msg.value == a); credit[msg.sender] += a;', 'coin.transferFrom(msg.sender, address(this), a); credit[msg.sender] += a;', 'credit[msg.sender] += a; _collect(msg.sender, a);', 'credit[address(1)] -= a; credit[msg.sender] += a;', 'require(msg.sender == owner); credit[msg.sender] += a;', 'credit[msg.sender] += 1;'])
+    assert.ok(!ids(bank(ok)).includes('open-credit'), ok);
+  assert.ok(!ids('pragma solidity ^0.8.0; contract T { mapping(address => mapping(address => uint)) allowance; mapping(address => uint) nonces; function increaseAllowance(address s, uint a) external { allowance[msg.sender][s] += a; } function skip(uint a) external { nonces[msg.sender] += a; } }').includes('open-credit'));
+});
+
+test('a single statement in a sentence is seen as code', async () => {
+  for (const q of ['Is this line fine? `(, int256 p, , , ) = feed.latestRoundData(); return uint256(p);`', 'We price with `(, int256 p,,,) = feed.latestRoundData();` and then lend `uint256(p) * amount;` against it. Problems?'])
+    assert.match(JSON.stringify((await audit.run({ question: q })).fields.findings ?? ''), /stale-price/, q);
+  assert.equal(split('Our `Bank` contract reads `latestRoundData` and `owner()`. Is that safe?').code, null);
+});

@@ -213,9 +213,8 @@ test('a request to audit a contract that is not there is not answered from memor
   assert.doesNotMatch(r.answer, /safe\./);
 });
 
-test('the model is never asked about code, addresses, or things that are not about contracts', async (t) => {
+test('the model is never asked about addresses, or things that are not about contracts', async (t) => {
   const m = withModel(t, { kind: 'explained', answer: 'x' });
-  await audit.run({ question: `Is this safe? ${VAULT}` });
   await audit.run({ question: `Is the contract at ${A} on Base safe?` });
   await audit.run({ question: 'hello there' });
   await audit.run({ contract: '0x1234...abcd' });
@@ -260,4 +259,21 @@ test('asked who controls a contract, the holders come before the fault check, an
   const r = await audit.run({ question: `Can the contract ${A} on Ethereum be paused, and who controls it?` });
   assert.match(r.answer, /^Yes: its controllers can pause the contract or trading \(pause\)\. It is controlled by: owner 0x(?:cd){20} \(ordinary wallet\)\. No known fault/);
   assert.equal(r.answer.split('cdcdcd').length > 1 && r.answer.match(/\(ordinary wallet\)/g)!.length, 1);
+});
+
+test('a described price feed with its guards is not told it uses the block time or a pool price', () => {
+  const titles = (q: string) => faultsIn(q).map((f) => f.title).join();
+  assert.equal(titles('Our vault reads a Chainlink feed, requires the price to be above zero, and compares updatedAt with block.timestamp minus one hour. Any problem?'), '');
+  assert.match(titles('Our vault takes the price from the spot reserves of a Uniswap pair. Any problem?'), /Price can be manipulated/);
+  assert.match(titles('Is an oracle that reads one pool open to flash loans?'), /Price can be manipulated/);
+  assert.match(titles('We pick the winner when block.timestamp is even. Fine?'), /block time/);
+});
+
+test('when the model cannot be used, a price feed and a missing initializer lock still get an answer', async (t) => {
+  process.env.OPENAI_API_KEY = 'test'; t.after(() => { delete process.env.OPENAI_API_KEY; });
+  stubFetch(t, { 'api.openai.com': modelStub([{ status: 401 }]).reply });
+  for (const [question, holds] of [
+    ['We read a Chainlink price with latestRoundData and check updatedAt, that it is positive, and the L2 sequencer. Is our contract missing something?', /heartbeat[\s\S]*sequencer|sequencer[\s\S]*heartbeat/i],
+    ['Our UUPS implementation contract leaves _disableInitializers out of its constructor. Is that a vulnerability?', /initialize[\s\S]*implementation|implementation[\s\S]*initialize/i],
+  ] as [string, RegExp][]) assert.match((await audit.run({ question })).answer, holds, question);
 });

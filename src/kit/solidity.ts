@@ -3,7 +3,8 @@ export type Severity = 'high' | 'medium' | 'low';
 export type Finding = { id: string; title: string; severity: Severity; swc?: string; contract: string; function: string; line: number; why: string; fix: string };
 export type Power = { power: 'mint' | 'freeze' | 'pause' | 'upgrade' | 'seize' | 'fees'; functions: string[] };
 type Fn = { contract: string; name: string; params: string; head: string; body: string; at: number; line: number; isConstructor: boolean; open: boolean; noVisibility: boolean; view: boolean; guarded: boolean };
-type Contract = { name: string; kind: string; parents: string[]; body: string; lineage: string; at: number; state: { name: string; type: string }[]; structs: string[]; fns: Fn[]; guards: Set<string> };
+type State = { name: string; type: string; hidden: boolean };
+type Contract = { name: string; kind: string; parents: string[]; body: string; lineage: string; at: number; state: State[]; own: State[]; shadows: { name: string; parent: Contract }[]; structs: string[]; fns: Fn[]; guards: Set<string> };
 
 /** Blanks out comments and text, and keeps every line where it was. */
 export function onlyCode(source: string): string {
@@ -34,7 +35,7 @@ function parse(code: string, old: boolean): Contract[] {
   const out: Contract[] = [];
   for (const m of code.matchAll(/\b(contract|library|interface)\s+(\w+)\s*(?:is\s+([^{]+))?\{/g)) {
     const at = m.index + m[0].length - 1, end = closing(code, at), body = code.slice(at + 1, end), from = at + 1;
-    const c: Contract = { name: m[2], kind: m[1], parents: (m[3] ?? '').replace(/\([^)]*\)/g, '').split(',').map((s) => s.trim().split('.').at(-1)!).filter(Boolean), body, lineage: body, at: from, state: [], structs: [...body.matchAll(/\bstruct\s+(\w+)/g)].map((x) => x[1]), fns: [], guards: new Set() };
+    const c: Contract = { name: m[2], kind: m[1], parents: (m[3] ?? '').replace(/\([^)]*\)/g, '').split(',').map((s) => s.trim().split('.').at(-1)!).filter(Boolean), body, lineage: body, at: from, state: [], own: [], shadows: [], structs: [...body.matchAll(/\bstruct\s+(\w+)/g)].map((x) => x[1]), fns: [], guards: new Set() };
     let top = ''; // what is left at the first level: the state variables
     for (let i = 0, last = 0; ; ) {
       const re = /\{/g; re.lastIndex = i;
@@ -45,7 +46,7 @@ function parse(code: string, old: boolean): Contract[] {
     }
     for (const part of top.split(';')) {
       const v = /^\s*(mapping\s*\([\s\S]*\)|[\w.]+(?:\s+payable)?(?:\s*\[[^\]]*\])*)\s+((?:(?:public|private|internal|constant|immutable|transient|override)\s+)*)(\w+)\s*(?:=[\s\S]*)?$/.exec(part.replace(/[\s\S]*\b(?:event|error|using)\b[\s\S]*/, ''));
-      if (v && !/\b(?:constant|immutable)\b/.test(v[2]) && !/^(?:function|modifier|constructor|struct|enum|return|import|pragma|is)$/.test(v[1])) c.state.push({ type: v[1], name: v[3] });
+      if (v && !/\b(?:constant|immutable)\b/.test(v[2]) && !/^(?:function|modifier|constructor|struct|enum|return|import|pragma|is)$/.test(v[1])) c.state.push({ type: v[1], name: v[3], hidden: /\bprivate\b/.test(v[2]) });
     }
     for (const f of body.matchAll(/\bmodifier\s+(\w+)\s*(?:\([^)]*\))?[^{;]*\{/g)) { const o = f.index + f[0].length - 1; if (knowsCaller(body.slice(o, closing(body, o)))) c.guards.add(f[1]); }
     for (const f of body.matchAll(/\b(?:function\b\s*(\w*)|(constructor|fallback|receive))\s*\(/g)) {
@@ -69,6 +70,8 @@ function parse(code: string, old: boolean): Contract[] {
     // An internal helper such as _checkAdmin() that compares msg.sender counts as a guard too.
     const helpers = all.flatMap((x) => x.fns).filter((f) => !f.open && !f.isConstructor && knowsCaller(f.body) && f.body.length < 400).map((f) => f.name).filter((n) => n && n !== 'fallback');
     for (const f of c.fns) f.guarded = knowsCaller(f.body) || GUARD_NAME.test(f.head) || [...guards].some((g) => new RegExp(`\\b${g}\\b`).test(f.head)) || helpers.some((h) => new RegExp(`\\b${h}\\s*\\(`).test(f.body));
+    c.own = own.get(c)!.state;
+    for (const s of c.own) { const parent = all.find((x) => x !== c && own.get(x)!.state.some((y) => y.name === s.name && !y.hidden)); if (parent) c.shadows.push({ name: s.name, parent }); }
     c.state = state; c.guards = guards; c.lineage = all.map((x) => x.body).join('\n');
   }
   return Object.assign(out, { lineOf });
@@ -98,10 +101,22 @@ function afterIf(s: string): string {
 
 const escape = (s: string) => s.replace(/[$]/g, '\\$&');
 const RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
+/** Syntax that only a compiler of recent years accepts. */
+const CURRENT = /\{\s*(?:value|gas)\s*:|\bunchecked\s*\{|\brevert\s+\w+\s*\(|\berror\s+\w+\s*\(|\bpayable\s*\(|\b(?:receive|fallback)\s*\(\s*\)\s*external|\b(?:constructor|calldata|virtual|override|immutable)\b/;
+/** Whether two names are the same but for a letter or two: a misspelt constructor. */
+function alike(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 2) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; }
+  return row[b.length] <= 2;
+}
+const words = (s: string): string[] => s.match(/[A-Za-z_]\w*/g) ?? [];
 const CLOCK = /\b(?:now|block\.timestamp)\b/, LUCK = /\b(?:now|block\.(?:timestamp|number|difficulty|prevrandao|coinbase|gaslimit|blockhash)|blockhash)\b/;
 
 export function check(source: string, only?: { contract?: string; version?: string }) {
-  let code = flatCalls(onlyCode(source));
+  const plain = onlyCode(source);
+  let code = flatCalls(plain);
   // A function on its own: put it in a contract on the same line, and count what it changes by key as stored.
   if (!/\b(?:contract|library|interface)\s+\w+[^;{]*\{/.test(code)) {
     const named = [...new Set([...code.matchAll(/\b(\w+)\s*\[[^\]]*\](?:\.\w+)*\s*(?:[-+*]?=(?!=))/g)].map((m) => m[1]))].filter((n) => !new RegExp(`\\b(?:memory|calldata)\\s+${n}\\b`).test(code));
@@ -109,11 +124,14 @@ export function check(source: string, only?: { contract?: string; version?: stri
     // A plain name that is written but never declared must be a record of the contract, such as its owner.
     const ROLE = /^_?(?:owner|admin|creator|governor|governance|controller|minter|deployer)$/i;
     const roles = [...new Set([...code.matchAll(/(?:^|[;{}])\s*(\w+)\s*=(?!=)/g)].map((m) => m[1]))].filter((n) => ROLE.test(n) && !new RegExp(`\\baddress\\s+(?:payable\\s+)?(?:(?:public|private|internal)\\s+)?${n}\\b`).test(code));
-    code = `${pragma}contract Snippet{${roles.map((n) => `address ${n};`).join('')}${named.map((n) => `mapping(address=>uint) ${n};`).join('')}${code.slice(pragma.length)}}`;
+    // The same goes for a number that is raised or lowered.
+    const sums = [...new Set([...code.matchAll(/(?:^|[;{}])\s*(\w+)\s*[-+*]=/g)].map((m) => m[1]))].filter((n) => !new RegExp(`\\b(?:u?int\\d*|var)\\s+(?:(?:public|private|internal)\\s+)?${n}\\b`).test(code));
+    code = `${pragma}contract Snippet{${roles.map((n) => `address ${n};`).join('')}${sums.map((n) => `uint ${n};`).join('')}${named.map((n) => `mapping(address=>uint) ${n};`).join('')}${code.slice(pragma.length)}}`;
   }
   const pragmas = [...code.matchAll(/pragma\s+solidity\s+([^;]+);/g)].map((m) => m[1]);
   const v = /0?\.?(\d+)\.(\d+)/.exec((only?.version ?? pragmas[0] ?? '').replace(/^[^\d]*0\./, '0.')) ;
-  const minor = v ? Number(v[1]) : /\bconstructor\b/.test(code) ? 8 : 4;
+  const minor = v ? Number(v[1]) : CURRENT.test(plain) ? 8 : 4;
+  const noCheck = v ? `Solidity 0.${minor} does not check for this` : 'Compilers before 0.8 do not check for this';
   const old = minor < 5, unchecked = minor < 8;
   const all = parse(code, old) as Contract[] & { lineOf(at: number): number };
   let picked: Contract[] = all;
@@ -130,6 +148,18 @@ export function check(source: string, only?: { contract?: string; version?: stri
   for (const c of picked) {
     if (c.kind === 'interface') continue;
     const names = [...new Set(c.state.map((s) => s.name))].map(escape);
+    const declared = (name: string) => Math.max(0, c.body.search(new RegExp(`[\\w\\])]\\s+${escape(name)}\\s*(?:=(?!=)|;)`)));
+    const onContract = (at: number, id: string, severity: Severity, swc: string | undefined, title: string, why: string, fix: string) => findings.push({ id, title, severity, ...(swc ? { swc } : {}), contract: c.name, function: '', line: all.lineOf(c.at + at), why, fix });
+    if (minor < 6) for (const { name, parent } of c.shadows) {
+      const checked = [...parent.body.matchAll(new RegExp(`\\b${escape(name)}\\b`, 'g'))].some((m) => /msg\.sender/.test(parent.body.slice(Math.max(0, m.index - 30), m.index + name.length + 30)));
+      onContract(declared(name), 'shadowed-variable', checked ? 'high' : 'medium', 'SWC-119', `A second variable named ${name}`, `${c.name} declares ${name} again, although its parent ${parent.name} already has one. They are two separate records: code in ${parent.name}${checked ? ', such as its check on who is calling,' : ''} reads its own ${name}, and a change made in ${c.name} does not reach it.`, `Remove the second declaration, or give it another name. Solidity 0.6 and later refuse to compile this.`);
+    }
+    // A proxy runs other code on its own records, so records of its own in the first slots get mixed up with that code's.
+    const door = c.fns.find((f) => f.name === 'fallback'), passes = (b: string) => /delegatecall\s*\(/.test(b) && /calldatacopy|msg\.data|calldatasize/.test(b) && !/:=\s*call\s*\(/.test(b);
+    if (c.kind === 'contract' && door && (passes(door.body) || c.fns.some((f) => f !== door && f.name && new RegExp(`\\b${escape(f.name)}\\s*\\(`).test(door.body) && passes(f.body)))) {
+      const kept = c.own.map((s) => s.name), changed = kept.some((n) => c.fns.some((f) => !f.isConstructor && new RegExp(`(?<![\\w.])${escape(n)}\\s*=(?!=)`).test(f.body)));
+      if (kept.length > 1 || changed) onContract(declared(kept[0]), 'storage-collision', 'high', undefined, 'The proxy and the code behind it share the same storage slots', `The proxy keeps ${kept.slice(0, 4).join(' and ')} in its first storage slots. The code it runs through delegatecall uses the same slots for its own variables, so writing one overwrites the other, and the proxy's address or owner can be replaced or broken.`, 'Keep them in the fixed slots of EIP-1967, as OpenZeppelin\'s proxies do. It is only safe as it is when the code behind declares the same variables first, in the same order.');
+    }
     const mapsOrLists = c.state.filter((s) => /\[|mapping/.test(s.type)).map((s) => escape(s.name));
     const sendsOut = new Set(c.fns.filter((f) => /\.call\s*\.value\s*\(|\.call\s*\(/.test(f.body)).map((f) => f.name).filter((n) => n && !/^(?:fallback|receive|constructor)$/.test(n)));
     const OWNERS = c.state.filter((s) => /^address/.test(s.type) && /owner|admin|creator|governor|governance|controller|master|minter|deployer/i.test(s.name)).map((s) => escape(s.name));
@@ -199,8 +229,9 @@ export function check(source: string, only?: { contract?: string; version?: stri
       if (OWNERS.length && risky && !f.view) {
         const w = new RegExp(`(?<![\\w.])(?:${OWNERS.join('|')})\\s*=(?!=)`).exec(b);
         const once = /require\s*\(\s*(?:!\s*\w*init\w*|\w*owner\w*\s*==\s*address\s*\(\s*0)/i.test(b);
-        if (w && !once) {
-          const slip = old && f.name.toLowerCase() !== f.name && /=\s*msg\.sender/.test(b.slice(w.index, w.index + 60)) && !/^(?:set|change|transfer|init|claim|become|new|update)/i.test(f.name);
+        const paidFor = /\bpayable\b/.test(f.head) && /msg\.value\s*(?:[<>]|==)|(?:[<>]=?|==)\s*msg\.value/.test(b); // a throne that goes to whoever pays most
+        if (w && !once && !paidFor) {
+          const slip = old && /=\s*msg\.sender/.test(b.slice(w.index, w.index + 60)) && (alike(f.name.toLowerCase(), c.name.toLowerCase()) || /^construct/i.test(f.name) || (/^[A-Z]/.test(f.name) && !f.params.trim() && !/\bpayable\b/.test(f.head)));
           add(f, w.index, 'open-owner', 'high', slip ? 'SWC-118' : 'SWC-105', 'Anyone can become the owner', slip ? `${f.name} looks like a constructor, but its name differs from the contract ${c.name}, so anyone can call it.` : 'It sets the owner with no check on who is calling.', slip ? 'Write it as constructor().' : 'Restrict it to the current owner, or to one single setup call.');
         }
       }
@@ -213,6 +244,23 @@ export function check(source: string, only?: { contract?: string; version?: stri
       if (risky && !mine && drain && !/\bmsg\.value\b|==|keccak256|sha3/.test(b)) add(f, drain.index, 'open-withdraw', 'high', 'SWC-105', 'Anyone can withdraw the money', 'It pays out the whole balance with no check on who is calling.', 'Restrict it to the owner.');
       else if (risky && !mine && free && new RegExp(`\\b${free[1]}\\b`).test(f.params) && !/\bmsg\.value\b|keccak256|sha3/.test(b)) add(f, free.index, 'open-withdraw', 'high', 'SWC-105', 'Anyone can withdraw the money', 'The caller picks the amount, and nothing checks what they own.', 'Check the caller\'s balance, or restrict it to the owner.');
       if (risky && /^_?(?:mint|issue)(?:To|Token|Tokens)?$/i.test(f.name) && !f.view && !/msg\.value|transferFrom|merkle|ecrecover|signature|\bproof\b|balanceOf\s*\(\s*(?:address\s*\(\s*)?this|\.balance\b|callback\s*\([\s\S]*require\s*\([^;]*balance/i.test(b + f.params + f.head)) add(f, 0, 'open-mint', 'high', undefined, 'Anyone can create tokens', 'It has no check on who is calling and takes no payment.', 'Restrict it to a minter role.');
+      // The caller's own record goes up by a number the caller picks, and nothing is paid for it
+      if (risky && !f.view && !/msg\.value|-=|\.sub\s*\(/.test(b) && !words(f.head.replace(/\breturns\s*\([^)]*\)/, '')).some((w) => !/^(?:public|external|virtual|override|nonReentrant|whenNotPaused|payable)$/.test(w))) {
+        const calls = b.replace(/\bemit\s+\w+\s*\(/g, ' ').replace(/\b(?:require|assert|revert|if|for|while|return|u?int\d*|address|payable|add|mul|div|min|max)\s*\(/g, ' ');
+        const records = c.state.filter((s) => /^mapping\s*\(\s*address\b[^=]*=>\s*uint/.test(s.type) && !/nonce|allow|approv|limit|count|vote/i.test(s.name)).map((s) => escape(s.name));
+        const up = records.length && !/\w\s*\(/.test(calls) ? new RegExp(`\\b(${records.join('|')})\\s*\\[\\s*(?:msg\\.sender|_msgSender\\(\\))\\s*\\]\\s*(?:\\+=\\s*([^;]+)|=(?!=)\\s*\\1\\s*\\[\\s*(?:msg\\.sender|_msgSender\\(\\))\\s*\\]\\s*(?:\\+|\\.\\s*add\\b)([^;]+))`).exec(b) : null;
+        const chosen = new Set([...f.params.matchAll(/\buint\d*\s+(\w+)/g)].map((m) => m[1]));
+        for (const m of b.matchAll(/\buint\d*\s+(\w+)\s*=\s*([^;]+)/g)) if (words(m[2]).some((w) => chosen.has(w))) chosen.add(m[1]);
+        if (up && words(up[2] ?? up[3]).some((w) => chosen.has(w))) add(f, up.index, 'open-credit', 'high', undefined, 'Anyone can credit themselves any amount', `The caller picks the amount, and ${f.name || 'the function'} adds it to ${up[1]} without taking any payment for it.`, 'Take the payment in the same function, with msg.value or safeTransferFrom, and credit only what arrived. Otherwise restrict it to the owner.');
+      }
+      const round = /\(([^()]*)\)\s*=\s*[\w.()[\]]+\s*\.\s*latestRoundData\s*\(\s*\)/.exec(b), plainAnswer = /(?:\bint\d*\s+(\w+)\s*=\s*[^;]*)?\.\s*latestAnswer\s*\(\s*\)/.exec(b);
+      if (round || plainAnswer) {
+        const at = round ? round[1].split(',').map((p) => words(p).at(-1)) : [], read = (round ?? plainAnswer)!, after = b.slice(read.index + read[0].length);
+        const seen = (v?: string) => !!v && new RegExp(`\\b${v}\\b`).test(after);
+        const price = round ? at[1] : plainAnswer![1], fresh = seen(at[3]) || (seen(at[0]) && seen(at[4]));
+        const above = (round && !price) || (!!price && new RegExp(`\\b${price}\\s*(?:[<>]|==|!=)|(?:[<>]=?)\\s*${price}\\b|\\b(?!u?int\\d*\\b)\\w+\\s*\\([^()]*\\b${price}\\b`).test(after.replace(/\breturn\s*\(/g, 'return ')));
+        if (!fresh || !above) add(f, read.index, 'stale-price', 'medium', undefined, !fresh ? 'Price feed answer used without a check of its age' : 'Price feed answer used without a check that it is above zero', [!fresh ? 'When the feed stops updating, the contract goes on with an old price, and people can trade or borrow against it.' : '', !above ? 'A zero or negative answer is not refused either, and a negative one turns into a huge number when it is cast to uint.' : ''].filter(Boolean).join(' '), 'Read all values of latestRoundData(), require the answer to be above zero and updatedAt to be within the feed\'s heartbeat, and on a layer-2 chain check the sequencer feed too.');
+      }
       const hash = /(?:==)\s*(?:keccak256|sha3|sha256)\s*\(|(?:keccak256|sha3|sha256)\s*\([^;]*\)\s*==/.exec(b);
       if (hash && risky && f.params.trim() && /msg\.sender\s*\)?\s*\.\s*(?:transfer|send|call)/.test(b)) add(f, hash.index, 'front-running', 'medium', 'SWC-114', 'The answer can be copied', 'The answer is public while the transaction waits, so someone can send it first and take the reward.', 'Commit to a hash first, and reveal the answer later.');
       if (/^approve$/.test(f.name) && f.open && old && mapsOrLists.some((m) => new RegExp(`\\b${m}\\s*\\[\\s*msg\\.sender\\s*\\]\\s*\\[\\s*\\w+\\s*\\]\\s*=(?!=)`).test(b)) && !/==\s*0/.test(b)) add(f, 0, 'approve-race', 'low', 'SWC-114', 'Changing an allowance can be front-run', 'The spender can use the old allowance and the new one.', 'Set it to zero first, or use increaseAllowance.');
@@ -229,7 +277,7 @@ export function check(source: string, only?: { contract?: string; version?: stri
         if (safe) { // SafeMath is there, so only a plain multiplication of the caller's own number stands out
           const mine = [...f.params.matchAll(/\buint\w*\s+(\w+)/g)].map((m) => m[1]);
           const m = mine.length && f.open && !f.guarded && !f.view ? new RegExp(`=[^;=]*(?:\\)|\\w)\\s*\\*\\s*(?:${mine.join('|')})\\b|=[^;=]*\\b(?:${mine.join('|')})\\s*\\*(?!\\*)`).exec(f.body) : null;
-          if (m && !/\//.test(f.body.slice(m.index, f.body.indexOf(';', m.index)))) add(f, m.index, 'overflow', 'high', 'SWC-101', 'Multiplication can overflow', `It multiplies the caller's number without SafeMath, and Solidity 0.${minor} does not check for this.`, 'Use SafeMath here too, or Solidity 0.8 or later.');
+          if (m && !/\//.test(f.body.slice(m.index, f.body.indexOf(';', m.index)))) add(f, m.index, 'overflow', 'high', 'SWC-101', 'Multiplication can overflow', `It multiplies the caller's number without SafeMath. ${noCheck}.`, 'Use SafeMath here too, or Solidity 0.8 or later.');
           continue;
         }
         const target = names.length ? new RegExp(`\\b(?:${names.join('|')})\\b(?:\\s*\\[[^\\]]*\\])*(?:\\.\\w+)*\\s*(?:(\\+|-|\\*)=|=(?!=)[^;=<>]*[\\w\\])]\\s*(\\+|-|\\*)\\s*[\\w(])`, 'g') : null;
@@ -240,9 +288,17 @@ export function check(source: string, only?: { contract?: string; version?: stri
           return !/^(?:1|msg\.value)$/.test(added) && !new RegExp(`(?:require|if|assert)\\s*\\([^;]*(?:>=|>|<=|<)[\\s\\S]*-=?\\s*${escape(added)}\\b`).test(f.body.slice(0, h.at) + (f.body.slice(h.at).includes(`-= ${added}`) ? f.body.slice(h.at) : ''));
         }).filter((h) =>  !/safe(?:Add|Sub|Mul)/i.test(h.text));
         const bad = hits.find((h) => !(h.op === '-' && /(?:require|if|assert)\s*\([^;]*(?:>=|>|<=|<)/.test(f.body.slice(0, h.at)) && !/-\s*\w+\s*>=\s*0/.test(f.body)));
-        if (bad && !f.isConstructor) { const minus = bad.op === '-'; add(f, bad.at, 'overflow', minus ? 'high' : 'medium', 'SWC-101', minus ? 'Subtraction can wrap below zero' : 'Arithmetic can overflow', `Solidity 0.${minor} does not check for this, so a number can wrap around to a wrong value.`, 'Use Solidity 0.8 or later, or SafeMath.'); }
+        if (bad && !f.isConstructor) { const minus = bad.op === '-'; add(f, bad.at, 'overflow', minus ? 'high' : 'medium', 'SWC-101', minus ? 'Subtraction can wrap below zero' : 'Arithmetic can overflow', `${noCheck}, so a number can wrap around to a wrong value.`, 'Use Solidity 0.8 or later, or SafeMath.'); }
       }
     }
+  }
+  if (!unchecked) for (const c of picked) if (c.kind === 'contract') for (const f of c.fns) if (f.open && !f.view) for (const u of f.body.matchAll(/\bunchecked\s*\{/g)) {
+    const o = u.index + u[0].length - 1, inner = f.body.slice(o + 1, closing(f.body, o)), mine = [...f.params.matchAll(/\buint\d*\s+(\w+)/g)].map((m) => m[1]).join('|');
+    if (!mine) continue;
+    const compared = /(?:require|if|assert)\s*\([^;]*[<>]/.test(f.body.slice(0, o) + inner);
+    const minus = compared ? null : new RegExp(`-=?\\s*(?:${mine})\\b`).exec(inner), times = f.guarded ? null : new RegExp(`\\b(?:${mine})\\s*\\*(?!\\*)|[\\w)\\]]\\s*\\*=?\\s*(?:${mine})\\b`).exec(inner);
+    const hit = minus ?? times;
+    if (hit) add(f, o + 1 + hit.index, 'overflow', 'high', 'SWC-101', minus ? 'Subtraction can wrap below zero' : 'Multiplication can overflow', 'An unchecked block turns off the checks of Solidity 0.8, so the caller\'s number can make the result wrap around to a wrong value.', 'Move it out of the unchecked block, or check the number first.');
   }
   const main = picked.filter((c) => c.kind === 'contract').at(-1);
   if (main && pragmas.length && minor < 8) findings.push({ id: 'old-compiler', title: `Written for Solidity 0.${minor}`, severity: 'low', swc: 'SWC-102', contract: main.name, function: '', line: all.lineOf(Math.max(0, code.indexOf('pragma'))), why: 'Old compilers have known bugs and no overflow checks.', fix: 'Use a current 0.8 release.' });

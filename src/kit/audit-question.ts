@@ -3,7 +3,15 @@ import { chains, findChain, type Chain } from './evm.ts';
 /** Finds what a plain question asks the contract check to look at: code, a chain, a well-known contract, or a described fault. */
 
 const OPENING = /\/\/\s*SPDX-|\bpragma\s+solidity\s+[^;]{1,60};|\b(?:abstract\s+contract|contract|library|interface)\s+\w+\s*(?:is\s+[^{;]+)?\{|\bfunction\s*\w*\s*\([^)]*\)[\w\s(),.[\]]*\{|\bconstructor\s*\([^)]*\)[\w\s(),.[\]]*\{|\bmodifier\s+\w+[\w\s(),.[\]]*\{|\bmapping\s*\([^;]*;|\busing\s+\w+\s+for\b|\bstruct\s+\w+\s*\{|^[ \t]*(?:address|uint\d*|bool|bytes\d*)\s[^;(){}]*;/m;
-const STATEMENT = /(?:\(\s*bool\s+\w+[^)]*\)\s*=\s*)?[\w.()[\]]+\.(?:call|send|transfer|delegatecall)\s*[({.]|\brequire\s*\([^;]*\)\s*;|\bselfdestruct\s*\([^;]*\)\s*;|\b\w+\s*\[[^\]]+\]\s*[-+]?=(?!=)[^;]*;/;
+const STATEMENT = /\([^()]*,[^()]*\)\s*=\s*[\w.()[\]]+\([^;]*\)\s*;|(?:\(\s*bool\s+\w+[^)]*\)\s*=\s*)?[\w.()[\]]+\.(?:call|send|transfer|delegatecall)\s*[({.]|\brequire\s*\([^;]*\)\s*;|\bselfdestruct\s*\([^;]*\)\s*;|\b\w+\s*\[[^\]]+\]\s*[-+]?=(?!=)[^;]*;/;
+/** Code between single backticks: a statement, or an expression that works with one. */
+const TICKED = /`([^`\n]+)`/g, STATED = /[\w)\]]\s*[-+*]?=(?![=>])\s*[^=;]+\(|;\s*$/, WORKS = /;|[-+*/]=?\s*\w|=(?!=)/;
+/** The compiler version the words around the code name. */
+export function versionIn(prose: string): string | undefined {
+  const older = /(?:before|pre-?|older than|below|prior to|<)\s*(?:solidity|solc|version|v)?\s*0\.(\d{1,2})\b(?!\.\d)/i.exec(prose);
+  if (older) return `0.${Number(older[1]) - 1}`;
+  return /(?:solidity|solc|pragma|compiler|compiled\s+(?:with|for|using))\s*(?:solidity|solc|version)?\s*(?:v|\^|>=?|=|~)*\s*(0\.\d{1,2}(?:\.\d{1,2})?)/i.exec(prose)?.[1];
+}
 export const SOLIDITY = /\b(?:contract|library|interface)\s+\w+[^;{]*\{|\bfunction\b[^;{]*\([^)]*\)[^;{]*\{|\bconstructor\s*\([^)]*\)[^;{]*\{|\bpragma\s+solidity\b/;
 export const OTHER = /\buse\s+(?:anchor_lang|solana_program|ink|cosmwasm_std)\b|#\[(?:program|ink|entry_point)|\bpub\s+(?:fn|mod)\b/;
 export const VYPER = /^\s*@(?:external|internal|view|payable|deploy)\b|^\s*#\s*@version|^\s*def\s+\w+\(/m;
@@ -28,6 +36,11 @@ export function split(text: string): { code: string | null; prose: string } {
   if (SOLIDITY.test(t) && /[;}]/.test(t)) return { code: t, prose: '' };
   if (OTHER.test(t) || VYPER.test(t)) return { code: t, prose: '' };
   if (t.length < 20_000) {
+    const ticked = [...t.matchAll(TICKED)].filter((m) => WORKS.test(m[1]) && /[([]/.test(m[1]));
+    if (ticked.some((m) => STATED.test(m[1]) || STATEMENT.test(m[1]))) {
+      const lines = '\n'.repeat(t.slice(0, ticked[0].index).split('\n').length - 1);
+      return { code: `${lines}function ${LOOSE}() public { ${ticked.map((m) => m[1].replace(/;?\s*$/, ';')).join(' ')} }`, prose: t.replace(TICKED, (m, c: string) => (ticked.some((x) => x[1] === c) ? ' ' : m)) };
+    }
     const s = STATEMENT.exec(t)?.index, end = Math.max(t.lastIndexOf(';'), t.lastIndexOf('}'));
     if (s !== undefined && end > s) return { code: `${blank(t.slice(0, s))}function ${LOOSE}() public { ${t.slice(s, end + 1)} }`, prose: `${t.slice(0, s)} ${t.slice(end + 1)}` };
   }
@@ -112,13 +125,15 @@ const FAULTS: Fault[] = [
   { rules: ['approve-race'], one: 'an allowance that can be spent twice', title: 'Allowance race in approve', swc: 'SWC-114', severity: 'medium', words: /approv\w*\s+(?:\w+\s+){0,2}(?:race|front|double)|allowance\s+(?:race|double)|(?:race|double.spend)[^.?!]{0,40}\b(?:approve|allowance)|approv[^.?!]*\bold\b[^.?!]*\bnew\b[^.?!]*(?:allowance|amount|value)/i, why: 'when a holder changes an allowance from one amount to another, the spender can use the old amount first and the new one after.', fix: 'set the allowance to zero first, or use increaseAllowance and decreaseAllowance.' },
   { rules: ['front-running'], one: 'a step that can be front-run', title: 'Transaction order can be exploited', swc: 'SWC-114', severity: 'medium', words: /front-?\s?run|sandwich|\bmev\b/i, why: 'a waiting transaction is public, so someone can copy it or place their own before it.', fix: 'use commit and reveal, or limits on price and time that the user sets.' },
   { rules: ['replay'], one: 'a signature that can be replayed', title: 'Signature can be used again', swc: 'SWC-121', severity: 'high', words: /replay|signature\s+(?:re-?use|can be (?:re)?used)|(?:ecrecover|signature)[^.?!]*\b(?:without|no|missing)\b[^.?!]*\bnonce/i, why: 'if nothing records that a signature was used, the same one can be sent again.', fix: 'sign a nonce and the chain id, and store used nonces.' },
-  { rules: ['spot-price'], one: 'a price read from a pool at that moment', title: 'Price can be manipulated', severity: 'high', words: /oracle|flash.?\s?loan|spot price|price manipulat/i, why: 'a flash loan can move a pool\'s price inside one transaction, and a contract that reads it then acts on a false price.', fix: 'use a time-weighted price or an independent price feed.' },
+  { rules: ['spot-price'], one: 'a price read from a pool at that moment', title: 'Price can be manipulated', severity: 'high', words: /oracle|flash.?\s?loan|\bspot (?:price|reserve|balance|rate)|price manipulat|getReserves|\bslot0\b/i, why: 'a flash loan can move a pool\'s price inside one transaction, and a contract that reads it then acts on a false price.', fix: 'use a time-weighted price or an independent price feed.' },
   { rules: ['open-owner', 'open-withdraw', 'open-mint', 'open-selfdestruct'], one: 'an owner-only action open to anyone', title: 'Missing access control', swc: 'SWC-105', severity: 'high', words: /access.control|only\s?owner|unprotected (?!self)|\b(?:anyone|anybody)\s+(?:can|could)|missing\s+(?:\w+\s+)?(?:modifier|authori[sz]ation)/i, why: 'a function that moves money, creates tokens or changes the owner must check who is calling. Without that check, anyone can use it.', fix: 'restrict it with onlyOwner or a role check.' },
   { rules: ['storage-pointer'], one: 'an uninitialised storage pointer', title: 'Uninitialised storage pointer', swc: 'SWC-109', severity: 'high', words: /uninitiali[sz]ed storage/i, why: 'the variable points at the first storage slots, so writing to it overwrites other variables.', fix: 'mark it memory, or point it at a real record. Solidity 0.5 and later refuse to compile it.' },
   { rules: ['no-visibility'], one: 'a function with no visibility stated', title: 'No visibility stated', swc: 'SWC-100', severity: 'medium', words: /(?:default|no|missing|without)\s+(?:\w+\s+)?visibility/i, why: 'before Solidity 0.5 a function without a stated visibility is public, so anyone can call it.', fix: 'state public, external, internal or private on every function.' },
   { rules: ['exact-balance'], one: 'an exact balance comparison', title: 'Exact balance comparison', swc: 'SWC-132', severity: 'medium', words: /forc\w+\s+(?:ether|eth)\b|exact balance|strict (?:balance )?equality/i, why: 'anyone can force Ether into a contract, which breaks an exact comparison.', fix: 'use >= or track deposits in a variable.' },
 ];
-export const faultsIn = (text: string): Fault[] => FAULTS.filter((f) => f.words.test(text)).slice(0, 4);
+/** A price feed with its own time is neither a pool price nor a choice made by the block time. */
+const FEED = /chainlink|latestRoundData|updatedAt|\bprice feeds?\b/i, POOL = /\bpools?\b|\bspot\b|flash.?\s?loan|\breserves?\b|\bpairs?\b/i;
+export const faultsIn = (text: string): Fault[] => FAULTS.filter((f) => f.words.test(text) && !(FEED.test(text) && !POOL.test(text) && /^(?:time|spot-price)$/.test(f.rules[0]))).slice(0, 4);
 export const faultByNumber = (swc: string): Fault | undefined => FAULTS.find((f) => f.swc === swc);
 /** What to look for first, for a question about contract security in general. A request for an audit is not one. */
 const FIRST = ['Reentrancy', 'Missing access control', 'Integer overflow or underflow', 'Result of a low-level call is ignored', 'Price can be manipulated'];

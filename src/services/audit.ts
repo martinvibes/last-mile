@@ -1,9 +1,11 @@
 import { noteOn } from '../kit/audit-notes.ts';
+import { review, type Item, type Review } from '../kit/audit-review.ts';
+import { bytecodeIn, inspect, opcodeIn, type Inspected, type Outgoing } from '../kit/bytecode.ts';
 import { cached, getJson, HttpError } from '../kit/fetch.ts';
 import { asAddress, chainByKey, CHAIN_NAMES, evmChains, findChain, isAddress, isSolana, pickBlock, selector, tryRead, withNode, ZERO, type Call, type Chain } from '../kit/evm.ts';
 import { nowIso } from '../kit/num.ts';
 import { accountKind, isSolanaAddress, readMint, slotTime, upgradeAuthority } from '../kit/solana.ts';
-import { chainIn, faultsIn, generalFaults, knownContract, powersIn, LOOSE, OTHER, SOLIDITY, split, VYPER, type Fault } from '../kit/audit-question.ts';
+import { chainIn, faultsIn, generalFaults, knownContract, powersIn, LOOSE, OTHER, SOLIDITY, split, versionIn, VYPER, type Fault } from '../kit/audit-question.ts';
 import { check, type Finding, type Power } from '../kit/solidity.ts';
 import { think } from '../kit/model.ts';
 import { coinAt, findCoin } from '../kit/tokens.ts';
@@ -21,8 +23,8 @@ const POWER_WORDS: Record<Power['power'], string> = { mint: 'create new tokens',
 const list = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
 const nouns = (n: number, s: string) => `${n} ${s}${n === 1 ? '' : 's'}`;
 
-type Named = Omit<Finding, 'contract'> & { contract?: string; file?: string };
-const place = (f: Named) => `${f.function ? `in ${f.function}()` : 'in the file'}, ${f.file ? `${f.file} ` : ''}line ${f.line}`;
+type Named = Omit<Finding, 'contract' | 'line'> & { contract?: string; file?: string; line?: number; byte?: number };
+const place = (f: Named) => (f.byte !== undefined ? `at byte ${f.byte}` : `${f.function ? `in ${f.function}()` : 'in the file'}, ${f.file ? `${f.file} ` : ''}line ${f.line}`);
 
 const decap = (t: string) => (/^[A-Z][a-z]/.test(t) && !/^(?:Solidity|Ether)\b/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
 const named = (f: Named) => `${f.swc ? ` (${f.swc})` : ''} ${place(f)}`;
@@ -113,12 +115,60 @@ async function inWords(question: string, about: Fault[], general: Fault[]): Prom
   return general.length ? advise(general) : nothing('The question holds no contract to check, and it could not be explained just now');
 }
 
-function fromCode(source: string): Reply {
+const RULES_ONLY = 'The fixed rules here cover Solidity only';
+const REVIEWED = 'An AI model (OpenAI) read the code together with the results of the fixed rules. It can miss a fault or judge one wrongly.';
+/** The report when the model has read the code too. Its answer comes first; what it set aside is told, not hidden. */
+function reviewed(rules: Reply, r: Review<Named & Item>, limits: string[]): Reply {
+  const n = (s: string) => r.findings.filter((f) => f.severity === s).length;
+  return {
+    ...rules,
+    fields: { ...rules.fields, highest_severity: r.findings[0]?.severity ?? 'no known fault found', finding_counts: { critical: n('critical'), high: n('high'), medium: n('medium'), low: n('low') }, findings: r.findings },
+    answer: `${r.answer} This is an automated check, not a full audit by a person.`,
+    limits: [REVIEWED, ...r.aside.map((a) => `The fixed rules also flagged "${decap(a.finding.title)}" ${place(a.finding)}, which the review set aside: ${a.reason}`), ...limits],
+  };
+}
+
+const doing = (x: Outgoing) => (/^(?:DELEGATECALL|CALLCODE)$/.test(x.opcode) ? `runs the code of ${x.target} on its own records` : x.opcode === 'SELFDESTRUCT' ? `destroys the contract and sends its Ether to ${x.target}` : `${x.opcode === 'CALL' ? 'calls' : 'reads from'} ${x.target}`);
+/** Bytecode has no names or lines. The rules say which instructions can run and where the calls go. */
+async function fromBytecode(hex: string, prose: string): Promise<Reply> {
+  const r: Inspected = inspect(hex), asked = opcodeIn(prose), c = asked ? r.opcodes[asked] : undefined;
+  const at = r.calls.filter((x) => x.opcode === asked).map((x) => x.at), places = [...new Set(at)], many = (n: number) => (n === 1 ? 'One' : String(n));
+  const findings: Named[] = r.calls.flatMap((x): Named[] => x.checked || !x.kept || !r.exact ? []
+    : /^(?:DELEGATECALL|CALLCODE)$/.test(x.opcode) && /input/.test(x.target) ? [{ id: 'open-delegatecall', title: 'Runs code from an address the caller picks', severity: 'high', swc: 'SWC-112', function: '', byte: x.at, why: 'Code run this way can change every record in the contract and take its money.', fix: 'Only allow a fixed, trusted address.' }]
+      : x.opcode === 'SELFDESTRUCT' ? [{ id: 'open-selfdestruct', title: 'Anyone can destroy the contract', severity: 'high', swc: 'SWC-106', function: '', byte: x.at, why: 'No check on the caller was seen before it.', fix: 'Restrict it to the owner, or remove it.' }] : []);
+  const says = [
+    asked ? (c?.can_run ? `${r.exact ? '' : 'Up to '}${r.exact ? many(c.can_run) : c.can_run} ${asked} can run${places.length ? `, at byte${places.length > 1 ? 's' : ''} ${list(places.map(String))}` : ''}.` : `No ${asked} can run in this bytecode.`) : '',
+    c?.only_data ? `${many(c.only_data)} other byte${c.only_data > 1 ? 's' : ''} with the same value ${c.only_data > 1 ? 'are' : 'is'} only data inside pushed numbers.` : '',
+    c?.never_runs ? `${many(c.never_runs)} ${c.never_runs > 1 ? 'stand' : 'stands'} in code that never runs.` : '',
+    `The ${r.creation ? 'code that this creation bytecode leaves on the chain' : 'bytecode'} is ${nouns(r.size, 'byte')} long, with ${nouns(r.instructions, 'instruction')}${r.compiler ? `, compiled with Solidity ${r.compiler}` : ''}.`,
+    r.proxy_to ? `It is a minimal proxy: every call runs the code of ${r.proxy_to}, and that address cannot change.` : [...new Set(r.calls.map((x) => `At byte ${x.at} it ${doing(x)} (${x.opcode})${x.kept ? (x.checked ? '' : ', with no check on the caller seen before it') : ', and what that does is always undone at the end'}`))].slice(0, 6).join('. ').replace(/$/, r.calls.length ? '.' : ''),
+    findings.length ? tell(findings, 'the code') : '',
+    r.exact ? '' : 'Some jumps depend on values the rules cannot follow, so code behind them is counted as able to run.', NOT_AN_AUDIT,
+  ];
+  const rules: Reply = {
+    fields: { language: 'EVM bytecode', highest_severity: worst(findings), finding_counts: counts(findings), findings, bytecode: { size: r.size, instructions: r.instructions, opcodes: r.opcodes, calls: r.calls, ...(r.selectors.length ? { functions: r.selectors.slice(0, 60) } : {}), ...(r.compiler ? { compiler: r.compiler } : {}), ...(r.proxy_to ? { proxy_to: r.proxy_to } : {}) } },
+    answer: says.filter(Boolean).join(' '), as_of: nowIso(), sources: [{ ...RULES, read_at: nowIso() }],
+    limits: [`${NOT_AN_AUDIT} Bytecode shows what can run, not what its writer meant.`],
+  };
+  const seen = await review({ request: prose, code: r.listing, facts: JSON.stringify({ size: r.size, creation: r.creation, exact: r.exact, opcodes: r.opcodes, calls: r.calls, proxy_to: r.proxy_to, compiler: r.compiler }), rules: findings });
+  return seen ? reviewed(rules, seen, rules.limits!) : rules;
+}
+
+async function fromCode(source: string, prose = ''): Promise<Reply> {
+  const loose = source.includes(`function ${LOOSE}() public {`), sent = loose ? source.replace(`function ${LOOSE}() public { `, '').replace(/ \}$/, '') : source;
   if (!SOLIDITY.test(source)) {
     const language = OTHER.test(source) ? 'Rust' : 'Vyper';
-    return { fields: { language }, answer: `This is ${language} code. The fixed rules here cover Solidity only, so it was not checked and nothing is claimed about it.`, as_of: nowIso(), sources: [] };
+    const rules: Reply = { fields: { language }, answer: `This is ${language} code. ${RULES_ONLY}, so it was not checked and nothing is claimed about it.`, as_of: nowIso(), sources: [] };
+    const seen = await review({ request: prose, code: sent, rules: [] });
+    return seen ? reviewed(rules, seen, [`${RULES_ONLY}, so only the model read this ${language} code.`]) : rules;
   }
-  const r = check(source), loose = source.includes(`function ${LOOSE}() public {`);
+  const rules = byRules(source, prose, loose), seen = await review({ request: prose, code: sent, rules: rules.fields.findings as Named[] });
+  return seen ? reviewed(rules, seen, LIMITS) : rules;
+}
+
+function byRules(source: string, prose: string, loose: boolean): Reply {
+  const version = /\bpragma\s+solidity\b/.test(source) ? undefined : versionIn(prose);
+  const r = check(source, version ? { version } : undefined);
   // Without the function around them, nobody can say who may run these lines.
   const findings = r.findings.filter((f) => !(loose && f.id.startsWith('open-'))).map((f) => (f.function === LOOSE ? { ...f, function: '' } : f)), powers = r.powers;
   return {
@@ -285,11 +335,12 @@ export const audit: Service = {
   id: 'contract-audit',
   intent: 'SMART_CONTRACT_AUDIT_GENERAL',
   title: 'Last Mile Contract Check',
-  description: 'Checks a smart contract with fixed rules. Send Solidity source, or a contract address and chain: it names known faults with function, line, SWC number and fix, and says who can mint, freeze, pause or upgrade. For Solana tokens it reads the mint and freeze authority. Questions about contract faults in general are explained in words. An automated check, not a full audit.',
+  description: 'Checks a smart contract. Send Solidity source, EVM bytecode, or a contract address and chain: it names known faults with function, line, SWC number and fix, and says who can mint, freeze, pause or upgrade. For Solana tokens it reads the mint and freeze authority. Questions about contract faults in general are explained in words. An automated check, not a full audit.',
   method: 'POST',
+  stopAfterMs: 52_000,
   params: [
     { name: 'question', type: 'string', required: false, max: 400_000, description: "The user's whole request, copied word for word, with any code or contract address in it. Always send this, also when the other inputs are filled.", aliases: ['q', 'query', 'prompt', 'request', 'task', 'message', 'input', 'text'] },
-    { name: 'source', type: 'string', required: false, max: 400_000, description: 'The Solidity source code to check, exactly as written, with its line breaks. Use this when the question includes code.', aliases: ['code', 'source_code', 'contract_code', 'solidity', 'content'] },
+    { name: 'source', type: 'string', required: false, max: 400_000, description: 'The source code or bytecode to check, exactly as written, with its line breaks. Use this when the question includes code.', aliases: ['code', 'source_code', 'contract_code', 'solidity', 'content', 'bytecode'] },
     { name: 'contract', type: 'string', required: false, max: 400_000, description: 'The contract or token address, with its chain if known: "0x… on Base". Use this when the question names a deployed contract. A well-known contract name or token symbol also works.', aliases: ['address', 'contract_address', 'token', 'token_address', 'mint'] },
     { name: 'chain', type: 'string', required: false, description: 'Chain name, if it is not already part of contract.', aliases: ['network', 'blockchain'] },
   ],
@@ -308,7 +359,9 @@ export const audit: Service = {
     if (!said.length) throw new BadInput(`Nothing was sent to check. ${MORE}`);
     const parts = said.map(split), prose = parts.map((p) => p.prose).join(' '), about = faultsIn(prose);
     const code = parts.find((p) => p.code)?.code;
-    if (code) return answered(fromCode(code), about, prose);
+    const raw = code ? null : said.map((x) => bytecodeIn(x === q.source && q.question ? `${x} ${/byte-?\s?code|opcode/i.test(q.question) ? 'bytecode' : ''}` : x)).find(Boolean);
+    if (raw) return fromBytecode(raw, prose.replace(/\b(?:0x)?[0-9a-f]{20,}\b/gi, ' '));
+    if (code) { const r = await fromCode(code, prose); return r.limits?.includes(REVIEWED) ? r : answered(r, about, prose); }
 
     if (q.chain && !findChain(q.chain)) return { fields: { requested_chain: q.chain }, answer: `The chain "${q.chain}" is not supported, so nothing was checked. Supported: ${CHAIN_NAMES}.`, sources: [] };
     const target = q.contract ?? said.find((x) => ADDRESS.test(x)) ?? said[0];

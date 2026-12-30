@@ -215,13 +215,13 @@
   },
   {
    "q": {
-    "source": "use anchor_lang::prelude::*;\n#[program]\npub mod vault { pub fn take(ctx: Context<Take>) -> Result<()> { Ok(()) } }"
+    "source": "def add(a, b):\n    return a + b"
    },
    "status": [
     200
    ],
-   "absent": "highest_severity",
-   "says": "Solidity only"
+   "absent": "finding_counts",
+   "says": "checked"
   },
   {
    "q": {

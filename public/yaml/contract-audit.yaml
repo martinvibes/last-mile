@@ -3,7 +3,7 @@ kind: miner
 slug: last-mile-contract-audit
 protocol: generic
 name: Last Mile Contract Check
-description: 'Checks a smart contract with fixed rules. Send Solidity source, or a contract address and chain: it names known faults with function, line, SWC number and fix, and says who can mint, freeze, pause or upgrade. For Solana tokens it reads the mint and freeze authority. Questions about contract faults in general are explained in words. An automated check, not a full audit.'
+description: 'Checks a smart contract. Send Solidity source, EVM bytecode, or a contract address and chain: it names known faults with function, line, SWC number and fix, and says who can mint, freeze, pause or upgrade. For Solana tokens it reads the mint and freeze authority. Questions about contract faults in general are explained in words. An automated check, not a full audit.'
 base_url: https://last-mile-services.vercel.app
 auth:
   type: none
@@ -11,7 +11,7 @@ endpoints:
   - path: /contract-audit
     external_path: /v1/contract-audit
     method: POST
-    description: 'Checks a smart contract with fixed rules. Send Solidity source, or a contract address and chain: it names known faults with function, line, SWC number and fix, and says who can mint, freeze, pause or upgrade. For Solana tokens it reads the mint and freeze authority. Questions about contract faults in general are explained in words. An automated check, not a full audit.'
+    description: 'Checks a smart contract. Send Solidity source, EVM bytecode, or a contract address and chain: it names known faults with function, line, SWC number and fix, and says who can mint, freeze, pause or upgrade. For Solana tokens it reads the mint and freeze authority. Questions about contract faults in general are explained in words. An automated check, not a full audit.'
     intents:
       - SMART_CONTRACT_AUDIT_GENERAL
     params:
@@ -26,7 +26,7 @@ endpoints:
             type: string
             intents:
               - '*'
-            description: The Solidity source code to check, exactly as written, with its line breaks. Use this when the question includes code.
+            description: The source code or bytecode to check, exactly as written, with its line breaks. Use this when the question includes code.
           - name: contract
             type: string
             intents:
@@ -46,7 +46,7 @@ input_schema:
       description: The user's whole request, copied word for word, with any code or contract address in it. Always send this, also when the other inputs are filled.
     source:
       type: string
-      description: The Solidity source code to check, exactly as written, with its line breaks. Use this when the question includes code.
+      description: The source code or bytecode to check, exactly as written, with its line breaks. Use this when the question includes code.
     contract:
       type: string
       description: 'The contract or token address, with its chain if known: "0x… on Base". Use this when the question names a deployed contract. A well-known contract name or token symbol also works.'
@@ -64,7 +64,7 @@ output_schema:
       description: Name asked for, when no such contract is known.
     highest_severity:
       type: string
-      description: 'Highest severity found: high, medium, low or none.'
+      description: 'Highest severity found: critical, high, medium, low or none.'
     finding_counts:
       type: object
       description: Number of findings at each severity.
@@ -140,6 +140,9 @@ output_schema:
     language:
       type: string
       description: Language of the source given.
+    bytecode:
+      type: object
+      description: 'What the bytecode sent can run: opcodes, calls and functions.'
     parts_checked:
       type: string
       description: How much of a contract in several parts was read.

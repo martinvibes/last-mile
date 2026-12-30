@@ -17,7 +17,7 @@ const tokens = [['0xdAC17F958D2ee523a2206206994597C13D831ec7', 'Ethereum'], ['0x
   .map(([contract, chain]) => ({ q: { contract, chain } }));
 const failures = [
   { q: { contract: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', chain: 'Ethereum' }, status: [200], absent: 'highest_severity', says: 'no contract' },
-  { q: { source: 'use anchor_lang::prelude::*;\n#[program]\npub mod vault { pub fn take(ctx: Context<Take>) -> Result<()> { Ok(()) } }' }, status: [200], absent: 'highest_severity', says: 'Solidity only' },
+  { q: { source: 'def add(a, b):\n    return a + b' }, status: [200], absent: 'finding_counts', says: 'checked' },
   { q: { contract: '0x123' }, status: [200], absent: 'highest_severity', says: 'not a complete address' },
   { q: { question: 'Audit my staking contract for vulnerabilities' }, status: [200], absent: 'highest_severity', says: 'nothing was checked' },
 ];
