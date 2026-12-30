@@ -20,6 +20,21 @@ test('a confirmed transfer has every field', async (t) => {
   assert.match(r.answer, /confirmed.*block 240.*1 ETH/);
 });
 
+test('the first sentence holds status, chain, block, sender, recipient and amount, and the fee follows', async (t) => {
+  stubFetch(t, { http: node(mined, { status: '0x1', blockNumber: '0xf0', logs: [], gasUsed: '0x5208', effectiveGasPrice: '0x3b9aca00' }) });
+  const r = await transaction.run({ tx_hash: H, chain: 'ethereum' });
+  assert.ok(r.answer.startsWith(`Transaction ${H} on Ethereum is confirmed in block 240, from ${A} to ${B}, with a value of 1 ETH.`), r.answer);
+  assert.match(r.answer, /It was mined at 2026-\d\d-\d\dT[\d:]+Z and cost 0\.000021 ETH in fees\./);
+  t.mock.restoreAll(); forgetAll();
+  stubFetch(t, { http: node(mined, { status: '0x0', blockNumber: '0xf0', logs: [] }) });
+  assert.ok((await transaction.run({ tx_hash: H, chain: 'ethereum' })).answer.startsWith(`Transaction ${H} on Ethereum failed and was reverted in block 240, from ${A} to ${B}, so its value of 1 ETH did not move.`));
+});
+
+test('on Base and Optimism the fee includes the part paid for Ethereum', async (t) => {
+  stubFetch(t, { http: node(mined, { status: '0x1', blockNumber: '0xf0', logs: [], gasUsed: '0x5208', effectiveGasPrice: '0x3b9aca00', l1Fee: '0x9184e72a000' }) });
+  assert.equal((await transaction.run({ tx_hash: H, chain: 'base' })).fields.fee_exact, '0.000031');
+});
+
 test('a failed transaction is reverted, a waiting one is pending without a block', async (t) => {
   stubFetch(t, { http: node(mined, { status: '0x0', blockNumber: '0xf0', logs: [] }) });
   assert.equal((await transaction.run({ tx_hash: H, chain: 'ethereum' })).fields.status, 'reverted');
@@ -144,4 +159,13 @@ test('a Solana swap says how much SOL its signer gained or paid', async (t) => {
   assert.doesNotMatch(r.answer, /moved no SOL/);
   assert.doesNotMatch(r.answer, /  /);
   assert.match(r.answer, /\+250\.5 USDC/);
+});
+
+test('a Solana transaction names who paid the fee, and how much', async (t) => {
+  stubFetch(t, { http: solana({ preBalances: [100000, 5], postBalances: [95000, 5] }) });
+  const r = await transaction.run({ tx_hash: SIG, chain: 'solana' });
+  assert.ok(r.answer.startsWith(`Transaction ${SIG} on Solana is confirmed in slot 486923086`), r.answer);
+  assert.match(r.answer, new RegExp(`The fee of 0\\.000005 SOL was paid by ${OWNER}\\.`));
+  assert.equal(r.fields.fee_exact, '0.000005');
+  assert.equal(r.checks!.fee_payer, OWNER);
 });

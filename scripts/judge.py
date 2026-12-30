@@ -4,6 +4,7 @@ It is for diagnosis only. Answers are changed when they are unclear, late or wro
 Nothing is sent to Telegraph. Runs from .github/workflows/judge.yml.
 
 CASES is JSON, optionally gzipped and base64-encoded: [{"adapter": url, "q": question, "ref": reference, "answers": {label: text}}]
+PART, such as 2/8, scores only every eighth case, so that eight copies share the work.
 """
 import base64, gzip, hashlib, json, os, sys, urllib.request
 import torch
@@ -70,6 +71,10 @@ def put_on(model, path):
 def main():
     raw = os.environ["CASES"].strip()
     cases = json.loads(raw if raw[0] in "[{" else gzip.decompress(base64.b64decode(raw)))
+    part, of = map(int, os.environ.get("PART", "0/1").split("/"))
+    cases = cases[part::of]
+    if not cases:
+        return
     model, tok = load_base("judge/model")
     for url in dict.fromkeys(c["adapter"] for c in cases):
         meta, off = put_on(model, get(url, f"judge/adapters/{hashlib.sha256(url.encode()).hexdigest()[:16]}.safetensors"))

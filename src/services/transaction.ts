@@ -73,11 +73,12 @@ async function onEvm(chain: Chain, hash: string): Promise<Reply> {
   });
   const status = await outcome(chain, { ...tx, hash }, r.receipt);
   const number = Number(tx.blockNumber);
-  const fee = r.receipt.gasUsed && r.receipt.effectiveGasPrice ? units(BigInt(r.receipt.gasUsed) * BigInt(r.receipt.effectiveGasPrice), 18) : null;
+  const fee = r.receipt.gasUsed && r.receipt.effectiveGasPrice ? units(BigInt(r.receipt.gasUsed) * BigInt(r.receipt.effectiveGasPrice) + BigInt(r.receipt.l1Fee ?? 0), 18) : null; // l1Fee: what Base and Optimism charge for writing to Ethereum
+  const [worth, ends] = [`${pretty(value)} ${chain.coin}`, `from ${tx.from} to ${tx.to ?? `a new contract, ${r.receipt.contractAddress}`}`];
   const moved = r.moves.list.slice(0, 2).map((m) => `${named(m)} from ${m.from} to ${m.to}`).join(', and ');
   return {
     fields: { ...base, ...(status ? { status } : {}), block_number: number, ...(r.receipt.contractAddress ? { contract_created: r.receipt.contractAddress } : {}), block_time: r.time, ...(fee ? { fee_exact: fee } : {}), ...(r.moves.count ? { token_transfer_count: r.moves.count, token_transfers: r.moves.list } : {}) },
-    answer: `Transaction ${hash} ${status === 'confirmed' ? 'was confirmed' : status ? 'failed and was reverted' : 'was mined'} on ${chain.name} in block ${number} at ${r.time}.${status ? '' : ' Its receipt is from before October 2017 and does not say whether it succeeded. It used up all its gas, as failed ones did.'} It ${status === 'confirmed' ? 'sent' : 'tried to send'} ${pretty(value)} ${chain.coin} from ${tx.from} to ${tx.to ?? `a new contract, ${r.receipt.contractAddress}`}.${moved ? ` Token transfers inside it: ${moved}${r.moves.count > 2 ? `, and ${r.moves.count - 2} more` : ''}.` : ''}`,
+    answer: `Transaction ${hash} on ${chain.name} ${status === 'confirmed' ? 'is confirmed' : status ? 'failed and was reverted' : 'was mined'} in block ${number}, ${ends}, ${status === 'reverted' ? `so its value of ${worth} did not move` : `with a value of ${worth}`}. It was mined at ${r.time}${fee ? ` and cost ${pretty(fee)} ${chain.coin} in fees` : ''}.${status ? '' : ' Its receipt is from before October 2017 and does not say whether it succeeded. It used up all its gas, as failed ones did.'}${moved ? ` Token transfers inside it: ${moved}${r.moves.count > 2 ? `, and ${r.moves.count - 2} more` : ''}.` : ''}`,
     as_of: nowIso(), sources: source(node, `block ${number}`), checks: { confirmations: r.confirmations },
   };
 }
@@ -107,12 +108,13 @@ async function onSolana(chain: Chain, text: string): Promise<Reply> {
   const changes = (meta.postBalances ?? []).map((b: number, i: number) => BigInt(b) - BigInt(meta.preBalances[i]) + (i ? 0n : BigInt(meta.fee))) as bigint[]; // the first account pays the fee
   const net = changes[0] ?? 0n;
   const change_sol = units(net < 0n ? -net : net, LAMPORTS);
+  const [fee, payer] = [units(BigInt(meta.fee), LAMPORTS), t.message.accountKeys[0]?.pubkey]; // the first account pays the fee
   const to = sends.length === 1 ? sends[0].destination : undefined;
   const status = meta.err ? 'reverted' : 'confirmed';
   return {
-    fields: { tx_hash: r.signature, status, from: signer, ...(to ? { to } : {}), block_number: slot, chain: chain.name, ...(total || !net ? { amount_native: Number(sol) } : {}), native_symbol: 'SOL', ...(net ? { signer_sol_change: (net < 0n ? '-' : '') + change_sol } : {}), block_time: blockTime ? iso(blockTime) : undefined, ...(moves.length ? { token_balance_changes: moves.slice(0, 10) } : {}), ...(byAddress ? { looked_up_by_address: text, transactions_found: r.list.map((x) => x.signature) } : {}) },
-    answer: `${byAddress ? `The latest transaction mentioning ${text} is ${r.signature}. It` : `Transaction ${r.signature}`} ${status === 'confirmed' ? 'was confirmed' : 'failed'} on ${chain.name} in slot ${slot}${blockTime ? ` at ${iso(blockTime)}` : ''}. ${total ? `It ${meta.err ? 'tried to move' : 'moved'} ${pretty(sol)} SOL${to ? ` from ${sends[0].source} to ${to}` : ` in ${sends.length} transfers`}.` : changes.some(Boolean) ? '' : 'It moved no SOL apart from fees.'}${net && !(to && sends[0].source === signer && -net === total) ? ` Its signer ${signer} ended with ${pretty(change_sol)} SOL ${net < 0n ? 'less' : 'more'}, not counting the fee.` : ''} ${moves.length ? `Token balances changed: ${moves.slice(0, 3).map((m) => `${m.change.startsWith('-') ? '' : '+'}${pretty(m.change)} ${coinAt(m.mint)?.symbol ?? `of ${m.mint}`} for ${m.owner}`).join('; ')}.` : 'No token balances changed.'}`.replace(/ {2,}/g, ' '),
-    as_of: nowIso(), sources: source(r.signature), limits: ['block_number is the Solana slot.'],
+    fields: { tx_hash: r.signature, status, from: signer, ...(to ? { to } : {}), block_number: slot, chain: chain.name, ...(total || !net ? { amount_native: Number(sol) } : {}), native_symbol: 'SOL', ...(net ? { signer_sol_change: (net < 0n ? '-' : '') + change_sol } : {}), block_time: blockTime ? iso(blockTime) : undefined, fee_exact: fee, ...(moves.length ? { token_balance_changes: moves.slice(0, 10) } : {}), ...(byAddress ? { looked_up_by_address: text, transactions_found: r.list.map((x) => x.signature) } : {}) },
+    answer: `${byAddress ? `The latest transaction mentioning ${text} is ${r.signature}, which` : `Transaction ${r.signature}`} on ${chain.name} ${status === 'confirmed' ? 'is confirmed' : 'failed'} in slot ${slot}${blockTime ? ` at ${iso(blockTime)}` : ''}. ${total ? `It ${meta.err ? 'tried to move' : 'moved'} ${pretty(sol)} SOL${to ? ` from ${sends[0].source} to ${to}` : ` in ${sends.length} transfers`}.` : changes.some(Boolean) ? '' : 'It moved no SOL apart from fees.'}${net && !(to && sends[0].source === signer && -net === total) ? ` Its signer ${signer} ended with ${pretty(change_sol)} SOL ${net < 0n ? 'less' : 'more'}, not counting the fee.` : ''} The fee of ${fee} SOL was paid by ${payer}. ${moves.length ? `Token balances changed: ${moves.slice(0, 3).map((m) => `${m.change.startsWith('-') ? '' : '+'}${pretty(m.change)} ${coinAt(m.mint)?.symbol ?? `of ${m.mint}`} for ${m.owner}`).join('; ')}.` : 'No token balances changed.'}`.replace(/ {2,}/g, ' '),
+    as_of: nowIso(), sources: source(r.signature), checks: { fee_payer: payer, fee_sol: fee }, limits: ['block_number is the Solana slot.'],
   };
 }
 

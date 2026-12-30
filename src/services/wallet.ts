@@ -16,14 +16,16 @@ async function blocklists(call: Call, address: string, block: string) {
   return Object.fromEntries(Object.entries({ usdc_blocklisted: yes(usdc), usdt_blocklisted: yes(usdt) }).filter(([, v]) => v !== null));
 }
 
-/** Token transfers in and out during the last few hours: public nodes only keep a short searchable window. */
-async function recentTransfers(call: Call, token: string, address: string, to: number, decimals: number) {
-  const from = to - 1000;
+/** Token transfers in and out over the last 7,200 blocks, a day on Ethereum. Public nodes refuse longer windows, and some refuse this one. */
+async function recentTransfers(call: Call, token: string, address: string, to: number, decimals: number, blocks = 7200): Promise<any> {
+  const from = Math.max(0, to - blocks);
   const range = { address: token, fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` };
   const me = `0x${word(address)}`;
-  const [out, into] = await Promise.all([call('eth_getLogs', [{ ...range, topics: [TRANSFER, me] }]), call('eth_getLogs', [{ ...range, topics: [TRANSFER, null, me] }])]);
+  const logs = await Promise.all([call('eth_getLogs', [{ ...range, topics: [TRANSFER, me] }]), call('eth_getLogs', [{ ...range, topics: [TRANSFER, null, me] }]), call('eth_getBlockByNumber', [range.fromBlock, false])]).catch(() => null);
+  if (!logs) return blocks > 1000 ? recentTransfers(call, token, address, to, decimals, 1000) : null;
+  const [out, into, start] = logs;
   const row = (l: any) => ({ block: Number(l.blockNumber), from: asAddress(l.topics[1]), to: asAddress(l.topics[2]), amount: units(BigInt(l.data), decimals), tx_hash: l.transactionHash });
-  return { from_block: from, to_block: to, sent: out.length, received: into.length, latest: [...out, ...into].map(row).sort((a, b) => b.block - a.block).slice(0, 5) };
+  return { from_block: from, from_time: new Date(Number(start.timestamp) * 1000).toISOString().replace('.000', ''), to_block: to, sent: out.length, received: into.length, latest: [...out, ...into].map(row).sort((a, b) => b.block - a.block).slice(0, 5) };
 }
 
 async function onEvm(chain: Chain, address: string, token: string, asked: string | undefined, transfers: boolean, note: string[]): Promise<Reply> {
@@ -34,12 +36,13 @@ async function onEvm(chain: Chain, address: string, token: string, asked: string
   const { value: r, node } = await withNode(chain.key, async (call) => {
     const block = await pickBlock(call, asked);
     const frozen = chain.key === 'ethereum' ? blocklists(call, address, block.hex) : Promise.resolve({});
-    if (native) return { block, amount: BigInt(await call<string>('eth_getBalance', [address, block.hex])), decimals: 18, symbol: chain.coin, share: null, frozen: await frozen, moves: null };
+    if (native) return { block, amount: BigInt(await call<string>('eth_getBalance', [address, block.hex])), decimals: 18, symbol: chain.coin, share: null, frozen: await frozen, moves: null, paused: null };
+    const paused = tryRead(call, contract, 'paused()', [], block.hex).then(yes, () => null);
     const [balance, decimals, symbol, total] = await Promise.all([['balanceOf(address)', address], ['decimals()'], ['symbol()'], ['totalSupply()']].map(([f, ...a]) => tryRead(call, contract, f, a, block.hex)));
-    if (balance === null || decimals === null) return { block, amount: null, decimals: 0, symbol: '', share: null, frozen: {}, moves: null };
+    if (balance === null || decimals === null) return { block, amount: null, decimals: 0, symbol: '', share: null, frozen: {}, moves: null, paused: null };
     const amount = BigInt(balance);
-    const moves = transfers ? await recentTransfers(call, contract, address, block.number, Number(decimals)).catch(() => null) : null;
-    return { block, amount, decimals: Number(decimals), symbol: coinAt(contract)?.symbol ?? (symbol ? decodeText(symbol) : contract), share: total && BigInt(total) > 0n ? Number((amount * 10n ** 12n) / BigInt(total)) / 1e10 : null, frozen: await frozen, moves };
+    const moves = transfers ? await recentTransfers(call, contract, address, block.number, Number(decimals)) : null;
+    return { block, amount, decimals: Number(decimals), symbol: coinAt(contract)?.symbol ?? (symbol ? decodeText(symbol) : contract), share: total && BigInt(total) > 0n ? Number((amount * 10n ** 12n) / BigInt(total)) / 1e10 : null, frozen: await frozen, moves, paused: await paused };
   });
   const sources = [{ name: `${chain.name} node (${new URL(node).hostname})`, url: `${chain.explorer}/address/${address}`, read_at: nowIso(), note: `block ${r.block.number}` }];
   if (r.amount === null) return { fields: { address, chain: chain.name, token }, answer: `${contract} is not a token contract on ${chain.name}, so no balance is given.`, as_of: r.block.time, sources };
@@ -48,9 +51,9 @@ async function onEvm(chain: Chain, address: string, token: string, asked: string
   const listed = Object.entries(r.frozen).filter(([, v]) => v).map(([k]) => k.slice(0, 4).toUpperCase());
   return {
     fields: { address, chain: chain.name, balance: Number(exact), token_symbol: r.symbol, balance_exact: exact, ...(native ? {} : { token_contract: contract }), block: r.block.number },
-    answer: `${address} holds ${pretty(exact)} ${r.symbol} on ${chain.name} at block ${r.block.number} (${r.block.time}).${listed.length ? ` The issuer of ${listed.join(' and ')} has blocklisted this address.` : ''}`,
+    answer: `${address} holds ${pretty(exact)} ${r.symbol} on ${chain.name} at block ${r.block.number} (${r.block.time}).${listed.length ? ` The issuer of ${listed.join(' and ')} has blocklisted this address.` : ''}${r.paused ? ` Transfers of ${r.symbol} are paused by its contract.` : ''}${r.moves ? ` From block ${r.moves.from_block} (${r.moves.from_time}) to that block it received ${r.moves.received} and sent ${r.moves.sent} ${r.symbol} transfers.` : ''}`,
     as_of: r.block.time, sources,
-    checks: { ...(r.share === null ? {} : { share_of_total_supply_pct: r.share }), ...r.frozen, ...(r.moves ? { recent_transfers: r.moves } : {}) },
+    checks: { ...(r.share === null ? {} : { share_of_total_supply_pct: r.share }), ...r.frozen, ...(r.paused === null ? {} : { token_paused: r.paused }), ...(r.moves ? { recent_transfers: r.moves } : {}) },
     limits: [...note, ...(native ? [`This is the ${chain.coin} balance only. Tokens are not included.`] : [])],
   };
 }
@@ -60,12 +63,13 @@ async function onSolana(chain: Chain, address: string, token: string): Promise<R
   const mint = native ? '' : isSolanaAddress(token) ? token : findCoin(token, chain.key)?.at[chain.key];
   if (mint === undefined) return { fields: { address, chain: chain.name, token }, answer: `No token called "${token}" is known on ${chain.name}, so no balance is given. Send the token's mint address instead.`, sources: [{ name: 'CoinGecko token list', url: 'https://www.coingecko.com', read_at: nowIso() }] };
   const { value: r, node } = await withNode(chain.key, async (call) => {
-    if (native) { const b = await call('getBalance', [address]); return { slot: b.context.slot, amount: BigInt(b.value), decimals: LAMPORTS, accounts: 1, found: true, time: await slotTime(call, b.context.slot) }; }
+    if (native) { const b = await call('getBalance', [address]); return { slot: b.context.slot, amount: BigInt(b.value), decimals: LAMPORTS, accounts: 1, found: true, rent: null, time: await slotTime(call, b.context.slot) }; }
     const info = await readMint(call, mint);
-    if (!info) return { slot: 0, amount: 0n, decimals: 0, accounts: 0, found: false, time: nowIso() };
+    if (!info) return { slot: 0, amount: 0n, decimals: 0, accounts: 0, found: false, rent: null, time: nowIso() };
     const held = await call('getTokenAccountsByOwner', [address, { mint }, { encoding: 'jsonParsed' }]);
     const amount = held.value.reduce((s: bigint, a: any) => s + BigInt(a.account.data.parsed.info.tokenAmount.amount), 0n);
-    return { slot: held.context.slot, amount, decimals: info.decimals, accounts: held.value.length, found: true, time: await slotTime(call, held.context.slot) };
+    const rent = held.value.length ? null : await call<number>('getMinimumBalanceForRentExemption', [165]).then((x) => units(BigInt(x), LAMPORTS), () => null); // 165 bytes: the size of a token account
+    return { slot: held.context.slot, amount, decimals: info.decimals, accounts: held.value.length, found: true, rent, time: await slotTime(call, held.context.slot) };
   });
   const cluster = chain.key === 'solana-devnet' ? '?cluster=devnet' : '';
   const sources = [{ name: `${chain.name} node (${new URL(node).hostname})`, url: `${chain.explorer}/account/${address}${cluster}`, read_at: nowIso(), note: `slot ${r.slot}` }];
@@ -74,8 +78,8 @@ async function onSolana(chain: Chain, address: string, token: string): Promise<R
   const symbol = native ? 'SOL' : isSolanaAddress(token) ? findCoinSymbol(mint) : token.replace(/^\$/, '').toUpperCase();
   return {
     fields: { address, chain: chain.name, balance: Number(exact), token_symbol: symbol, balance_exact: exact, ...(native ? {} : { token_contract: mint, token_accounts: r.accounts }), slot: r.slot },
-    answer: `${address} holds ${pretty(exact)} ${symbol} on ${chain.name} at slot ${r.slot} (${r.time}).${!native && !r.accounts ? ' It has no token account for this token, so it has never held it or has closed the account.' : ''}`,
-    as_of: r.time, sources, limits: native ? ['This is the SOL balance only. Tokens and staked SOL are not included.'] : undefined,
+    answer: `${address} holds ${pretty(exact)} ${symbol} on ${chain.name} at slot ${r.slot} (${r.time}).${!native && !r.accounts ? ' It has no token account for this token, so it has never held it or has closed the account.' : ''}${r.rent ? ` Opening one costs ${r.rent} SOL, paid by whoever opens it.` : ''}`,
+    as_of: r.time, sources, checks: r.rent ? { new_token_account_sol: r.rent } : undefined, limits: native ? ['This is the SOL balance only. Tokens and staked SOL are not included.'] : undefined,
   };
 }
 const findCoinSymbol = (mint: string): string => coinAt(mint)?.symbol ?? mint;

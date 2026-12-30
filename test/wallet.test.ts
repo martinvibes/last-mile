@@ -124,3 +124,48 @@ test('block "latest" is the newest block', async (t) => {
   for (const block of ['latest', 'Latest block', 'now']) assert.equal((await wallet.run({ address: V, chain: 'ethereum', block })).fields.block, 998, block);
   assert.equal((await wallet.run({ address: V, chain: 'ethereum', block: 'block 900' })).fields.block, 900);
 });
+
+const held = { 'balanceOf(address)': `0x${'1'.padStart(64, '0')}`, 'decimals()': `0x${'6'.padStart(64, '0')}`, 'symbol()': text('USDC') };
+const pad = (a: string) => `0x${a.slice(2).toLowerCase().padStart(64, '0')}`;
+
+test('recent transfers cover about a day, with the time the window starts', async (t) => {
+  const asked: number[] = [];
+  const base = chain(held);
+  stubFetch(t, { publicnode: (b: any) => {
+    if (b.method === 'eth_blockNumber') return { result: hex(20000) };
+    if (b.method === 'eth_getBlockByNumber') return { result: { number: b.params[0], timestamp: hex(1798329600 - (19998 - Number(b.params[0])) * 12) } };
+    if (b.method !== 'eth_getLogs') return base(b);
+    asked.push(Number(b.params[0].toBlock) - Number(b.params[0].fromBlock));
+    return { result: b.params[0].topics[2] ? [{ blockNumber: hex(19000), topics: ['0x', pad(`0x${'11'.repeat(20)}`), pad(V)], data: hex(2500000), transactionHash: '0xaa' }] : [] };
+  } });
+  const r = await wallet.run({ address: V, chain: 'ethereum', token: 'USDC', transfers: 'yes' });
+  const w = r.checks!.recent_transfers as any;
+  assert.deepEqual([...new Set(asked)], [7200]);
+  assert.deepEqual([w.from_block, w.from_time, w.to_block, w.received, w.sent], [12798, '2026-12-26T00:00:00Z', 19998, 1, 0]);
+  assert.match(r.answer, /From block 12798 \(2026-12-26T00:00:00Z\) to that block it received 1 and sent 0 USDC transfers\./);
+});
+
+test('a node that refuses a day of transfers is asked for a shorter window', async (t) => {
+  const base = chain(held);
+  stubFetch(t, { http: (b: any) => b.method === 'eth_blockNumber' ? { result: hex(20000) }
+    : b.method === 'eth_getLogs' && Number(b.params[0].toBlock) - Number(b.params[0].fromBlock) > 1000 ? { error: { code: -32005, message: 'block range too large' } } : base(b) });
+  const w = (await wallet.run({ address: V, chain: 'ethereum', token: 'USDC', transfers: 'yes' })).checks!.recent_transfers as any;
+  assert.deepEqual([w.from_block, w.to_block], [18998, 19998]);
+});
+
+test('a token its issuer has paused is reported, and one without a pause switch is not', async (t) => {
+  stubFetch(t, { publicnode: chain({ ...held, 'paused()': `0x${'1'.padStart(64, '0')}` }) });
+  const r = await wallet.run({ address: V, chain: 'ethereum', token: 'USDC' });
+  assert.equal(r.checks!.token_paused, true);
+  assert.match(r.answer, /Transfers of USDC are paused by its contract/);
+  t.mock.restoreAll(); forgetAll();
+  stubFetch(t, { publicnode: chain(held) });
+  assert.equal('token_paused' in (await wallet.run({ address: V, chain: 'ethereum', token: 'USDC' })).checks!, false);
+});
+
+test('a missing Solana token account comes with what opening it costs', async (t) => {
+  stubFetch(t, { solana: rpcStub({ getTokenAccountsByOwner: () => ({ context: { slot: 77 }, value: [] }), getBlockTime: () => 1798329600, getMinimumBalanceForRentExemption: ([size]) => size === 165 ? 2039280 : 0, getAccountInfo: () => ({ context: { slot: 77 }, value: { owner: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', data: { parsed: { type: 'mint', info: { decimals: 6 } } } } }) }) });
+  const r = await wallet.run({ address: '3r428Z8YSgQFJpsyPcQyxmt1faQQBuNRpqz92m9ucbuL', chain: 'solana', token: 'USDC' });
+  assert.equal(r.checks!.new_token_account_sol, '0.00203928');
+  assert.match(r.answer, /Opening one costs 0\.00203928 SOL, paid by whoever opens it\./);
+});
