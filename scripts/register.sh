@@ -25,7 +25,7 @@ DIAMOND=0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b
 USDC=0xcc194e1a843B658526D0D5C431f670028582Ae17
 RPC=https://ethereum-sepolia-rpc.publicnode.com
 FEE=10000 # price per answer: 0.01 test USDC
-FILE=public/yaml/$id.yaml
+FILE=${YAML_DIR:-public/yaml}/$id.yaml
 [[ -f $FILE ]] || { echo "No such file: $FILE" >&2; exit 2; }
 field() { node -e "const y=require('js-yaml').load(require('fs').readFileSync('$FILE','utf8'));console.log($1)"; }
 SITE=$(field y.base_url); SLUG=$(field y.slug); INTENT=$(field 'y.semantics.supported_intents[0]')
@@ -39,12 +39,13 @@ bad=0; ok() { echo "ok    $1"; }; no() { echo "FAIL  $1"; bad=1; }
 slug_state=$(curl -s -m 20 --retry 2 "$NODE/engine/validator/v1/miners/$SLUG")
 if [[ $mode == update ]]; then [[ $slug_state == *"\"RegistrationID\":$(entry registration_id),"* ]] && ok "name $SLUG is ours" || no "name $SLUG is not ours: ${slug_state:0:150}"
 else [[ $slug_state == *"miner not found"* ]] && ok "name $SLUG is free" || no "name $SLUG is taken: ${slug_state:0:150}"; fi
-[[ $(field "[y.input_schema,y.output_schema].every(x=>x&&x.type==='object')") == true ]] && ok "file has input_schema and output_schema" || no "file lacks input_schema or output_schema, which the node requires"
+[[ $(field "[y.input_schema,y.output_schema].every(x=>x&&x.type==='object')&&!!(y.intent_mapping||{})['$INTENT']") == true ]] && ok "file has input_schema, output_schema and intent_mapping" || no "file lacks input_schema, output_schema or intent_mapping, which the node requires"
 state=$(curl -s -m 20 --retry 2 "$NODE/engine/v1/intents/$INTENT" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).lifecycle.state)}catch{console.log("unreadable")}})')
 [[ $state == active || $state == registered ]] && ok "task type $INTENT is $state" || no "task type $INTENT is $state"
 
 KEY=""
-if [[ -f .env ]]; then KEY=$(sed -n 's/^KEY=//p' .env | tr -d "\"' \r" | head -1); fi
+ENV_FILE=${ENV_FILE:-.env}
+if [[ -f $ENV_FILE ]]; then KEY=$(sed -n 's/^KEY=//p' "$ENV_FILE" | tr -d "\"' \r" | head -1); fi
 if [[ -n $KEY ]]; then ADDR=$(cast wallet address --private-key "$KEY"); echo "      wallet $ADDR"
 else ADDR=0x000000000000000000000000000000000000dEaD; echo "      no wallet in .env yet, so the dry run uses a placeholder address"; fi
 if [[ $mode == update ]]; then
@@ -54,7 +55,7 @@ elif dry=$(cast call $DIAMOND "registerMiner(string,bytes32,address,uint256,stri
 elif [[ $dry == *allowance* ]]; then ok "dry run stops only at the deposit, which has not been set up for this address yet"
 else no "dry run: ${dry:0:300}"; fi
 [[ $bad == 0 ]] || { echo "Not ready." >&2; exit 1; }
-[[ $mode == send ]] || { echo "Ready. Nothing was sent."; exit 0; }
+[[ $mode != check ]] || { echo "Ready. Nothing was sent."; exit 0; }
 
 [[ -n $KEY ]] || { echo "No KEY in .env" >&2; exit 1; }
 send() { cast send "$@" --rpc-url $RPC --private-key "$KEY" --json; }
