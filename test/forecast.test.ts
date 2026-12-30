@@ -149,3 +149,27 @@ test('an airport report sent a few minutes before the time stamped on it is give
   assert.equal(now.stamped, iso(new Date(stamp * 1000)));
   assert.match(r.answer, new RegExp(`At OPKC at ${now.observed_at} \\(report stamped ${now.stamped}, sent early\\) the wind was 14 kt`));
 });
+
+const reported = (rawOb: string, more: object = {}) => ({ 'api.met.no': met(), 'api.weather.gov': 500, '/metar': [{ icaoId: 'OPKC', obsTime: sec(0), temp: 22, wdir: 50, wspd: 15, visib: 2.5, rawOb, ...more }], '/taf': '', sigmet: '[]' });
+test('the short-term trend at the end of an airport report is told too', async (t) => {
+  stubFetch(t, reported('METAR OPKC 301130Z 05015KT 4000 HZ NSC 22/M09 Q1020 TEMPO 05027G38KT 1500 TSRA BKN030CB'));
+  const r = await forecast.run({ location: 'OPKC', window_hours: '6' });
+  assert.deepEqual((r.fields.airport as any).now.trend, { max_wind_kt: 27, max_gust_kt: 38, lowest_visibility_km: 1.5, thunderstorm: true, text: 'TEMPO 05027G38KT 1500 TSRA BKN030CB' });
+  assert.match(r.answer, /for the next two hours adds wind of 27 kt gusting to 38 kt, visibility 1\.5 km, a thunderstorm\./);
+});
+
+test('a report without a trend, or with one that expects no change, adds nothing', async (t) => {
+  for (const raw of ['METAR OPKC 301130Z 05015KT 4000 HZ NSC 22/M09 Q1020 NOSIG', 'METAR KJFK 301151Z 05015KT 10SM CLR 07/M01 A3012 RMK AO2 TEMPO 05040KT']) {
+    stubFetch(t, reported(raw)); forgetAll();
+    const r = await forecast.run({ location: 'OPKC', window_hours: '6' });
+    assert.equal((r.fields.airport as any).now.trend, undefined);
+    assert.doesNotMatch(r.answer, /next two hours/);
+  }
+});
+
+test('a thunderstorm seen at the airport now is told', async (t) => {
+  stubFetch(t, reported('METAR OPKC 301130Z 05015KT 4000 +TSRA BKN030CB 22/20 Q1010', { wxString: '+TSRA' }));
+  assert.match((await forecast.run({ location: 'OPKC', window_hours: '6' })).answer, /and a heavy thunderstorm was reported at the airport/);
+  forgetAll(); stubFetch(t, reported('METAR OPKC 301130Z 05015KT 4000 VCTS BKN030CB 22/20 Q1010', { wxString: 'VCTS' }));
+  assert.match((await forecast.run({ location: 'OPKC', window_hours: '6' })).answer, /and a thunderstorm was reported near the airport/);
+});
