@@ -4,7 +4,7 @@ export type Finding = { id: string; title: string; severity: Severity; swc?: str
 export type Power = { power: 'mint' | 'freeze' | 'pause' | 'upgrade' | 'seize' | 'fees'; functions: string[] };
 type Fn = { contract: string; name: string; params: string; head: string; body: string; at: number; line: number; isConstructor: boolean; open: boolean; noVisibility: boolean; view: boolean; guarded: boolean };
 type State = { name: string; type: string; hidden: boolean };
-type Contract = { name: string; kind: string; parents: string[]; body: string; lineage: string; at: number; state: State[]; own: State[]; shadows: { name: string; parent: Contract }[]; structs: string[]; fns: Fn[]; guards: Set<string> };
+type Contract = { name: string; kind: string; parents: string[]; body: string; lineage: string; at: number; state: State[]; own: State[]; shadows: { name: string; parent: Contract }[]; structs: string[]; fns: Fn[]; kin: Fn[]; modifiers: { name: string; body: string }[]; guards: Set<string> };
 
 /** Blanks out comments and text, and keeps every line where it was. */
 export function onlyCode(source: string): string {
@@ -35,7 +35,7 @@ function parse(code: string, old: boolean): Contract[] {
   const out: Contract[] = [];
   for (const m of code.matchAll(/\b(contract|library|interface)\s+(\w+)\s*(?:is\s+([^{]+))?\{/g)) {
     const at = m.index + m[0].length - 1, end = closing(code, at), body = code.slice(at + 1, end), from = at + 1;
-    const c: Contract = { name: m[2], kind: m[1], parents: (m[3] ?? '').replace(/\([^)]*\)/g, '').split(',').map((s) => s.trim().split('.').at(-1)!).filter(Boolean), body, lineage: body, at: from, state: [], own: [], shadows: [], structs: [...body.matchAll(/\bstruct\s+(\w+)/g)].map((x) => x[1]), fns: [], guards: new Set() };
+    const c: Contract = { name: m[2], kind: m[1], parents: (m[3] ?? '').replace(/\([^)]*\)/g, '').split(',').map((s) => s.trim().split('.').at(-1)!).filter(Boolean), body, lineage: body, at: from, state: [], own: [], shadows: [], structs: [...body.matchAll(/\bstruct\s+(\w+)/g)].map((x) => x[1]), fns: [], kin: [], modifiers: [], guards: new Set() };
     let top = ''; // what is left at the first level: the state variables
     for (let i = 0, last = 0; ; ) {
       const re = /\{/g; re.lastIndex = i;
@@ -48,7 +48,7 @@ function parse(code: string, old: boolean): Contract[] {
       const v = /^\s*(mapping\s*\([\s\S]*\)|[\w.]+(?:\s+payable)?(?:\s*\[[^\]]*\])*)\s+((?:(?:public|private|internal|constant|immutable|transient|override)\s+)*)(\w+)\s*(?:=[\s\S]*)?$/.exec(part.replace(/[\s\S]*\b(?:event|error|using)\b[\s\S]*/, ''));
       if (v && !/\b(?:constant|immutable)\b/.test(v[2]) && !/^(?:function|modifier|constructor|struct|enum|return|import|pragma|is)$/.test(v[1])) c.state.push({ type: v[1], name: v[3], hidden: /\bprivate\b/.test(v[2]) });
     }
-    for (const f of body.matchAll(/\bmodifier\s+(\w+)\s*(?:\([^)]*\))?[^{;]*\{/g)) { const o = f.index + f[0].length - 1; if (knowsCaller(body.slice(o, closing(body, o)))) c.guards.add(f[1]); }
+    for (const f of body.matchAll(/\bmodifier\s+(\w+)\s*(?:\([^)]*\))?[^{;]*\{/g)) { const o = f.index + f[0].length - 1, b = body.slice(o, closing(body, o)); c.modifiers.push({ name: f[1], body: b }); if (knowsCaller(b)) c.guards.add(f[1]); }
     for (const f of body.matchAll(/\b(?:function\b\s*(\w*)|(constructor|fallback|receive))\s*\(/g)) {
       const p = f.index + f[0].length - 1, pe = closing(body, p);
       const rest = /[{;]/g; rest.lastIndex = pe;
@@ -69,6 +69,9 @@ function parse(code: string, old: boolean): Contract[] {
     const state = all.flatMap((x) => own.get(x)!.state), guards = new Set(all.flatMap((x) => [...own.get(x)!.guards]));
     // An internal helper such as _checkAdmin() that compares msg.sender counts as a guard too.
     const helpers = all.flatMap((x) => x.fns).filter((f) => !f.open && !f.isConstructor && knowsCaller(f.body) && f.body.length < 400).map((f) => f.name).filter((n) => n && n !== 'fallback');
+    // So does a modifier that leaves the comparison to such a helper.
+    for (const m of all.flatMap((x) => x.modifiers)) if (helpers.some((h) => new RegExp(`\\b${h}\\s*\\(`).test(m.body))) guards.add(m.name);
+    c.kin = all.flatMap((x) => x.fns);
     for (const f of c.fns) f.guarded = knowsCaller(f.body) || GUARD_NAME.test(f.head) || [...guards].some((g) => new RegExp(`\\b${g}\\b`).test(f.head)) || helpers.some((h) => new RegExp(`\\b${h}\\s*\\(`).test(f.body));
     c.own = own.get(c)!.state;
     for (const s of c.own) { const parent = all.find((x) => x !== c && own.get(x)!.state.some((y) => y.name === s.name && !y.hidden)); if (parent) c.shadows.push({ name: s.name, parent }); }
@@ -100,6 +103,12 @@ function afterIf(s: string): string {
 }
 
 const escape = (s: string) => s.replace(/[$]/g, '\\$&');
+/** The body of a function together with those of the contract's own functions it calls, and that they call. */
+function reach(f: Fn, kin: Fn[]): string {
+  const seen = new Set<Fn>([f]);
+  for (const g of seen) for (const n of new Set([...g.body.matchAll(/(?<![\w.])([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]))) for (const k of kin) if (k.name === n && !k.isConstructor) seen.add(k);
+  return [...seen].map((g) => g.body).join('\n');
+}
 const RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 /** Syntax that only a compiler of recent years accepts. */
 const CURRENT = /\{\s*(?:value|gas)\s*:|\bunchecked\s*\{|\brevert\s+\w+\s*\(|\berror\s+\w+\s*\(|\bpayable\s*\(|\b(?:receive|fallback)\s*\(\s*\)\s*external|\b(?:constructor|calldata|virtual|override|immutable)\b/;
@@ -197,6 +206,8 @@ export function check(source: string, only?: { contract?: string; version?: stri
     const sendsOut = new Set(c.fns.filter((f) => /\.call\s*\.value\s*\(|\.call\s*\(/.test(f.body)).map((f) => f.name).filter((n) => n && !/^(?:fallback|receive|constructor)$/.test(n)));
     const OWNERS = c.state.filter((s) => /^address/.test(s.type) && /owner|admin|creator|governor|governance|controller|master|minter|deployer/i.test(s.name)).map((s) => escape(s.name));
     const proxy = /impl|proxy|logic|master|singleton/i;
+    // Tokens come into being here, and nothing is taken for them further down.
+    const makes = (f: Fn): boolean => { const t = reach(f, c.kin); return !/msg\.value|transferFrom/i.test(t) && (/\b(?:mint\w*|_\w*[mM]int\w*)\s*\(/.test(t) || (names.length > 0 && new RegExp(`\\b(?:${names.join('|')})\\b[^;=<>!]*(?:=(?!=)|\\+\\+)`).test(t))); };
 
     for (const f of c.fns) {
       const b = f.body, risky = f.open && !f.guarded;
@@ -256,8 +267,11 @@ export function check(source: string, only?: { contract?: string; version?: stri
       const dele = /([\w.\[\]]+)\s*\.\s*delegatecall\s*\(([^;]*)/.exec(b) ?? /([\w.\[\]]+)\s*\.\s*callcode\s*\(([^;]*)/.exec(b);
       if (dele && risky && !setupOnce) {
         const target = dele[1].split(/[.[]/)[0], params = [...f.params.matchAll(/(\w+)\s*(?:,|$)/g)].map((m) => m[1]);
-        const chosen = params.includes(target), forwarded = /msg\.data/.test(dele[2]) || params.some((p) => new RegExp(`\\b${p}\\b`).test(dele[2]));
-        if (chosen || (forwarded && !proxy.test(target) && !proxy.test(c.name))) add(f, dele.index, 'open-delegatecall', 'high', 'SWC-112', chosen ? 'Runs code from an address the caller picks' : 'Runs any library function the caller names', 'Code run this way can change every record in the contract and take its money.', 'Only allow a fixed, trusted address and known functions.');
+        const chosen = params.includes(target), named = /^\s*abi\s*\.\s*(?:encodeWithSignature\s*\(\s*["']|encodeWithSelector\s*\(\s*[\w.]+\.selector\b|encodeCall\s*\()/.test(dele[2]);
+        const forwarded = !named && (/msg\.data/.test(dele[2]) || params.some((p) => new RegExp(`\\b${p}\\b`).test(dele[2])));
+        // A trial run that always ends in revert leaves nothing behind.
+        const undone = /[;}]\s*revert\b[^;{}]*;\s*$/.test(b) && !/\breturn\b/.test(b.slice(dele.index));
+        if (undone) { /* nothing it did stays */ } else if (chosen || (forwarded && !proxy.test(target) && !proxy.test(c.name))) add(f, dele.index, 'open-delegatecall', 'high', 'SWC-112', chosen ? 'Runs code from an address the caller picks' : 'Runs any library function the caller names', 'Code run this way can change every record in the contract and take its money.', 'Only allow a fixed, trusted address and known functions.');
       }
       if (OWNERS.length && risky && !f.view) {
         const w = new RegExp(`(?<![\\w.])(?:${OWNERS.join('|')})\\s*=(?!=)`).exec(b);
@@ -276,7 +290,7 @@ export function check(source: string, only?: { contract?: string; version?: stri
       const mine = /\[\s*(?:msg\.sender|_msgSender\(\))\s*\]/.test(b);
       if (risky && !mine && drain && !/\bmsg\.value\b|==|keccak256|sha3/.test(b)) add(f, drain.index, 'open-withdraw', 'high', 'SWC-105', 'Anyone can withdraw the money', 'It pays out the whole balance with no check on who is calling.', 'Restrict it to the owner.');
       else if (risky && !mine && free && new RegExp(`\\b${free[1]}\\b`).test(f.params) && !/\bmsg\.value\b|keccak256|sha3/.test(b)) add(f, free.index, 'open-withdraw', 'high', 'SWC-105', 'Anyone can withdraw the money', 'The caller picks the amount, and nothing checks what they own.', 'Check the caller\'s balance, or restrict it to the owner.');
-      if (risky && /^_?(?:mint|issue)(?:To|Token|Tokens)?$/i.test(f.name) && !f.view && !/msg\.value|transferFrom|merkle|ecrecover|signature|\bproof\b|balanceOf\s*\(\s*(?:address\s*\(\s*)?this|\.balance\b|callback\s*\([\s\S]*require\s*\([^;]*balance/i.test(b + f.params + f.head)) add(f, 0, 'open-mint', 'high', undefined, 'Anyone can create tokens', 'It has no check on who is calling and takes no payment.', 'Restrict it to a minter role.');
+      if (risky && /^_?(?:mint|issue)(?:To|Token|Tokens)?$/i.test(f.name) && !f.view && !/msg\.value|transferFrom|merkle|ecrecover|signature|\bproof\b|balanceOf\s*\(\s*(?:address\s*\(\s*)?this|\.balance\b|callback\s*\([\s\S]*require\s*\([^;]*balance/i.test(b + f.params + f.head) && makes(f)) add(f, 0, 'open-mint', 'high', undefined, 'Anyone can create tokens', 'It has no check on who is calling and takes no payment.', 'Restrict it to a minter role.');
       // The caller's own record goes up by a number the caller picks, and nothing is paid for it
       if (risky && !f.view && !/msg\.value|-=|\.sub\s*\(/.test(b) && !words(f.head.replace(/\breturns\s*\([^)]*\)/, '')).some((w) => !/^(?:public|external|virtual|override|nonReentrant|whenNotPaused|payable)$/.test(w))) {
         const calls = b.replace(/\bemit\s+\w+\s*\(/g, ' ').replace(/\b(?:require|assert|revert|if|for|while|return|u?int\d*|address|payable|add|mul|div|min|max)\s*\(/g, ' ');
@@ -298,8 +312,10 @@ export function check(source: string, only?: { contract?: string; version?: stri
       if (hash && risky && f.params.trim() && /msg\.sender\s*\)?\s*\.\s*(?:transfer|send|call)/.test(b)) add(f, hash.index, 'front-running', 'medium', 'SWC-114', 'The answer can be copied', 'The answer is public while the transaction waits, so someone can send it first and take the reward.', 'Commit to a hash first, and reveal the answer later.');
       if (/^approve$/.test(f.name) && f.open && old && mapsOrLists.some((m) => new RegExp(`\\b${m}\\s*\\[\\s*msg\\.sender\\s*\\]\\s*\\[\\s*\\w+\\s*\\]\\s*=(?!=)`).test(b)) && !/==\s*0/.test(b)) add(f, 0, 'approve-race', 'low', 'SWC-114', 'Changing an allowance can be front-run', 'The spender can use the old allowance and the new one.', 'Set it to zero first, or use increaseAllowance.');
       const recover = /\becrecover\s*\(/.exec(b);
-      if (recover && f.open && !/nonce|\bused\w*\s*\[|deadline/i.test(b)) add(f, recover.index, 'replay', 'high', 'SWC-121', 'A signature can be used again', 'Nothing records that this signature was already used.', 'Sign a nonce and the chain id, and store used nonces.');
-      if (/\bgetReserves\s*\(|\bslot0\s*\(/.test(b) && /[*/]/.test(b) && !/pair|pool/i.test(c.name)) add(f, b.search(/getReserves|slot0/), 'spot-price', 'high', undefined, 'Price taken from a pool at this moment', 'A flash loan can move the pool price inside one transaction.', 'Use a time-weighted price or a price feed.');
+      // A function that only looks cannot write down what was used, so the one that acts on its answer has to.
+      const acts = f.open && !f.view ? b : '', checks = acts && !recover ? c.kin.find((g) => g.name && (g.view || !g.open) && /\becrecover\s*\(/.test(g.body) && new RegExp(`(?<![\\w.])${escape(g.name)}\\s*\\(`).test(b)) : undefined;
+      if (acts && (recover || checks) && !(recover ? /nonce|\bused\w*\s*\[|deadline/i : /nonce|used|deadline|expir|claimed|executed|processed|filled|consumed|\]\s*=\s*true|\bdelete\b/i).test(checks ? reach(f, c.kin) : b)) add(f, recover?.index ?? b.search(new RegExp(`(?<![\\w.])${escape(checks!.name)}\\s*\\(`)), 'replay', 'high', 'SWC-121', 'A signature can be used again', 'Nothing records that this signature was already used.', 'Sign a nonce and the chain id, and store used nonces.');
+      if (/\bgetReserves\s*\(|\bslot0\s*\(/.test(b) && /[*/]/.test(b) && !/pair|pool/i.test(c.name) && !/\b(?:observe|observations|consult)\s*\(|twap/i.test(b)) add(f, b.search(/getReserves|slot0/), 'spot-price', 'high', undefined, 'Price taken from a pool at this moment', 'A flash loan can move the pool price inside one transaction.', 'Use a time-weighted price or a price feed.');
       if (f.noVisibility && old && f.name !== 'fallback' && !f.guarded && !/\bmsg\.sender\b/.test(b) && !f.view && write && (write.lastIndex = 0, write.test(b) || /\.\s*(?:send|transfer|call)\b/.test(b))) add(f, 0, 'no-visibility', 'medium', 'SWC-100', 'No visibility stated, so it is public', 'In this compiler version anyone can call it.', 'State public, external, internal or private.');
     }
 

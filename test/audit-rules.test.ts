@@ -134,3 +134,45 @@ test('asked about overflow in code for 0.8, the answer says why there is none', 
   assert.match(r.answer, /^The rules found no unchecked overflow in the code: from version 0\.8 on, Solidity itself reverts/);
   assert.doesNotMatch((await audit.run({ question: 'Is there an overflow in this?', source: 'pragma solidity ^0.4.24; contract A { function f() public pure returns (uint) { return 1; } }' })).answer, /itself reverts/);
 });
+
+test('a modifier that checks the caller through a helper counts as a check', () => {
+  const book = (check: string) => `pragma solidity ^0.8.0; contract Book { mapping(address => address) owners; function own() private view { ${check} } modifier allowed() { own(); _; } function drop(address p, address o) public allowed { owners[p] = owners[o]; owners[o] = address(0); } }`;
+  assert.ok(!ids(book('require(msg.sender == address(this));')).includes('open-owner'));
+  assert.ok(ids(book('require(block.number > 5);')).includes('open-owner'), 'a helper that does not look at the caller is no check');
+});
+
+test('a function that only checks a signature is not blamed, the one that acts on it is', () => {
+  const desk = (act: string) => `pragma solidity ^0.8.0; contract Desk { address signer; uint nonce; mapping(address => uint) paid; function check(bytes32 h, uint8 v, bytes32 r, bytes32 s) public view { require(ecrecover(h, v, r, s) == signer); } function run(uint a, uint8 v, bytes32 r, bytes32 s) external { ${act} } }`;
+  assert.ok(!ids(desk('check(keccak256(abi.encode(a, nonce++)), v, r, s); paid[msg.sender] += a;')).includes('replay'));
+  const f = found(desk('check(keccak256(abi.encode(a)), v, r, s); paid[msg.sender] += a;')).find((x) => x.id === 'replay')!;
+  assert.equal(f.function, 'run');
+  assert.ok(!ids('pragma solidity ^0.8.0; contract V { address signer; function check(bytes32 h, uint8 v, bytes32 r, bytes32 s) public view returns (bool) { return ecrecover(h, v, r, s) == signer; } }').includes('replay'));
+});
+
+test('a delegatecall is open only when the caller can choose what runs and its effects stay', () => {
+  const pool = (body: string) => `pragma solidity ^0.8.0; contract Pool { address helper; function go(address t, uint a, bytes4 s, bytes calldata d) external { ${body} } }`;
+  const open = (body: string) => ids(pool(body)).includes('open-delegatecall');
+  assert.ok(!open("(bool ok,) = helper.delegatecall(abi.encodeWithSignature('sell(uint256)', a)); require(ok);"), 'the code names the function');
+  assert.ok(!open('(bool ok,) = helper.delegatecall(abi.encodeWithSelector(IHelper.sell.selector, a)); require(ok);'));
+  assert.ok(open('(bool ok,) = helper.delegatecall(abi.encodeWithSelector(s, a)); require(ok);'), 'the caller names the function');
+  assert.ok(open('(bool ok,) = helper.delegatecall(d); require(ok);'));
+  assert.ok(!open('(bool ok, bytes memory r) = t.delegatecall(d); revert Result(ok, r);'), 'everything is undone');
+  assert.ok(open('(bool ok,) = t.delegatecall(d); if (!ok) { revert Failed(); }'));
+  assert.ok(open('(bool ok,) = t.delegatecall(d); if (ok) { return; } revert Failed();'));
+});
+
+test('minting is open only when the function itself makes tokens for nothing', () => {
+  const coin = (mint: string, more = '') => `pragma solidity ^0.8.0; contract Coin { mapping(address => uint) held; IERC20 asset; address desk; function mint(address to, uint a) external { ${mint} } ${more} }`;
+  const open = (mint: string, more?: string) => ids(coin(mint, more)).includes('open-mint');
+  assert.ok(open('held[to] += a;'));
+  assert.ok(open('_make(to, a);', 'function _make(address to, uint a) internal { held[to] += a; }'));
+  assert.ok(open('_mint(to, a);'));
+  assert.ok(!open('_make(to, a);', 'function _make(address to, uint a) internal { _take(a); held[to] += a; } function _take(uint a) internal { asset.transferFrom(msg.sender, address(this), a); }'), 'it is paid for further down');
+  assert.ok(!open('_pass(abi.encodeWithSelector(IDesk.mint.selector, IDesk.MintParams({ to: to, a: a })));', 'function _pass(bytes memory d) internal { (bool ok,) = desk.call(d); require(ok); }'), 'another contract decides');
+});
+
+test('a pool price that is compared with its average is not called open to manipulation', () => {
+  const desk = (body: string) => `pragma solidity ^0.8.0; contract Desk { IPool pool; function price(uint a) public view returns (uint) { ${body} } }`;
+  assert.ok(ids(desk('(uint160 p,,,,,,) = pool.slot0(); return a * p;')).includes('spot-price'));
+  assert.ok(!ids(desk('(uint160 p,,,,,,) = pool.slot0(); (int56[] memory t,) = pool.observe(ago); require(near(p, (t[1] - t[0]) / 600)); return a * p;')).includes('spot-price'));
+});
