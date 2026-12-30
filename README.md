@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="#demo-video"><img alt="Demo video, 2 minutes 43 seconds" src="https://img.shields.io/badge/demo%20video-2%3A43-f7dfab?style=flat-square&labelColor=071a1e" /></a>
-  <a href="#what-it-answers-and-how-well"><img alt="435 of 440 test questions right" src="https://img.shields.io/badge/test%20questions-435%20of%20440%20right-f7dfab?style=flat-square&labelColor=071a1e" /></a>
+  <a href="#what-it-answers-and-how-well"><img alt="434 of 440 test questions right" src="https://img.shields.io/badge/test%20questions-434%20of%20440%20right-f7dfab?style=flat-square&labelColor=071a1e" /></a>
   <a href="#what-it-answers-and-how-well"><img alt="67 of 67 impossible questions refused" src="https://img.shields.io/badge/impossible%20questions-67%20of%2067%20refused-e9efec?style=flat-square&labelColor=071a1e" /></a>
   <a href="#on-chain-proof"><img alt="Registered on Telegraph's test network, Ethereum Sepolia" src="https://img.shields.io/badge/Telegraph-Ethereum%20Sepolia-e9efec?style=flat-square&labelColor=071a1e" /></a>
   <a href="#how-telegraph-is-used"><img alt="One cent for each answer" src="https://img.shields.io/badge/price-1%20cent%20an%20answer-f7dfab?style=flat-square&labelColor=071a1e" /></a>
@@ -132,7 +132,7 @@ Every picture is the live site on 30 December 2026.
 
 ## What it answers, and how well
 
-We asked each service 20 questions on its public address: **435 of 440 were right**. Each answer was compared with what the last
+We asked each service 20 questions on its public address: **434 of 440 were right**. Each answer was compared with what the last
 column names, which is another public source or an answer fixed by hand beforehand. We also asked questions that have no
 valid answer. **67 of 67 were refused**, with no invented value. A service goes live only with at least 17 of 20 right and
 every impossible question refused.
@@ -151,7 +151,7 @@ every impossible question refused.
 | [Transaction Lookup](services/transaction) | `ONCHAIN_TX_LOOKUP_GENERAL` | [20/20](evidence/2026-12-30-transaction.json) | Other public nodes (Tenderly, BNB Chain, PublicNode) |
 | [Token Supply](services/token-supply) | `TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-token-supply.json) | Other public nodes at the same block (Tenderly, BNB Chain, PublicNode, Tatum); CoinPaprika for coins without a contract, or CoinGecko when the service used CoinPaprika |
 | [Sanctions Screening](services/sanctions) | `SANCTIONS_SCREENING_MATCH_GENERAL` | [20/20](evidence/2026-12-30-sanctions.json) | Answers fixed by hand, and OFAC's own live search page for each US match |
-| [Vendor Check](services/vendor) | `VENDOR_VERIFY_GENERAL` | [20/20](evidence/2026-12-30-vendor.json) | The Commission's separate SOAP service |
+| [Vendor Check](services/vendor) | `VENDOR_VERIFY_GENERAL` | [19/20](evidence/2026-12-30-vendor.json) | The Commission's separate SOAP service |
 | [Weather Forecast](services/forecast) | `WEATHER_FORECAST_GENERAL` | [20/20](evidence/2026-12-30-forecast.json) | Open-Meteo hourly forecast |
 | [Contract Check](services/contract-audit) | `SMART_CONTRACT_AUDIT_GENERAL` | [18/20](evidence/2026-12-30-contract-audit.json) | SmartBugs Curated (faults labelled by researchers, contracts kept aside while the rules were written) and GoPlus token security |
 | [Email Security Check](services/email-security) | `EMAIL_SECURITY_GENERAL` | [20/20](evidence/2026-12-30-email-security.json) | Quad9 through dig |
@@ -275,7 +275,7 @@ report](proof) has every answer, every paid question and every grade, the failed
 
 | Check | Result |
 |---|---|
-| **Right answers**, on the public address | 435 of 440, each compared with another source or an answer fixed beforehand |
+| **Right answers**, on the public address | 434 of 440, each compared with another source or an answer fixed beforehand |
 | **Questions with no valid answer** | 67 of 67 refused |
 | **Many questions at once** | 300 of 300 answered, 20 at the same time. Half came within 0.5 s, 95% within 2.3 s. [Record](evidence/load) |
 | **Over time** | Every service is asked its example question every 10 minutes. [Record](evidence/uptime.jsonl), and [a summary](SERVICES.md#under-load-and-over-time) |

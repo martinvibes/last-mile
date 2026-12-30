@@ -48,7 +48,7 @@ The full reply also carries the separate fields, the sources and the time each w
 
 ## Test results
 
-**18 of 20 right** on the public address, compared with Shodan CVEDB. Half of the answers came within 0.5 s; the slowest took 2.5 s. Every question and answer is in [the test record](../../evidence/2026-12-30-vuln-triage.json).
+**18 of 20 right** on the public address, compared with Shodan CVEDB. Half of the answers came within 0.6 s; the slowest took 2.9 s. Every question and answer is in [the test record](../../evidence/2026-12-30-vuln-triage.json).
 
 Counted as wrong:
 
@@ -60,7 +60,7 @@ Both differ from the comparison source on the score only. The service gives the 
 3 of 3 questions with no valid answer were refused:
 
 - `{"cve_id":"the logging flaw"}`: ""the logging flaw" does not contain a CVE id. Send something like CVE-2021-44228."
-- `{"cve_id":"CVE-2023-9999999"}`: "CVE-2023-9999999 was not found at CVE.org, so it has no score. It is not in CISA's Known Exploited Vulnerabilities catalogue (list of 2026-12-29)."
+- `{"cve_id":"CVE-2023-9999999"}`: "CVE-2023-9999999 was not found in the NVD or at CVE.org, so it has no score. It is not in CISA's Known Exploited Vulnerabilities catalogue (list of 2026-12-30)."
 - `{}`: "Missing 'cve_id': CVE id, such as CVE-2021-44228. Up to 10, separated by commas, to rank them."
 
 ## What it does not do

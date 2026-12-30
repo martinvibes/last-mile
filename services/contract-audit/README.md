@@ -46,13 +46,13 @@ Through Telegraph's MCP server, with the tool `telegraph_ask_miner`:
 
 Asked on 2026-12-30: `{"source":"\n\n\n\n\n\n\npragma solidity ^0.4.0;\n\ncontract SimpleSuicide {\n\n  function sudicideAnyone() {\n    selfdestruct(msg.sender);\n  }\n\n}"}`
 
-> The code has 2 faults: 1 high and 1 low. HIGH: Anyone can destroy the contract (SWC-106) in sudicideAnyone(), line 13. It has no check on who is calling. Fix: Restrict it to the owner, or remove it. This is an automated check with fixed rules, not a full audit by a person.
+> The code has a critical fault: sudicideAnyone() at line 13 calls selfdestruct(msg.sender) with no access check, so any caller can destroy the contract immediately and receive its entire balance. Require an owner or authorized role before self-destruction, for example by checking msg.sender against a stored owner set at deployment. The Solidity ^0.4.0 pragma at line 8 is outdated, but this contract performs no arithmetic or complex logic where a compiler defect can actually manifest, so that is general advice rather than a concrete fault here. This is an automated check, not a full audit by a person.
 
 The full reply also carries the separate fields, the sources and the time each was read.
 
 ## Test results
 
-**18 of 20 right** on the public address, compared with SmartBugs Curated (faults labelled by researchers, contracts kept aside while the rules were written) and GoPlus token security. Half of the answers came within 0.8 s; the slowest took 2.9 s. Every question and answer is in [the test record](../../evidence/2026-12-30-contract-audit.json).
+**18 of 20 right** on the public address, compared with SmartBugs Curated (faults labelled by researchers, contracts kept aside while the rules were written) and GoPlus token security. Half of the answers came within 8.5 s; the slowest took 42.4 s. Every question and answer is in [the test record](../../evidence/2026-12-30-contract-audit.json).
 
 Counted as wrong:
 
@@ -66,7 +66,7 @@ One labelled denial-of-service loop was not found. For USDC the comparison sourc
 - `{"contract":"0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045","chain":"Ethereum"}`: "There is no contract at 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 on Ethereum, so nothing was checked. It may be an ordinary wallet, or a contract on another chain."
 - `{"source":"def add(a, b):\n    return a + b"}`: "This is not Solidity code. The fixed rules here cover Solidity only, so it was not checked and nothing is claimed about it."
 - `{"contract":"0x123"}`: "0x123 is not a complete address, so nothing was checked. To have a contract checked, send its Solidity source, or its full address and chain."
-- `{"question":"Audit my staking contract for vulnerabilities"}`: "The question holds no contract to check, and it could not be explained just now, so nothing was checked. To have a contract checked, send its Solidity source, or its full address and chain."
+- `{"question":"Audit my staking contract for vulnerabilities"}`: "The request holds no Solidity code, no contract address and no contract name known here, so nothing was checked. To have a contract checked, send its Solidity source, or its full address and chain."
 
 ## What it does not do
 

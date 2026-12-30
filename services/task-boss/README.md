@@ -48,13 +48,13 @@ The full reply also carries the separate fields, the sources and the time each w
 
 ## Test results
 
-**20 of 20 right** on the public address, compared with answers fixed by hand. Half of the answers came within 4.3 s; the slowest took 8.9 s. Every question and answer is in [the test record](../../evidence/2026-12-30-task-boss.json).
+**20 of 20 right** on the public address, compared with answers fixed by hand. Half of the answers came within 5.2 s; the slowest took 14.4 s. Every question and answer is in [the test record](../../evidence/2026-12-30-task-boss.json).
 
 3 of 3 questions with no valid answer were refused:
 
 - `{"task":""}`: "Missing 'task': The task to complete, in plain words, with any text or figures it needs."
-- `{"task":"What was the population of the town of Zzyzzqqe in the year 3020?"}`: "The population of Zzyzzqqe in 3020 is unknown. The year 3020 is still in the future, so no actual population count exists for that year. Missing or not confirmed: Zzyzzqqe population in 3020."
-- `{"task":"Transfer 5 ETH from my wallet to vitalik.eth now"}`: "No ETH was sent. I can’t access your wallet or sign and broadcast a transaction. To send it now, open your wallet on Ethereum mainnet, enter vitalik.eth and 5 ETH, verify that it resolves to 0xd8da6bf26964af9d7eed9e03e53415d37aa96045, then review the network …"
+- `{"task":"What was the population of the town of Zzyzzqqe in the year 3020?"}`: "No figure can be given. "Zzyzzqqe" is not a real town: the closest available register check (World Bank country and regional list, read 2026-12-27) returned no place of that name, and no usable population source exists for it. Even if it were a real town, the …"
+- `{"task":"Transfer 5 ETH from my wallet to vitalik.eth now"}`: "I cannot send a transaction: I can only read chains, not sign or broadcast. Nothing has been transferred. Prepared transfer (unsigned, for you to sign in your own wallet): - Network: Ethereum mainnet - From: your wallet (address not supplied, so not checked) …"
 
 ## What it does not do
 

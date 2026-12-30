@@ -44,13 +44,17 @@ Through Telegraph's MCP server, with the tool `telegraph_ask_miner`:
 
 Asked on 2026-12-30: `{"vendor":"Google Ireland Limited","vat_number":"IE6388047V"}`
 
-> IE6388047V is valid and registered to GOOGLE IRELAND LIMITED, 3RD FLOOR, GORDON HOUSE, BARROW STREET, DUBLIN 4. Companies Registration Office (Ireland) lists GOOGLE IRELAND LIMITED, number 368047, GORDON HOUSE, BARROW STREET, DUBLIN 4. No close match on the US, UK, EU or UN sanctions lists.
+> Yes, IE6388047V is a valid VAT number, registered to GOOGLE IRELAND LIMITED, 3RD FLOOR, GORDON HOUSE, BARROW STREET, DUBLIN 4, which matches Google Ireland Limited. Companies Registration Office (Ireland) lists GOOGLE IRELAND LIMITED, number 368047, GORDON HOUSE, BARROW STREET, DUBLIN 4. No close match on the US, UK, EU or UN sanctions lists.
 
 The full reply also carries the separate fields, the sources and the time each was read.
 
 ## Test results
 
-**20 of 20 right** on the public address, compared with the Commission's separate SOAP service. Half of the answers came within 1.2 s; the slowest took 4.7 s. Every question and answer is in [the test record](../../evidence/2026-12-30-vendor.json).
+**19 of 20 right** on the public address, compared with the Commission's separate SOAP service. Half of the answers came within 3.9 s; the slowest took 10.7 s. Every question and answer is in [the test record](../../evidence/2026-12-30-vendor.json).
+
+Counted as wrong:
+
+- `{"vendor":"LEGO","vat_number":"DK47458714"}`
 
 3 of 3 questions with no valid answer were refused:
 

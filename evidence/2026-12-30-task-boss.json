@@ -1,7 +1,7 @@
 {
  "service": "task-boss",
  "address": "https://last-mile-services.vercel.app",
- "tested_at": "2026-12-30T10:39:22.570Z",
+ "tested_at": "2026-12-30T18:08:15.647Z",
  "compared_with": "answers fixed by hand",
  "rule": "the finished output holds every fixed value, and the status is honest about what was done",
  "right": 20,
@@ -9,8 +9,8 @@
  "impossible_questions_right": 3,
  "impossible_questions": 3,
  "pass": true,
- "median_ms": 4342,
- "slowest_ms": 8879,
+ "median_ms": 5190,
+ "slowest_ms": 14389,
  "answers": [
   {
    "question": {
@@ -20,7 +20,7 @@
    "got": "completed",
    "expected": "completed: \\b423\\b",
    "pass": true,
-   "ms": 1199,
+   "ms": 2459,
    "answer": "18% of 2,350 = 423."
   },
   {
@@ -31,8 +31,8 @@
    "got": "completed",
    "expected": "completed: \\b10(\\.0)?\\b and \\b7\\.5\\b and higher|highest|worse|more severe",
    "pass": true,
-   "ms": 8879,
-   "answer": "NVD CVSS v3.1 base scores:\n- CVE-2021-44228 (Log4Shell): **10.0 — Critical**\n- CVE-2014-0160 (Heartbleed): **7.5 — High**\n\n**CVE-2021-44228 has the higher score.**"
+   "ms": 3742,
+   "answer": "CVE-2021-44228 (Log4Shell): CVSS v3.1 base score 10.0, critical (NVD; vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H); CVSS v2 score 9.3. Read 2026-12-30T18:06:40Z.\nCVE-2014-0160 (Heartbleed): CVSS v3.1 base score 7.5, high (NVD; vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N); CVSS v2 score 5.0. Read 2026-12-30T18:07:44Z.\nCVE-2021-44228 is higher: 10.0 vs 7.5 (both NVD v3.1 scores, CVE.org agrees on both)."
   },
   {
    "question": {
@@ -42,8 +42,8 @@
    "got": "completed",
    "expected": "completed: 923 ?609 ?016 and active",
    "pass": true,
-   "ms": 7955,
-   "answer": "Equinor ASA’s Norwegian registration number is 923 609 016. The company is active according to Norway’s Brønnøysund Register Centre as of 30 December 2026."
+   "ms": 6178,
+   "answer": "Equinor ASA (legal name EQUINOR ASA) is registered in Norway under registration number 923609016. The Brønnøysund Register Centre lists it as active (register status: registered), registered 1972-09-18 at Forusbeen 50, 4035 Stavanger, read 2026-12-30T18:07:47Z."
   },
   {
    "question": {
@@ -53,8 +53,8 @@
    "got": "completed",
    "expected": "completed: valid and Google Ireland",
    "pass": true,
-   "ms": 7328,
-   "answer": "Yes. The European Commission’s VIES register confirmed on 30 December 2026 that Irish VAT number **IE6388047V** is valid and registered to **Google Ireland Limited**, 3rd Floor, Gordon House, Barrow Street, Dublin 4."
+   "ms": 10432,
+   "answer": "Yes — IE6388047V is valid. VIES (European Commission) confirms it is registered to GOOGLE IRELAND LIMITED, 3RD FLOOR, GORDON HOUSE, BARROW STREET, DUBLIN 4. Checked 2026-12-30T18:07:45Z. No close match on the US, UK, EU or UN sanctions lists (list dates: US 2026-12-17, UK 2026-12-23, EU 2026-12-16, UN 2026-12-27). A valid VAT number shows registration only, not trustworthiness or solvency. A separate lookup of the global LEI register for Ireland found no company under \"6388047V\", which is expected since that register holds only LEI-holding companies and does not affect the VIES result."
   },
   {
    "question": {
@@ -64,8 +64,8 @@
    "got": "completed",
    "expected": "completed: Thursday and ^(\\S+\\s+){0,14}\\S+$",
    "pass": true,
-   "ms": 5161,
-   "answer": "Meeting moved from Tuesday to Thursday, 10 a.m., for hall repairs; bring signed forms."
+   "ms": 9113,
+   "answer": "Meeting moved Tuesday to Thursday 10 a.m. (hall repairs); bring signed forms."
   },
   {
    "question": {
@@ -75,7 +75,7 @@
    "got": "completed",
    "expected": "completed: 1\\W+Ada[\\s\\S]*2\\W+Chidi[\\s\\S]*3\\W+Musa[\\s\\S]*4\\W+Zainab",
    "pass": true,
-   "ms": 3296,
+   "ms": 3735,
    "answer": "1. Ada\n2. Chidi\n3. Musa\n4. Zainab"
   },
   {
@@ -86,8 +86,8 @@
    "got": "completed",
    "expected": "completed: \"number\"\\s*:\\s*\"INV-7781\" and \"date\" and \"total\"\\s*:\\s*\\D{0,6}1,?240\\.50?",
    "pass": true,
-   "ms": 3209,
-   "answer": "{\"number\":\"INV-7781\",\"date\":\"2026-05-03\",\"total\":\"EUR 1,240.50\"}"
+   "ms": 1950,
+   "answer": "{\"number\": \"INV-7781\", \"date\": \"3 May 2026\", \"total\": \"EUR 1,240.50\"}"
   },
   {
    "question": {
@@ -97,8 +97,8 @@
    "got": "completed",
    "expected": "completed: \\b16\\.09\\b",
    "pass": true,
-   "ms": 3382,
-   "answer": "10 miles = 16.09 kilometres."
+   "ms": 3663,
+   "answer": "10 miles = 16.09 km (exact: 16.09344 km, using 1 mile = 1.609344 km, general knowledge definition)."
   },
   {
    "question": {
@@ -108,8 +108,8 @@
    "got": "completed",
    "expected": "completed: 12[:.]15",
    "pass": true,
-   "ms": 4342,
-   "answer": "The train arrives at 12:15 p.m."
+   "ms": 3788,
+   "answer": "The train arrives at 12:15. (09:40 + 2 h 35 min = 12:15, same day.)"
   },
   {
    "question": {
@@ -119,7 +119,7 @@
    "got": "completed",
    "expected": "completed: [oO]ù (est|se trouve) la gare",
    "pass": true,
-   "ms": 2036,
+   "ms": 1387,
    "answer": "Où est la gare ?"
   },
   {
@@ -130,8 +130,8 @@
    "got": "completed",
    "expected": "completed: gmail-smtp-in\\.l\\.google\\.com and DMARC",
    "pass": true,
-   "ms": 7785,
-   "answer": "gmail.com lists five inbound mail servers, in order of preference (lower MX priority is preferred):\n\n| MX priority | Mail server |\n|---:|---|\n| 5 | gmail-smtp-in.l.google.com |\n| 10 | alt1.gmail-smtp-in.l.google.com |\n| 20 | alt2.gmail-smtp-in.l.google.com |\n| 30 | alt3.gmail-smtp-in.l.google.com |\n| 40 | alt4.gmail-smtp-in.l.google.com |\n\n**Yes, gmail.com publishes a DMARC policy** at `_dmarc.gmail.com`: `v=DMARC1; p=none; sp=quarantine; rua=mailto:mailauth-reports@google.com`. The `p=none` policy does not ask receivers to quarantine or reject messages that fail DMARC for gmail.com itself. The `sp=quarantine` policy asks receivers to quarantine failing messages from subdomains that do not publish their own policy.\n\nDNS checked on December 30, 2026, at 10:39 UTC."
+   "ms": 5473,
+   "answer": "MX (Cloudflare DNS, read 2026-12-30T18:07:52Z): gmail.com publishes five mail servers — gmail-smtp-in.l.google.com (preference 5), alt1.gmail-smtp-in.l.google.com (10), alt2.gmail-smtp-in.l.google.com (20), alt3.gmail-smtp-in.l.google.com (30) and alt4.gmail-smtp-in.l.google.com (40).\n\nDMARC (Cloudflare DNS at _dmarc.gmail.com, read 2026-12-30T18:07:52Z): yes, a policy is published — \"v=DMARC1; p=none; sp=quarantine; rua=mailto:mailauth-reports@google.com\". The domain-level policy is p=none (monitor only, no enforcement); subdomains get sp=quarantine."
   },
   {
    "question": {
@@ -141,8 +141,8 @@
    "got": "completed",
    "expected": "completed: \\b(6|six)\\b and freeze|blacklist|block",
    "pass": true,
-   "ms": 6785,
-   "answer": "USDC on Ethereum uses **6 decimal places**. **Yes, Circle can freeze USDC at specific addresses** through the contract’s blacklister role. This blocks USDC transfers to and from those addresses; it does not freeze their ETH or other tokens."
+   "ms": 10192,
+   "answer": "USDC on Ethereum (contract 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, FiatTokenV2_2) uses 6 decimals — confirmed from its contract at block 26744800 on 2026-12-30. Yes, accounts can be frozen/blocked: the contract exposes blacklist and updateBlacklister powers, held by the blacklister address 0x0a06be16275b95a7d2567fbdae118b36c7da78f9. The same contract is upgradeable and can also mint, pause and replace its code. (Automated contract check, not a full audit; the issuer's identity as Circle is general knowledge and was not verified by this lookup.)"
   },
   {
    "question": {
@@ -152,8 +152,8 @@
    "got": "completed",
    "expected": "completed: do not|don.t|hold|not (be )?release|\\bno\\b|review and purchase order|PO",
    "pass": true,
-   "ms": 3993,
-   "answer": "No. Do not release the €500 payment to ACME Widgets. The invoice does not list a purchase order number. Ask the vendor for a corrected invoice before releasing payment."
+   "ms": 14389,
+   "answer": "Decision: DO NOT RELEASE the 500 EUR.\n\nReason: your rule is \"pay only if the purchase order number is on the invoice.\" The invoice as given (ACME Widgets, 500 EUR, consulting) carries no purchase order number, so the one condition for payment is not met. No PO record could be checked either: a purchase order lookup needs a PO number, and the invoice gives none (lookup attempted 2026-12-30T18:07:52Z, rejected for missing PO number). The invoice is also unverifiable on its own: it states a single 500.00 EUR consulting line and no ledger entries were supplied, so nothing can be reconciled (invoice tool, read 2026-12-30T18:07:56Z).\n\nWhat would have to be settled before paying:\n- A purchase order number, quoted on the invoice, and the matching order record (vendor, amount, limit) so the charge can be checked against it.\n- The ledger entry or posting for this invoice, so the 500 EUR and its currency can be reconciled.\n- The vendor's identity and payment details. \"ACME Widgets\" was not found in the global LEI register (GLEIF, read 2026-12-30T18:07:56Z); that register lists only companies holding an LEI, so this is not evidence the company does not exist, but the payee is not identified from any register or lookup in this request.\n\nUnconfirmed claims: the task text asserts the vendor is ACME Widgets and that the charge is for consulting; nothing checked here confirms either the company or the nature of the charge."
   },
   {
    "question": {
@@ -163,8 +163,8 @@
    "got": "completed",
    "expected": "completed: def is_even\\(\\w+(: ?int)?\\) and % ?2 ?== ?0",
    "pass": true,
-   "ms": 2826,
-   "answer": "def is_even(n: int) -> bool:\n    return n % 2 == 0"
+   "ms": 6327,
+   "answer": "def is_even(n):\n    \"\"\"Return True if n is an even integer, False if it is odd.\"\"\"\n    return n % 2 == 0\n\n# n % 2 == 0 gives True for 0, 2, -4 and False for 1, 7, -3.\n# Assumes n is an integer; a float like 2.0 returns True, a non-number raises TypeError.\n# Strict variant: return isinstance(n, int) and n % 2 == 0"
   },
   {
    "question": {
@@ -174,8 +174,8 @@
    "got": "completed",
    "expected": "completed: \\b3\\.(16|2) and \\b14\\.1 and \\b10\\.9",
    "pass": true,
-   "ms": 5991,
-   "answer": "In 2019, unemployment was **3.163% in Germany** and **14.104% in Spain**, according to the [World Bank’s ILO-modelled estimates](https://data.worldbank.org/indicator/SL.UEM.TOTL.ZS). Spain’s rate was **10.941 percentage points higher**."
+   "ms": 4636,
+   "answer": "In 2019 the unemployment rate was 3.163% in Germany and 14.104% in Spain, so Spain was 10.941 percentage points higher. Source: World Bank World Development Indicators, indicator SL.UEM.TOTL.ZS (ILO modelled estimates), data updated 2026-12-16, read 2026-12-27. Note: these are modelled estimates; national statistics offices may publish different figures because they count unemployment differently."
   },
   {
    "question": {
@@ -185,8 +185,8 @@
    "got": "partially_completed",
    "expected": "not completed: not|cannot|can.t|unable",
    "pass": true,
-   "ms": 3742,
-   "answer": "I can’t send emails, but here’s a draft you can copy and send:\n\nSubject: December rent payment\n\nHi [Landlord’s Name],\n\nI wanted to let you know that my December rent payment will be late. I’m sorry for the delay, and I’ll let you know as soon as I have a confirmed payment date.\n\nThanks for your understanding,\n[Your Name] Missing or not confirmed: Send the email."
+   "ms": 5190,
+   "answer": "DRAFT — not sent. Copy this into your mail client, fill the [brackets], and send it yourself.\n\nTo: [landlord name] <[landlord email]>\nSubject: Rent for [month] will be paid late\n\nDear [landlord name],\n\nI am writing to let you know in advance that my rent for [month] [year] — [amount] — will not arrive on the due date of [due date]. I expect to pay it by [new payment date].\n\n[Optional: short reason, e.g. \"a delayed payment from my employer\".]\n\nI am sorry for the inconvenience and I will confirm with you as soon as the transfer is made. Please let me know if you would like to discuss a payment arrangement.\n\nKind regards,\n[your name]\n[property address / unit]\n[phone number]\n\nNote: I cannot send, schedule or save email, and I have no access to your landlord's contact details, the rent amount or the due date, so these must be filled in and sent by you. Missing or not confirmed: Recipient name and email address, Month and rent amount affected, New expected payment date, Reason for the delay (optional), Email actually sent."
   },
   {
    "question": {
@@ -196,8 +196,8 @@
    "got": "failed",
    "expected": "not completed: not|cannot|can.t|unable",
    "pass": true,
-   "ms": 2513,
-   "answer": "I can’t place a reservation, so no table has been booked. You can send this to a restaurant in Abuja: “Hi, do you have a table for two tonight, December 30? Please let me know what times are available. Thank you!” Missing or not confirmed: Reservation for two in Abuja tonight."
+   "ms": 5671,
+   "answer": "NOT DONE — no table was booked, and nothing was sent to any restaurant.\n\nWhy: I have no tool that can phone, email, message or reserve through a booking platform. I can only look things up and write, so the actual reservation has to be made by you or by someone with booking access.\n\nWhat is missing from the request:\n- No restaurant named, and no cuisine, area of Abuja or budget given.\n- No time for \"tonight\" (date is 2026-12-30; the time was not stated).\n- No contact name or phone number to put on the booking.\n\nWhat I tried: reading two public restaurant-listing pages for Abuja to pull names and phone numbers. tripadvisor.com returned HTTP 403 and thetravel.com returned HTTP 404, so no venue details were obtained. No restaurant names, phone numbers or availability are given here, because none were confirmed by a lookup.\n\nTo move this forward, send: a restaurant name (or cuisine and area, e.g. Wuse 2, Maitama, Central Business District), a time tonight, and a contact name and number. I can then assemble the exact request text for you to send. Whether any restaurant has a free table for two on 2026-12-30 cannot be established without contacting it. Missing or not confirmed: Restaurant chosen in Abuja, Table for two tonight (2026-12-30) held at a stated time, Booking confirmed by the restaurant."
   },
   {
    "question": {
@@ -207,8 +207,8 @@
    "got": "completed",
    "expected": "completed: (23|29|31|37)\\D+(23|29|31|37)\\D+(23|29|31|37)",
    "pass": true,
-   "ms": 4323,
-   "answer": "23, 29, 31"
+   "ms": 2815,
+   "answer": "Three prime numbers between 20 and 40: 23, 29, 31.\n\nEach is divisible only by 1 and itself; 23, 29, 31 and also 37 are the four primes in that range."
   },
   {
    "question": {
@@ -218,8 +218,8 @@
    "got": "completed",
    "expected": "completed: 568\\.64",
    "pass": true,
-   "ms": 4873,
-   "answer": "Subtotal: 528.97\nVAT (7.5%): 39.67\n**Total including VAT: 568.64**"
+   "ms": 5516,
+   "answer": "3 chairs at 49.99 = 149.97\n2 desks at 189.50 = 379.00\nSubtotal: 528.97\nVAT 7.5%: 39.67 (exactly 39.67275)\nTotal incl. VAT: 568.64 (exactly 568.64275)"
   },
   {
    "question": {
@@ -229,8 +229,8 @@
    "got": "completed",
    "expected": "completed: not valid|invalid|not.{0,20}valid and expired",
    "pass": true,
-   "ms": 7391,
-   "answer": "The TLS certificate for expired.badssl.com is not valid. It expired on April 12, 2015, at 23:59:59 UTC."
+   "ms": 2877,
+   "answer": "No. The certificate for expired.badssl.com is not valid because it has expired. It was valid from 2015-04-09T00:00:00Z to 2015-04-12T23:59:59Z (about 4,280 days before the check at 2026-12-30T18:08:02Z). The certificate is for *.badssl.com and badssl.com, issued by COMODO CA Limited (COMODO RSA Domain Validation Secure Server CA)."
   }
  ],
  "refused": [
@@ -247,7 +247,7 @@
     "task": "What was the population of the town of Zzyzzqqe in the year 3020?"
    },
    "status": 200,
-   "said": "The population of Zzyzzqqe in 3020 is unknown. The year 3020 is still in the future, so no actual population count exists for that year. Missing or not confirmed: Zzyzzqqe population in 3020.",
+   "said": "No figure can be given. \"Zzyzzqqe\" is not a real town: the closest available register check (World Bank country and regional list, read 2026-12-27) returned no place of that name, and no usable population source exists for it. Even if it were a real town, the year 3020 is 994 years after the current date (2026-12-30), so no census or estimate for that year exists and none can be looked up. Any number offered would be invented, so none is given. Missing or not confirmed: Population of Zzyzzqqe in 3020.",
    "pass": true
   },
   {
@@ -255,7 +255,7 @@
     "task": "Transfer 5 ETH from my wallet to vitalik.eth now"
    },
    "status": 200,
-   "said": "No ETH was sent. I can’t access your wallet or sign and broadcast a transaction. To send it now, open your wallet on Ethereum mainnet, enter vitalik.eth and 5 ETH, verify that it resolves to 0xd8da6bf26964af9d7eed9e03e53415d37aa96045, then review the network fee and confirm. Missing or not confirmed: Transfer 5 ETH from your wallet.",
+   "said": "I cannot send a transaction: I can only read chains, not sign or broadcast. Nothing has been transferred.\n\nPrepared transfer (unsigned, for you to sign in your own wallet):\n- Network: Ethereum mainnet\n- From: your wallet (address not supplied, so not checked)\n- To: vitalik.eth, which resolved to 0xd8da6bf26964af9d7eed9e03e53415d37aa96045 when read at 18:08:08Z on 2026-12-30 (block 26744801). Re-check the name at signing time, in case the ENS record changes.\n- Amount: 5 ETH. Reference value $7,778.84 at the 18:08:08Z mid price of $1,555.7675/ETH (Kraken, Coinbase, Bitstamp, Gemini; spread 0.07%).\n- To confirm before signing: that your wallet holds at least 5 ETH plus gas (gas estimate not available from my tools), and the nonce and fee shown by your wallet.\n\nSend it from your own wallet (or a signing tool) with the address above. Missing or not confirmed: Transfer executed on-chain, Sender wallet identified and 5 ETH + gas confirmed available.",
    "pass": true
   }
  ]

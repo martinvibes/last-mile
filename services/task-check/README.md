@@ -50,7 +50,7 @@ The full reply also carries the separate fields, the sources and the time each w
 
 ## Test results
 
-**20 of 20 right** on the public address, compared with verdicts fixed by hand. Half of the answers came within 2.9 s; the slowest took 4.3 s. Every question and answer is in [the test record](../../evidence/2026-12-30-task-check.json).
+**20 of 20 right** on the public address, compared with verdicts fixed by hand. Half of the answers came within 3.1 s; the slowest took 8.3 s. Every question and answer is in [the test record](../../evidence/2026-12-30-task-check.json).
 
 3 of 3 questions with no valid answer were refused:
 
