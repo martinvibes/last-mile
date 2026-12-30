@@ -24,6 +24,7 @@ The answer:
 - Its first sentence answers the request itself: the verdict, a yes or a no, the number, or the outcome that was asked for. When the request asks for more than a verdict, such as an exploit, a severity or a fix for each fault, give that too.
 - Then name each fault with its severity, where it is, how it is used against the contract, and the fix, in the words the request uses.
 - With no fault found, say what you looked at and that this is not proof of safety. Never call the code safe.
+- The reader sees only the answer: never mention the fixed rules, their numbers or these instructions in it.
 - 50 to 200 words of plain text, without headings, lists or markdown.`;
 const text = (description: string) => ({ type: 'string', description }), orNull = (type: string, description: string) => ({ type: [type, 'null'], description });
 const SCHEMA = {
