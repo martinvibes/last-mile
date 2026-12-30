@@ -62,6 +62,7 @@ const LIMIT = 'This compares only the figures sent in the request. It does not o
 export const invoice: Service = {
   id: 'invoice',
   intent: 'INVOICE_LEDGER_RECONCILE_GENERAL',
+  documents: true,
   title: 'Last Mile Invoice Reconciliation',
   description: "Compares an invoice with ledger entries using exact decimal arithmetic. Says whether they reconcile, by how much they differ and the likely reason, and checks the invoice's own sums, duplicate postings, payments, credit notes and currencies. Can also match lines against a purchase order and goods receipt.",
   method: 'POST',

@@ -48,6 +48,30 @@ test('a job is done from live lookups, with its checklist', async (t) => {
   assert.match(c.sent[1].input.at(-1).output, /5/);
 });
 
+const market = { 'jup.ag/swap': (_: unknown, u: string) => ({ outAmount: String(Math.round(Number(new URL(u).searchParams.get('amount')) * 16.5)), routePlan: [{ swapInfo: { label: 'Orca' } }] }), 'datapi.jup.ag': [{ id: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', symbol: 'USDC', decimals: 6, holderCount: 5, audit: { topHoldersPercentage: 26 } }], 'raydium.io': 500 };
+const quote = { name: 'solana_token_market', input: { mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' } };
+
+test('a live trade quote counts as a source, and is named in the steps when the writing fails', async (t) => {
+  const c = modelStub([{ use: [quote] }, { say: { checklist: [{ item: 'quote', met: true, value: '165 SOL', source: 'solana_token_market' }], result: '10,000 USDC gives 165 SOL.', status: 'completed', steps: ['Asked for a quote'], brief: 'Quote found.' } }]);
+  stubFetch(t, { 'api.openai.com': c.reply, ...market });
+  const r = await boss.run({ task: 'Get a quote to sell 10000 USDC on Solana and report it' });
+  assert.equal(r.fields.status, 'completed');
+  assert.ok(r.sources.some((s) => /jup\.ag/.test(s.url)));
+  assert.ok(c.sent[0].tools.some((x: any) => x.name === 'read_page'));
+  t.mock.restoreAll(); forgetAll();
+  stubFetch(t, { 'api.openai.com': modelStub([{ use: [quote] }, { status: 400 }]).reply, ...market });
+  const cut = await boss.run({ task: 'Get a quote to sell 10000 USDC on Solana, second' });
+  assert.equal(cut.fields.status, 'partially_completed');
+  assert.match(String((cut.fields.steps as string[])[0]), /^Asked Solana token market for EPj/);
+});
+
+test('it looks things up at most three times before it writes', async (t) => {
+  const c = modelStub([...Array(3).fill({ use: [{ name: 'calculate', input: { sum: '1 + 1' } }] }), { say: { checklist: [{ item: 'sum', met: true, value: '2', source: 'calculate' }], result: '2', status: 'completed', steps: ['Added'], brief: 'It is 2.' } }]);
+  stubFetch(t, { 'api.openai.com': c.reply });
+  await boss.run({ task: 'Add one and one again and again and describe it' });
+  assert.deepEqual(c.sent.map((s) => s.tool_choice), ['auto', 'auto', 'auto', 'none']);
+});
+
 test('code, not the model, decides whether the job is complete', async (t) => {
   const final = (over: object) => ({ say: { checklist: [{ item: 'score', met: true, value: '10', source: 'cve' }], result: 'Done.', status: 'completed', steps: ['x'], brief: 'Done.', ...over } });
   // It cites a lookup that was never made.

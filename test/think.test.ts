@@ -35,6 +35,23 @@ test('stops asking for tools after the last round', async (t) => {
   assert.deepEqual(c.sent.map((s) => s.tool_choice), ['auto', 'auto', 'none']);
 });
 
+test('a tool that takes too long is given up, so the answer can still be written', async (t) => {
+  const c = modelStub([{ use: [{ name: 'slow', input: {} }, { name: 'echo', input: { x: 'a' } }] }, { say: { n: 2 } }]);
+  stubFetch(t, { 'api.openai.com': c.reply });
+  const slow: Tool = { name: 'slow', description: 'Never ends.', input_schema: { type: 'object', properties: {} }, run: () => new Promise(() => {}) };
+  const r = await ask({ tools: [slow, echo], toolMs: 40 });
+  assert.deepEqual(r.value, { n: 2 });
+  assert.deepEqual(r.calls.map((x) => [x.name, x.ok, x.output]), [['slow', false, 'It took too long.'], ['echo', true, 'heard a']]);
+});
+
+test('it has to answer once the time set aside for writing begins', async (t) => {
+  const c = modelStub([{ say: { n: 1 } }]);
+  stubFetch(t, { 'api.openai.com': c.reply });
+  await ask({ deadline: Date.now() + 20_000 });
+  await ask({ deadline: Date.now() + 20_000, finishMs: 25_000 });
+  assert.deepEqual(c.sent.map((s) => s.tool_choice), ['auto', 'none']);
+});
+
 test('without a key, money or time it says so and spends nothing', async (t) => {
   const c = modelStub([{ say: { n: 1 } }]);
   stubFetch(t, { 'api.openai.com': c.reply });

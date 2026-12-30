@@ -1,6 +1,6 @@
 import { BadInput, SourcesDown, type Reply, type Service } from './kit/types.ts';
 
-type Settings = { perMinute?: number; now?: () => number; stopAfterMs?: number };
+type Settings = { perMinute?: number; now?: () => number; stopAfterMs?: number; /** Where to note what Telegraph's node asks. */ log?: (line: string) => void };
 const MAX_INPUT = 20_000;
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body, null, 1), {
@@ -56,7 +56,7 @@ function stopAfter<T>(ms: number, work: Promise<T>): Promise<T> {
 }
 
 export function createApp(list: Service[], settings: Settings = {}) {
-  const { perMinute = 600, now = Date.now, stopAfterMs = 20_000 } = settings;
+  const { perMinute = 600, now = Date.now, stopAfterMs = 20_000, log } = settings;
   const byId = new Map(list.map((s) => [s.id, s]));
   const seen = new Map<string, { since: number; count: number }>();
 
@@ -80,13 +80,19 @@ export function createApp(list: Service[], settings: Settings = {}) {
     const s = path.startsWith('/v1/') ? byId.get(path.slice(4)) : undefined;
     if (!s) return json(404, { error: 'No such service.', see: '/health' });
     if (!allowed(req, s)) return json(429, { error: 'Too many requests. Wait a minute and try again.' });
+    // Only the node's own questions are noted, and never those of services that take private documents.
+    const noted = log && !s.documents && /^Go-http-client/.test(req.headers.get('user-agent') ?? '') ? req.clone().text().catch(() => '') : undefined;
+    const reply = async (status: number, body: Record<string, unknown>) => {
+      if (noted) log!(JSON.stringify({ asked: s.id, status, with: (new URL(req.url).search + await noted).slice(0, 1200), said: String(body.answer ?? body.error).slice(0, 500) }));
+      return json(status, body);
+    };
     try {
-      return json(200, shape(await stopAfter(s.stopAfterMs ?? stopAfterMs, s.run(await readInputs(req, s)))));
+      return await reply(200, shape(await stopAfter(s.stopAfterMs ?? stopAfterMs, s.run(await readInputs(req, s)))));
     } catch (e) {
-      if (e instanceof BadInput) return json(400, { error: e.message, example: example(s) });
-      if (e instanceof SourcesDown) return json(503, { error: e.message });
+      if (e instanceof BadInput) return reply(400, { error: e.message, example: example(s) });
+      if (e instanceof SourcesDown) return reply(503, { error: e.message });
       console.error(`${s.id} failed`, e);
-      return json(500, { error: 'Something went wrong on our side.' });
+      return reply(500, { error: 'Something went wrong on our side.' });
     }
   };
 }

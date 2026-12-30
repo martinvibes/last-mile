@@ -94,6 +94,7 @@ const LIMIT = 'An order record sent with the request is taken as it stands. This
 export const purchaseOrder: Service = {
   id: 'purchase-order',
   intent: 'PURCHASE_ORDER_VERIFY_GENERAL',
+  documents: true,
   title: 'Last Mile Purchase Order Check',
   description: 'Verifies US federal and Australian Government purchase orders by number against the public contract registers. For a private order, checks the order record you send against the number, vendor, amount, limit and its own arithmetic, and says plainly when there is nothing to check against.',
   params: [

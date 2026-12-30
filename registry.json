@@ -142,7 +142,7 @@
   "tx": "0x96ae824d58cf208ba5d7129043ccdad88f9048a6bd60fdcc3c45a95cfa4c80e8"
  },
  "contract-audit": {
-  "state": "sent",
+  "state": "rejected",
   "registration_id": "7445",
   "slug": "last-mile-contract-audit",
   "intent": "SMART_CONTRACT_AUDIT_GENERAL",
@@ -150,9 +150,9 @@
   "url": "https://last-mile-services.vercel.app/yaml/contract-audit.yaml",
   "sent_at": "2026-12-28T10:36:23Z",
   "tx": "0x23ab8c3c645440bfad9a9045f3cfbb71146bb2f2141a0b4d7cb9b7d4ccf3fd28",
-  "reason": "failed validation for SMART_CONTRACT_AUDIT_GENERAL: answered 5 of 5; 1 of 5 graded answers scored at least halfway from the known-bad to the known-good answer; needs 3. This will NOT be retried: fix the miner and re-submit the registration with updateMiner().",
   "update_tx": "0xef6d2e887b18719605d2fd00f2b86d4767843b530210a2c8d5efd0023707cb4d",
-  "updated_at": "2026-12-30T10:56:37Z"
+  "updated_at": "2026-12-30T10:56:37Z",
+  "reason": "failed validation for SMART_CONTRACT_AUDIT_GENERAL: answered 5 of 5; 1 of 5 graded answers scored at least halfway from the known-bad to the known-good answer; needs 3. This will NOT be retried: fix the miner and re-submit the registration with updateMiner()."
  },
  "task-boss": {
   "state": "pending",

@@ -75,6 +75,7 @@ async function judge(task: string, result: string): Promise<Reply> {
 export const checker: Service = {
   id: 'task-check',
   intent: 'TASK_EXECUTION_QUALITY_GENERAL',
+  documents: true,
   title: 'Last Mile Result Checker',
   description: 'Judges whether a result does what its task asked: satisfies, partially_satisfies or fails, with a 0 to 10 score and the reason. Lists each requirement with its evidence, counts words and items in code, redoes sums exactly, and looks up facts such as prices, weather, companies, CVEs and blockchain data in live sources.',
   method: 'POST',

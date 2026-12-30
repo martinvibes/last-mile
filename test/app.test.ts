@@ -125,3 +125,20 @@ test('empty limits and checks are left out', async () => {
   const bare: Service = { ...echo, async run() { return { fields: { a: 1 }, answer: 'x', sources: [], limits: [], checks: {} }; } };
   assert.deepEqual(Object.keys(await (await get(createApp([bare]), '/v1/echo?word=hi')).json()), ['a', 'answer', 'sources']);
 });
+
+test("what Telegraph's node asks is logged, short, and never a private document", async () => {
+  const lines: string[] = [], log = (s: string) => void lines.push(s);
+  const node = { 'user-agent': 'Go-http-client/1.1' };
+  const app = createApp([echo, { ...echo, id: 'bill', documents: true }], { log });
+  await get(app, '/v1/echo?word=hi', { headers: node });
+  await get(app, '/v1/echo', { method: 'POST', headers: node, body: JSON.stringify({ word: 'x'.repeat(200), other: 'y'.repeat(5000) }) });
+  await get(app, '/v1/echo?wrong=1', { headers: node });
+  await get(app, '/v1/bill?word=secret', { headers: node });
+  await get(app, '/v1/echo?word=private', { headers: { 'user-agent': 'curl/8' } });
+  const seen = lines.map((l) => JSON.parse(l));
+  assert.deepEqual(seen.map((l) => [l.asked, l.status]), [['echo', 200], ['echo', 200], ['echo', 400]]);
+  assert.equal(seen[0].with, '?word=hi');
+  assert.equal(seen[0].said, 'You said hi.');
+  assert.match(seen[2].said, /^Missing 'word'/);
+  assert.ok(lines.every((l) => l.length < 2500));
+});
