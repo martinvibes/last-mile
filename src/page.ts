@@ -53,7 +53,7 @@ ${p.extra}
 
 export const foot = `<footer>
 <p class="brand">${mark}Last Mile</p>
-<div><p class="links"><a href="/">Home</a><a href="/docs">Docs</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">Text for agents</a></p>
+<div><p class="links"><a href="/">Home</a><a href="/docs">Docs</a><a href="/openapi.json">OpenAPI</a><a href="/llms.txt">Text for agents</a><a href="https://github.com/martinvibes/last-mile">GitHub</a></p>
 <p class="small">Weather: MET Norway (CC BY 4.0) and aviationweather.gov. Places: GeoNames (CC BY 4.0). Unemployment: World Bank (CC BY 4.0). Vulnerabilities: this product uses the NVD API but is not endorsed or certified by the NVD; CVE.org. Exchange rates: Kraken, Frankfurter (European Central Bank) and ExchangeRate-API. Coin prices: Kraken, Coinbase, Bitstamp, Gemini and CoinGecko.</p></div>
 </footer>`;
 
