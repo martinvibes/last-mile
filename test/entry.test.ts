@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { inventory, page, readmeTable, servicesPage, underLoad, uptime } from '../entry/inventory.ts';
 import { entries, message, problems } from '../entry/entry.ts';
 import { submit } from '../entry/send.ts';
+import { paid, uses } from '../entry/uses.ts';
 
 const contact = { contactName: 'A Person', contactEmail: 'a@example.com', discordUsername: 'aperson' };
 
@@ -105,4 +106,33 @@ test('the load test and the uptime record are summed up from their files, on the
   assert.match(underLoad(), /^\d+ of \d+ questions to \d+ services answered, 20 at the same time, on 2026-\d\d-\d\d\. Half came within [\d.]+ s and 95% within [\d.]+ s\.$/);
   assert.ok(servicesPage().includes(underLoad()));
   for (const { entry } of entries(contact)) { assert.ok(entry.evidence.includes(underLoad())); assert.match(entry.evidence, /questions answered in \d+ rounds?/); assert.ok(entry.evidence.length <= 4000); }
+});
+
+const call = (o: object, payments: [string, string][], extra: object = {}) => JSON.stringify({ at: '2026-12-30T11:49:29.749Z', tool: 'telegraph_ask_miner', args: { miner: 'last-mile-wallet', payload: { address: '0xab' } }, cost_usd: 0.01, reply: JSON.stringify({ answer: 'x', payments: payments.map(([miner, receipt_hash]) => ({ miner, amount_uusdc: 10_000, receipt_hash, signal_hash: '0xs', raw_result: { answer: `said by ${miner}` } })) }), ...extra, ...o });
+
+test('paid answers are read from the logs with their receipts; an ask the ranking sent to us counts as ranked, and an answer kept from the agent does not count', () => {
+  const log = [
+    call({}, [['last-mile-wallet', '0x1']]),
+    call({ tool: 'telegraph_ask', args: { intent: 'WALLET_BALANCE_CHECK_GENERAL', params: { address: '0xcd' } } }, [['someone-else', '0x2'], ['last-mile-wallet', '0x3']]),
+    call({}, [['last-mile-wallet', '0x4']], { withheld: true }),
+    call({ tool: 'telegraph_find_miners', reply: '[1,2]' }, []),
+    call({ reply: 'plain text, not JSON' }, []),
+  ].join('\n');
+  assert.deepEqual(paid(log, 'proof/runs/CH05/with-1').map((u) => [u.slug, u.receipt, u.ranked, u.usd, u.answer]), [
+    ['last-mile-wallet', '0x1', false, 0.01, 'said by last-mile-wallet'], ['someone-else', '0x2', true, 0.01, 'said by someone-else'], ['last-mile-wallet', '0x3', true, 0.01, 'said by last-mile-wallet']]);
+});
+
+test('an entry shows a paid request to its own service, with the receipt, and says whose use it was', () => {
+  const seen = new Set<string>();
+  for (const x of entries(contact)) {
+    const own = uses(`last-mile-${x.id}`), { mcp, consumption: claim } = x.entry.details;
+    if (!own.length) { assert.equal(claim, undefined, x.id); assert.match(mcp, /Not this service/, x.id); continue; }
+    assert.ok(own.some((u) => mcp.includes(u.receipt)), x.id);
+    assert.match(mcp, /Telegraph MCP \d+\.\d+\.\d+.*test network.*receipt 0x[0-9a-f]{64}/s, x.id);
+    assert.match(claim, new RegExp(`^All of it is our own use.*${own.length} paid answer`, 's'), x.id);
+    assert.ok(mcp.length <= 4000 && claim.length <= 4000, x.id);
+    seen.add(mcp);
+  }
+  assert.ok(seen.size >= 5);
+  assert.ok(uses('last-mile-wallet').length >= 8);
 });

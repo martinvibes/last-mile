@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { createServer as tlsServer } from 'node:tls';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { addressesOf, explain, makeSsl, readCertificate, revokedOn, type Certificate } from '../src/services/ssl.ts';
+import { addressesOf, explain, issuerName, makeSsl, readCertificate, revokedOn, type Certificate } from '../src/services/ssl.ts';
 import { BadInput } from '../src/kit/types.ts';
 import { forgetAll } from '../src/kit/fetch.ts';
 import { stubFetch } from './stub.ts';
@@ -178,4 +178,10 @@ test('a slow server gets a second connection beside the first, and the first ans
   const none = await makeSsl(publicIp, () => never, clean, 0, 60, 10).run({ host: 'dead.example.com' });
   assert.equal('certificate_valid' in none.fields, false);
   assert.match(none.answer, /could not be confirmed: 3 connections to port 443 failed \(ETIMEDOUT\)/);
+});
+
+test('an issuer whose name repeats its company is said once', () => {
+  assert.equal(issuerName('Amazon', 'Amazon ECDSA 384 S28'), 'Amazon ECDSA 384 S28');
+  assert.equal(issuerName('Google Trust Services', 'WR2'), 'Google Trust Services WR2');
+  assert.equal(issuerName('Let\'s Encrypt', undefined), 'Let\'s Encrypt');
 });

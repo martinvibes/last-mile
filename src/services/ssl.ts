@@ -7,6 +7,7 @@ import { isPublicAddress, parseHost } from '../kit/net-guard.ts';
 import { nowIso } from '../kit/num.ts';
 import { BadInput, SourcesDown, type Reply, type Service } from '../kit/types.ts';
 
+export const issuerName = (company?: string, name?: string) => (company && name?.startsWith(`${company} `) ? name : [company, name].filter(Boolean).join(' '));
 export type Certificate = {
   trusted: boolean; error: string | null;
   subject: string; issuer: string; valid_from: string; valid_to: string;
@@ -30,7 +31,7 @@ export function readCertificate(address: string, port: number, name: string): Pr
       const e = s.authorizationError as unknown as string | Error | null;
       ok({
         trusted: s.authorized, error: s.authorized ? null : String((e as Error)?.message ?? e),
-        subject: first(c.subject?.CN), issuer: [first(c.issuer?.O), first(c.issuer?.CN)].filter(Boolean).join(' '),
+        subject: first(c.subject?.CN), issuer: issuerName(first(c.issuer?.O), first(c.issuer?.CN)),
         valid_from: new Date(c.valid_from).toISOString(), valid_to: new Date(c.valid_to).toISOString(),
         names: (c.subjectaltname ?? '').split(', ').filter(Boolean).map((n) => n.replace(/^(DNS|IP Address):/, '')),
         protocol: s.getProtocol(), fingerprint: c.fingerprint256, serial: c.serialNumber,

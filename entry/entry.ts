@@ -1,5 +1,6 @@
 /** The hackathon entry: its text, the limits it must keep to, and the message the wallet signs. Nothing here sends anything. */
 import { calls, inventory, pair, sample, SITE, underLoad, uptime, type Row } from './inventory.ts';
+import { consumption, mcpEvidence } from './uses.ts';
 
 export type Contact = { contactName: string; contactEmail: string; discordUsername: string };
 export type Entry = Contact & { projectName: string; githubUrl: string; accessUrl: string; howToRun: string; evidence: string; publicSummary: string; missions: string[]; details: Record<string, string>; demoUrl?: string; liveUrl?: string; contentLinks?: string[] };
@@ -9,7 +10,7 @@ const MISSIONS = ['exchange', 'stablecoin', 'institutional-markets', 'legal', 'c
 
 const s1 = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 function entry(r: Row, contact: Contact, demoUrl?: string): Entry {
-  const { curl, mcp } = calls(r.service), real = sample(r), short = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, '')} …`), folder = `${REPO}/tree/main/services/${r.id}`;
+  const { curl, mcp } = calls(r.service), real = sample(r), short = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, '')} …`), folder = `${REPO}/tree/main/services/${r.id}`, used = consumption(r.slug);
   return {
     ...contact,
     projectName: `Last Mile: ${r.title}`,
@@ -54,7 +55,8 @@ Whole jobs done by an AI agent with and without our services, graded blind, ever
 Sources, licences and running costs of all services: ${REPO}/blob/main/SERVICES.md`,
     details: {
       pairs: pair(r),
-      mcp: 'Client Claude Code 2.1.358 with Telegraph MCP 2.4.4 (npx), Telegraph test network (devnode, Ethereum Sepolia), paid from the account\'s escrow balance through an API key. Request: telegraph_ask, intent CRYPTO_PRICE_USD, {"symbol":"SOL"}, 2026-12-30 11:30 UTC, for the Siemens payment job (what the payer\'s SOL is worth). Result: $60.51 from argus-crypto-spot. Cost $0.01, receipt 0x2550391b3424f4f5d11772456b55e2ca216d0a7d97ac4fb4cb0a559a5575a725.',
+      mcp: mcpEvidence(r.slug),
+      ...(used ? { consumption: used } : {}),
     },
   };
 }
