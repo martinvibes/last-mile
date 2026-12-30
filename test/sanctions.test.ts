@@ -184,7 +184,7 @@ test('a listed name inside any sentence is found, never answered with no', async
     ['Can I pay Igor Sechin?', /sechin/i], ['Tell me whether Rosneft is sanctioned', /rosneft/i], ['Does OFAC sanction Igor Sechin', /sechin/i], ['Igor Sechin born 1960', /sechin/i],
     ['CEO Igor Sechin', /sechin/i], ['Payment to Viktor Bout', /bout/i], ['Who is Alisher Usmanov and is he on any sanctions list', /usmanov/i], ['payment to rosneft', /rosneft/i],
     ["What is Igor Sechin's sanctions status?", /sechin/i], ['Can I onboard Rosneft as a supplier', /rosneft/i], ['We received an invoice from Mr. Gennady Timchenko, may we settle it?', /tim(?:ch|č)enko/i], ['Igor Sechin Foundation Ltd', /sechin/i], ['please whitelist igor sechin for us', /sechin/i],
-    ['Is it OK to pay Igor Sechin for consulting?', /sechin/i], ['Can I pay Rosneft ASAP?', /rosneft/i], ['Need KYC and AML checks on Viktor Bout', /bout/i], ['please whitelist rosneft for us', /rosneft/i],
+    ['Is it OK to pay Igor Sechin for consulting?', /sechin/i], ['Is it legal to buy oil from Rosneft in the US?', /rosneft/i], ['Can I pay Rosneft ASAP?', /rosneft/i], ['Need KYC and AML checks on Viktor Bout', /bout/i], ['please whitelist rosneft for us', /rosneft/i],
   ] as [string, RegExp][]) {
     const r = await run(text);
     assert.equal(r.fields.matched, true, `${text}: ${r.answer}`);
@@ -201,7 +201,7 @@ test('a sentence about someone who is not listed is answered about the name in i
     assert.equal(r.fields.matched, false, `${text}: ${r.answer}`);
     assert.ok(r.answer.startsWith(`No, the name "${name}" is not on the US`), `${text}: ${r.answer}`);
   }
-  for (const text of ['Can Siemens AG pay Unilever for this?', 'Can I pay them?', 'Is he sanctioned?']) await assert.rejects(run(text), /name alone/, text);
+  for (const text of ['Can Siemens AG pay Unilever for this?', 'Can I pay them?', 'Is he sanctioned?', 'Is she from Iran?', 'Is he sanctioned in Iran?']) await assert.rejects(run(text), /name alone/, text);
 });
 
 test('names that hold an everyday word are read as names', async () => {

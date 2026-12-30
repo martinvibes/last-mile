@@ -66,8 +66,9 @@ const nothing = (why: string, fields: Record<string, unknown> = {}): Reply => ({
 function answered(r: Reply, about: Fault[], prose = ''): Reply {
   const say: string[] = [], { findings, powers, highest_severity: read, ownership, is_proxy: proxy, contract } = r.fields as { findings?: Named[]; powers?: Power[]; highest_severity?: string; ownership?: string; is_proxy?: boolean; contract?: string };
   const yes = /(?:^|[.?!:]\s+)(?:is|are|can|could|does|do|has|have|will|would)\b(?:[^.?!]|\.(?=\S))*\?/i.test(prose) && !/n't\b|\bnot\b|\bno\b|immutable|renounced|given up|locked/i.test(prose);
-  if (read && powers && !ownership) for (const p of powersIn(prose)) {
+  if (read && powers) for (const p of powersIn(prose)) {
     const words = POWER_WORDS[p as Power['power']], hit = powers.find((x) => x.power === p && !x.anyone), open = powers.find((x) => x.power === p && x.anyone);
+    if (ownership && powers.some((x) => x.power === p)) continue; // the answer already says what is left of it
     if (open) say.push(`${yes ? 'Yes: anyone' : 'Anyone'} can call ${list(open.functions)}, which can ${words}.`);
     else if (hit) say.push(`${yes ? 'Yes: its' : 'Its'} controllers can ${words} (${hit.functions.join(', ')}).`);
     else if (!(p === 'upgrade' && proxy)) say.push(`No function was found that can ${words}.`);

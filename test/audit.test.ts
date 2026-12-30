@@ -334,6 +334,13 @@ test('powers are found by what a function does, not only by its name', async () 
   assert.deepEqual(powers('function setMinter(address a,bool b) external onlyOwner { isMinter[a]=b; }', move.replace('CHECK', 'to!=address(0)')), []);
 });
 
+test('asked who can mint a coin that has no such function and no owner, the answer says so', async (t) => {
+  stubFetch(t, nobody(token('function setBot(address a) external onlyOwner { bots[a]=true; }').replace(/function _mint.*? } /, '')));
+  const r = await audit.run({ question: 'Can the team mint more of this?', contract: '0x1111111111111111111111111111111111111111', chain: 'ethereum' });
+  assert.equal(r.fields.ownership, 'given up');
+  assert.match(r.answer, /No function was found that can create new tokens/);
+});
+
 test('asked who can mint, a function open to anyone is named', async () => {
   const ask = async (question: string, fn: string) => (await audit.run({ question, source: token(fn) })).answer;
   const open = await ask('Can anyone mint new tokens?', 'function mint(address to,uint256 a) external { _mint(to,a); }');

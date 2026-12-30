@@ -16,4 +16,5 @@ test('names that would tell the grader whose service was used are taken out', ()
   assert.doesNotMatch(t, /last.?mile|7444/i);
   assert.match(t, /livecert \(id 7316\)/);
   assert.equal(masked('over the last mile of road'), 'over the last mile of road');
+  assert.doesNotMatch(masked("came from Telegraph's Last Mile services (wallet) and Last Mile"), /Last Mile/);
 });

@@ -1,3 +1,4 @@
+import { findCountry } from '../kit/countries.ts';
 import { norm } from '../kit/text.ts';
 import { BadInput, type Reply, type Service } from '../kit/types.ts';
 import data from '../../data/sanctions.json' with { type: 'json' };
@@ -133,8 +134,9 @@ function namesIn(text: string): string[] | null {
     }
   }
   const small = (w: string) => FILLER.test(w) || (cased && w === w.toLowerCase() && !PARTICLE.test(w) && !/\d/.test(w));
-  const names = runs.filter((r) => !r.place).map(({ words: r }) => { while (r.length && small(r[0])) r = r.slice(1); while (r.length && small(r.at(-1)!)) r = r.slice(0, -1); return r.join(' '); });
-  return [...new Set(names.filter((n) => /\p{L}{2}/u.test(n)))];
+  const named = runs.filter((r) => !r.place && !r.words.every(small));
+  const names = (named.length ? named : runs.filter((r) => r.place).slice(0, 1)).map(({ words: r }) => { while (r.length && small(r[0])) r = r.slice(1); while (r.length && small(r.at(-1)!)) r = r.slice(0, -1); return r.join(' '); });
+  return [...new Set(names.filter((n) => /\p{L}{2}/u.test(n) && !findCountry(n)))];
 }
 /** Words that say what someone does, and words that make a company's name out of a person's. */
 const JOB = /^(?:ceo|cfo|coo|cto|chief|chairman|chairwoman|director|founder|president|minister|oligarch|businessman|politician|owner|beneficiary|passport|dob|nationality|citizen)$/i, HOUSE = /^(?:foundation|fund|trust|estate|family|charity|company|holdings?|group|partners|associates|sons|brothers|trading|investments?|capital)$/i;

@@ -10,4 +10,4 @@ export function passed(a: Assessment, needed: string[]): { passed: boolean; not_
 const registry: Record<string, { registration_id: number | string }> = JSON.parse(readFileSync(new URL('../registry.json', import.meta.url), 'utf8'));
 const ids = Object.values(registry).map((r) => r.registration_id).join('|');
 /** The grader must not see whose services an answer used. */
-export const masked = (answer: string) => answer.replace(/last-mile-services\.vercel\.app/g, 'service.example').replace(/\blast-mile-[a-z-]+/g, 'telegraph-service').replace(/\bLast Mile(?: [A-Z][\w-]+)+/g, 'a Telegraph service').replace(new RegExp(`\\b(?:id|miner|registration)[ #]*(?:${ids})\\b`, 'gi'), 'id 0000');
+export const masked = (answer: string) => answer.replace(/last-mile-services\.vercel\.app/g, 'service.example').replace(/\blast-mile-[a-z-]+/g, 'telegraph-service').replace(/\bLast Mile(?: [A-Z][\w-]+)*/g, 'a Telegraph service').replace(new RegExp(`\\b(?:id|miner|registration)[ #]*(?:${ids})\\b`, 'gi'), 'id 0000');
