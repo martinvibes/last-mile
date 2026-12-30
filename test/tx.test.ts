@@ -169,3 +169,20 @@ test('a Solana transaction names who paid the fee, and how much', async (t) => {
   assert.equal(r.fields.fee_exact, '0.000005');
   assert.equal(r.checks!.fee_payer, OWNER);
 });
+
+test('a token that only calls itself USDC is not told as a payment in USDC', async (t) => {
+  const pad = (a: string) => `0x${a.slice(2).padStart(64, '0')}`, FAKE = `0x${'ba'.repeat(20)}`;
+  const log = { address: FAKE, topics: ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', pad(A), pad(B)], data: `0x${(1000000000).toString(16).padStart(64, '0')}` };
+  const read = (symbol: string) => ({ http: (b: any) => b.method === 'eth_call'
+    ? { result: b.params[0].data === '0x313ce567' ? `0x${'6'.padStart(64, '0')}` : `0x${Buffer.from(symbol).toString('hex').padEnd(64, '0')}` }
+    : node({ ...mined, value: '0x0' }, { status: '0x1', blockNumber: '0xf0', logs: [log] })(b) });
+  stubFetch(t, read('USDC'));
+  const r = await transaction.run({ tx_hash: H, chain: 'ethereum' });
+  assert.doesNotMatch(r.answer, /1,000 USDC/);
+  assert.match(r.answer, new RegExp(`calls itself USDC but is not the USDC listed for Ethereum.*0xa0b86991`, 'i'));
+  assert.ok(r.answer.includes(FAKE));
+  assert.equal((r.fields.token_transfers as any[])[0].listed_contract.toLowerCase(), '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
+  t.mock.restoreAll(); forgetAll();
+  stubFetch(t, read('NEWCOIN')); // not on the token list, so the reader gets its address
+  assert.match((await transaction.run({ tx_hash: H, chain: 'ethereum' })).answer, new RegExp(`1,000 NEWCOIN \\(contract ${FAKE}\\)`));
+});

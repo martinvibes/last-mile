@@ -1,7 +1,7 @@
 import { asAddress, CHAIN_NAMES, decodeText, evmChains, findChain, isSolana, pretty, tryRead, units, withNode, type Call, type Chain } from '../kit/evm.ts';
 import { nowIso } from '../kit/num.ts';
 import { isSolanaAddress, LAMPORTS } from '../kit/solana.ts';
-import { coinAt } from '../kit/tokens.ts';
+import { coinAt, findCoin } from '../kit/tokens.ts';
 import { BadInput, type Reply, type Service } from '../kit/types.ts';
 
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
@@ -25,21 +25,30 @@ function movesIn({ address: contract, topics: [kind, a, b, c], data }: any): Mov
 }
 
 /** All transfers in the receipt: how many, and ten of them with names and decimals from each contract. The sender's own come first. */
-async function tokenTransfers(call: Call, logs: any[], sender: string) {
+async function tokenTransfers(call: Call, logs: any[], sender: string, chain: Chain) {
   const all = logs.flatMap(movesIn);
   const own = (m: Move) => m.from === sender.toLowerCase() || m.to === sender.toLowerCase();
   const shown = [...all.filter(own), ...all.filter((m) => !own(m))].slice(0, 10);
   const about = new Map(await Promise.all([...new Set(shown.map((m) => m.contract))].map(async (c) => {
     const [d, s] = await Promise.all([shown.some((m) => m.contract === c && m.id === undefined) ? tryRead(call, c, 'decimals()', [], 'latest') : null, tryRead(call, c, 'symbol()', [], 'latest')].map((p) => Promise.resolve(p).catch(() => null)));
-    return [c, { decimals: d === null ? null : Number(d), symbol: (s && decodeText(s)) || c }] as const;
+    const symbol = (s && decodeText(s)) || c, known = !!coinAt(c)?.at[chain.key];
+    // Any contract can call itself USDC. The token list says which one is.
+    const coin = known || symbol === c ? null : findCoin(symbol, chain.key), listed = coin?.symbol === symbol.trim().toUpperCase() ? coin.at[chain.key] : undefined;
+    return [c, { decimals: d === null ? null : Number(d), symbol, known: known || symbol === c, listed }] as const;
   })));
   return { count: all.length, list: shown.map(({ contract, from, to, amount, id }) => {
-    const { decimals, symbol: token } = about.get(contract)!;
-    return id !== undefined ? { token, token_id: String(id), amount: String(amount), from, to, contract } : { token, ...(decimals === null ? { amount_raw: String(amount) } : { amount: units(amount, decimals) }), from, to, contract };
-  }) };
+    const { decimals, symbol: token, listed } = about.get(contract)!;
+    return id !== undefined ? { token, token_id: String(id), amount: String(amount), from, to, contract } : { token, ...(decimals === null ? { amount_raw: String(amount) } : { amount: units(amount, decimals) }), from, to, contract, ...(listed ? { listed_contract: listed } : {}) };
+  }), unknown: new Set([...about].filter(([, a]) => !a.known).map(([c]) => c)) };
 }
 type Shown = Awaited<ReturnType<typeof tokenTransfers>>['list'][number];
-const named = (m: Shown): string => ('token_id' in m ? `${m.amount === '1' ? '' : `${m.amount} of `}${m.token} #${m.token_id}` : 'amount' in m ? `${pretty(m.amount!)} ${m.token}` : `${m.token} (amount ${m.amount_raw} in its smallest unit)`);
+/** One transfer in words. A token that is not on the token list is told with its contract, and never by a name that belongs to another. */
+function named(m: Shown, unknown: Set<string>, chain: Chain): string {
+  if ('token_id' in m) return `${m.amount === '1' ? '' : `${m.amount} of `}${m.token} #${m.token_id}`;
+  const [much, smallest] = 'amount' in m ? [pretty(m.amount!), ''] : [m.amount_raw, ' in its smallest unit'];
+  if (m.listed_contract) return `${much} units${smallest} of the token at ${m.contract}, which calls itself ${m.token} but is not the ${m.token} listed for ${chain.name} (${m.listed_contract}),`;
+  return `${smallest ? `${m.token} (amount ${much}${smallest})` : `${much} ${m.token}`}${unknown.has(m.contract) ? ` (contract ${m.contract})` : ''}`;
+}
 
 /** Receipts from before October 2017 may carry no status. Another node may know it; otherwise the gas shows it, or it stays open. */
 async function outcome(chain: Chain, tx: any, receipt: any): Promise<'confirmed' | 'reverted' | undefined> {
@@ -69,13 +78,13 @@ async function onEvm(chain: Chain, hash: string): Promise<Reply> {
   const { value: r, node } = await withNode(chain.key, async (call) => {
     const [receipt, block, latest] = await Promise.all([call('eth_getTransactionReceipt', [hash]), call('eth_getBlockByNumber', [tx.blockNumber, false]), call<string>('eth_blockNumber', [])]);
     if (!receipt || !block) throw new Error('receipt not available yet');
-    return { receipt, time: iso(Number(block.timestamp)), confirmations: Math.max(0, Number(latest) - Number(tx.blockNumber)), moves: await tokenTransfers(call, receipt.logs ?? [], tx.from) };
+    return { receipt, time: iso(Number(block.timestamp)), confirmations: Math.max(0, Number(latest) - Number(tx.blockNumber)), moves: await tokenTransfers(call, receipt.logs ?? [], tx.from, chain) };
   });
   const status = await outcome(chain, { ...tx, hash }, r.receipt);
   const number = Number(tx.blockNumber);
   const fee = r.receipt.gasUsed && r.receipt.effectiveGasPrice ? units(BigInt(r.receipt.gasUsed) * BigInt(r.receipt.effectiveGasPrice) + BigInt(r.receipt.l1Fee ?? 0), 18) : null; // l1Fee: what Base and Optimism charge for writing to Ethereum
   const [worth, ends] = [`${pretty(value)} ${chain.coin}`, `from ${tx.from} to ${tx.to ?? `a new contract, ${r.receipt.contractAddress}`}`];
-  const moved = r.moves.list.slice(0, 2).map((m) => `${named(m)} from ${m.from} to ${m.to}`).join(', and ');
+  const moved = r.moves.list.slice(0, 2).map((m) => `${named(m, r.moves.unknown, chain)} from ${m.from} to ${m.to}`).join(', and ');
   return {
     fields: { ...base, ...(status ? { status } : {}), block_number: number, ...(r.receipt.contractAddress ? { contract_created: r.receipt.contractAddress } : {}), block_time: r.time, ...(fee ? { fee_exact: fee } : {}), ...(r.moves.count ? { token_transfer_count: r.moves.count, token_transfers: r.moves.list } : {}) },
     answer: `Transaction ${hash} on ${chain.name} ${status === 'confirmed' ? 'is confirmed' : status ? 'failed and was reverted' : 'was mined'} in block ${number}, ${ends}, ${status === 'reverted' ? `so its value of ${worth} did not move` : `with a value of ${worth}`}. It was mined at ${r.time}${fee ? ` and cost ${pretty(fee)} ${chain.coin} in fees` : ''}.${status ? '' : ' Its receipt is from before October 2017 and does not say whether it succeeded. It used up all its gas, as failed ones did.'}${moved ? ` Token transfers inside it: ${moved}${r.moves.count > 2 ? `, and ${r.moves.count - 2} more` : ''}.` : ''}`,

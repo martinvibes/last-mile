@@ -1,6 +1,7 @@
+import { limited } from './kit/limited.ts';
 import { BadInput, SourcesDown, type Reply, type Service } from './kit/types.ts';
 
-type Settings = { perMinute?: number; now?: () => number; stopAfterMs?: number; /** Where to note what Telegraph's node asks. */ log?: (line: string) => void };
+type Settings = { perMinute?: number; now?: () => number; stopAfterMs?: number; /** The longest a request may be worked on without waiting for a source. */ readMs?: number; /** Where to note what Telegraph's node asks. */ log?: (line: string) => void };
 const MAX_INPUT = 20_000;
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body, null, 1), {
@@ -60,7 +61,7 @@ function stopAfter<T>(ms: number, work: Promise<T>): Promise<T> {
 }
 
 export function createApp(list: Service[], settings: Settings = {}) {
-  const { perMinute = 600, now = Date.now, stopAfterMs = 20_000, log } = settings;
+  const { perMinute = 600, now = Date.now, stopAfterMs = 20_000, readMs = 3000, log } = settings;
   const byId = new Map(list.map((s) => [s.id, s]));
   const seen = new Map<string, { since: number; count: number }>();
 
@@ -91,7 +92,7 @@ export function createApp(list: Service[], settings: Settings = {}) {
       return json(status, body);
     };
     try {
-      const { q, unused } = await readInputs(req, s), r = await stopAfter(s.stopAfterMs ?? stopAfterMs, s.run(q));
+      const { q, unused } = await readInputs(req, s), r = await stopAfter(s.stopAfterMs ?? stopAfterMs, limited(() => s.run(q), readMs));
       return await reply(200, shape(unused.length ? { ...r, limits: [notUsed(unused, s), ...(r.limits ?? [])] } : r));
     } catch (e) {
       if (e instanceof BadInput) return reply(400, { error: e.message, example: example(s) });

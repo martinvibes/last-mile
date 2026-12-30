@@ -16,6 +16,17 @@ function findArea(q: string): { code: string; name: string } | null {
   return code ? { code, name: areas[code].name } : null;
 }
 
+const PLAIN = new Set('the a an of in for as and to what is was rate rates ratio total overall headline general national annual yearly average percentage percent pct share labour labor force workforce latest current official country indicator data figure figures statistic statistics value modeled modelled ilo estimate estimates world bank wdi'.split(' '));
+/** Whether the words ask for the total rate and nothing narrower or different, such as claims, benefits, one group or a count. */
+function asksTotal(what: string, country: string): boolean {
+  if (!what) return true;
+  const all = what.toLowerCase().replace(/\bsl\.uem\.totl\.zs\b/g, ' unemployment ').replace(/\bnational estimates?\b/g, ' nationalestimate ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ');
+  if (!all.some((w) => /^(?:unemploy(?:ment|ed)|jobless(?:ness)?)$/.test(w))) return false;
+  const rest = all.filter((w) => !PLAIN.has(w) && !/^(?:unemploy(?:ment|ed)|jobless(?:ness)?|(?:19|20)\d\d)$/.test(w));
+  const own = norm(country).split(' '), left = rest.filter((w) => !own.includes(norm(w)));
+  return !left.length || findArea(rest.join(' '))?.code === findArea(country)?.code && !!findArea(country);
+}
+
 export const unemployment: Service = {
   id: 'unemployment',
   intent: 'MACRO_ECONOMIC_INDICATOR_GENERAL',
@@ -37,8 +48,7 @@ export const unemployment: Service = {
     const none = (answer: string, fields: Record<string, unknown> = {}) => ({ fields: { country: q.country, ...fields }, answer, as_of, sources });
 
     const what = (q.indicator ?? '').trim();
-    const total = !what || (/unemploy|jobless|SL\.UEM\.TOTL\.ZS/i.test(what) && !/youth|young|male|women|\bmen\b|long.?term|educat|under/i.test(what));
-    if (!total) return none(`"${what}" is not covered. This service gives only the total unemployment rate (World Bank ${CODE}).`);
+    if (!asksTotal(what, q.country)) return none(`"${what}" is not covered. This service gives only the total unemployment rate (World Bank ${CODE}).`);
 
     const area = findArea(q.country);
     if (!area) return none(`No country called "${q.country}" was found, so no rate is given. Send a country name or code.`);

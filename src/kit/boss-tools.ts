@@ -108,7 +108,31 @@ function pageUrl(text: string, base?: URL): URL {
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', euro: '€', pound: '£', copy: '©', hellip: '…' };
 const unescape = (s: string) => s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (all, d, x, n) => { const c = d ? Number(d) : x ? parseInt(x, 16) : 0; return c ? (c < 0x110000 ? String.fromCodePoint(c) : ' ') : ENTITIES[n?.toLowerCase()] ?? all; });
-const textOf = (html: string) => unescape(html.replace(/<!--[^]*?-->/g, ' ').replace(/<(script|style|noscript|svg|template)\b[^]*?<\/\1\s*>/gi, ' ').replace(/<(?:br|\/p|\/div|\/li|\/tr|\/h\d|\/section|\/td|\/th)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[^\S\n]+/g, ' ').replace(/ ?\n[\s]*/g, '\n').trim();
+const HIDDEN = /^(?:script|style|noscript|svg|template|head)$/i, BREAKS = /^(?:br|\/(?:p|div|li|tr|h\d|section|td|th))$/i;
+/** The text of a page, read once from front to back, so that no page can be built to make this slow. */
+function textOf(html: string): string {
+  const tags = /<(?:!--|(\/?[a-z][a-z0-9]*))/gi, unclosed = new Set<string>();
+  let out = '', from = 0;
+  for (let m = tags.exec(html); m; m = tags.exec(html)) {
+    out += html.slice(from, m.index);
+    const name = m[1], end = html.indexOf(name ? '>' : '-->', tags.lastIndex);
+    if (end < 0) { from = name ? m.index : html.length; break; } // nothing after this place can be a tag
+    from = end + (name ? 1 : 3);
+    if (name && HIDDEN.test(name) && html[end - 1] !== '/' && !unclosed.has(name.toLowerCase())) {
+      const close = new RegExp(`</${name}\\s*>`, 'gi');
+      close.lastIndex = from;
+      if (close.test(html)) from = close.lastIndex; else unclosed.add(name.toLowerCase());
+    }
+    out += name && BREAKS.test(name) ? '\n' : ' ';
+    tags.lastIndex = from;
+  }
+  return unescape(out + html.slice(from)).replace(/[^\S\n]+/g, ' ').replace(/ ?\n[\s]*/g, '\n').trim();
+}
+/** The title of a page, cut to the length of a long headline. */
+function titleOf(html: string): string {
+  const at = html.search(/<title\b/i), start = at < 0 ? -1 : html.indexOf('>', at);
+  return start < 0 ? '' : textOf(html.slice(start + 1, start + 2001).split(/<\/title/i)[0]).replace(/\s+/g, ' ').slice(0, 200).trim();
+}
 
 /** Up to five places in the text that hold the words, each with what stands around it. */
 function places(text: string, words: string): string[] {
@@ -133,8 +157,8 @@ export async function openPage(input: Record<string, unknown>, get: (url: URL) =
   if (got.status !== 200) throw new Error(`${url.hostname} answered with status ${got.status}, so the page could not be read.`);
   const type = String(got.headers['content-type'] ?? 'text/html');
   if (!/^(?:text\/(?:html|plain|csv|markdown)|application\/(?:json|xhtml\+xml))/i.test(type)) throw new Error(`That address holds ${type.split(';')[0]}, not a page of text.`);
-  const isHtml = /html/i.test(type), title = isHtml ? textOf(/<title[^>]*>([^]*?)<\/title>/i.exec(got.body)?.[1] ?? '') : '';
-  const text = isHtml ? textOf(got.body.replace(/<head\b[^]*?<\/head>/i, ' ')) : got.body.trim();
+  const isHtml = /html/i.test(type), title = isHtml ? titleOf(got.body) : '';
+  const text = isHtml ? textOf(got.body) : got.body.trim();
   if (!text) throw new Error('The page holds no text without running its scripts, so it could not be read.');
   const found = words ? places(text, words) : [];
   const read = nowIso();

@@ -1,8 +1,8 @@
 /** Reads EVM bytecode by fixed rules: which instructions can run, which bytes are only data, and where its calls go. */
 
-export type Count = { can_run: number; never_runs: number; only_data: number };
+export type Count = { can_run: number; never_runs: number; /** Only when the code was too long to follow every path: these may run or not. */ not_reached?: number; only_data: number };
 export type Outgoing = { opcode: string; at: number; target: string; /** Whether something that can depend on the caller is looked at first. */ checked: boolean; /** Whether the transaction can end well after it, so that its effects stay. */ kept: boolean };
-export type Inspected = { size: number; instructions: number; opcodes: Record<string, Count>; calls: Outgoing[]; selectors: string[]; creation: boolean; exact: boolean; proxy_to?: string; compiler?: string; /** One line for each instruction, with a mark where it never runs. */ listing: string };
+export type Inspected = { size: number; instructions: number; opcodes: Record<string, Count>; calls: Outgoing[]; selectors: string[]; creation: boolean; exact: boolean; /** False when the code has more paths than are followed here. */ complete: boolean; proxy_to?: string; compiler?: string; /** One line for each instruction, with a mark where it never runs. */ listing: string };
 
 /** Name, values taken from the stack, values left on it. */
 const OPS: Record<number, [string, number, number]> = {
@@ -23,6 +23,8 @@ const ENDS = new Set(['STOP', 'RETURN', 'REVERT', 'INVALID', 'SELFDESTRUCT', 'JU
 type Value = { kind: 'number'; n: bigint } | { kind: 'input' | 'paid' | 'caller' | 'self' | 'slot' | 'unknown'; n?: bigint };
 const UNKNOWN: Value = { kind: 'unknown' };
 const FULL = (1n << 256n) - 1n;
+/** How many instructions are followed, over all paths together. */
+const MOST = 400_000;
 const MATH: Record<string, (a: bigint, b: bigint) => bigint> = {
   ADD: (a, b) => a + b, SUB: (a, b) => a - b, MUL: (a, b) => a * b, DIV: (a, b) => (b ? a / b : 0n), MOD: (a, b) => (b ? a % b : 0n), AND: (a, b) => a & b, OR: (a, b) => a | b, XOR: (a, b) => a ^ b,
   LT: (a, b) => (a < b ? 1n : 0n), GT: (a, b) => (a > b ? 1n : 0n), EQ: (a, b) => (a === b ? 1n : 0n), SHL: (a, b) => (a > 255n ? 0n : b << a), SHR: (a, b) => (a > 255n ? 0n : b >> a), EXP: (a, b) => (b < 256n ? a ** b : 0n),
@@ -61,14 +63,15 @@ export function inspect(text: string): Inspected {
   }
   const ops = read(code), index = new Map(ops.map((o, i) => [o.at, i])), doors = ops.filter((o) => o.name === 'JUMPDEST').map((o) => o.at);
   const ran = new Set<number>(), found = new Map<string, Outgoing>(), visits = new Map<string, number>();
-  let exact = true, steps = 0, copied: { from: number; size: number } | null = null, inner: Uint8Array | null = null;
+  let exact = true, steps = 0, opened = false, copied: { from: number; size: number } | null = null, inner: Uint8Array | null = null;
   const work: { i: number; stack: Value[]; checked: boolean; made: string[] }[] = [{ i: 0, stack: [], checked: false, made: [] }];
   const keep = (made: string[]) => { for (const k of made) found.get(k)!.kept = true; };
-  while (work.length && steps < 400_000) {
+  while (work.length && steps < MOST) {
     let { i, stack, checked, made } = work.pop()!;
     stack = [...stack];
+    steps += stack.length >> 4; // a deep stack costs time and memory at every branch
     for (; i < ops.length; i++) {
-      if (++steps >= 400_000) { exact = false; break; }
+      if (++steps >= MOST) break;
       const o = ops[i];
       if (o.name === 'JUMPDEST') { // the same place is walked again only when something known has changed, and not without end
         const place = `${o.at}`, n = visits.get(place) ?? 0;
@@ -88,7 +91,7 @@ export function inspect(text: string): Inspected {
         continue;
       }
       const [, takes, leaves] = OPS[NUMBER.get(o.name) ?? 0xfe];
-      if (stack.length < takes) break; // it runs out of values and stops with an error
+      if (stack.length < takes || stack.length > 1024) break; // it runs out of values and stops with an error
       const got = takes ? stack.splice(-takes).reverse() : [];
       if (/^(?:DELEGATECALL|CALLCODE|CALL|STATICCALL|SELFDESTRUCT)$/.test(o.name)) {
         const target = where(got[o.name === 'SELFDESTRUCT' ? 0 : 1]), key = `${o.at} ${target}`, old = found.get(key);
@@ -104,8 +107,8 @@ export function inspect(text: string): Inspected {
         // A condition that is not only about the input or the payment can be a check on the caller.
         const next = checked || (!!when && !['number', 'input', 'paid'].includes(when.kind));
         if (!never) {
-          if (to.kind === 'number') { const j = index.get(num(to)); if (j !== undefined && ops[j].name === 'JUMPDEST') work.push({ i: j, stack, checked: next, made }); }
-          else { exact = false; keep(made); for (const d of doors) work.push({ i: index.get(d)!, stack: Array.from({ length: 24 }, () => UNKNOWN), checked: true, made: [] }); }
+          if (to.kind === 'number') { const j = index.get(num(to)); if (j !== undefined && ops[j].name === 'JUMPDEST') work.push({ i: j, stack: [...stack], checked: next, made }); }
+          else { exact = false; keep(made); if (!opened) for (const d of doors) work.push({ i: index.get(d)!, stack: Array.from({ length: 24 }, () => UNKNOWN), checked: true, made: [] }); opened = true; }
         }
         if (always) break;
         checked = next;
@@ -137,19 +140,20 @@ export function inspect(text: string): Inspected {
       for (let k = 1; k < leaves; k++) stack.push(UNKNOWN);
     }
   }
-  if (steps >= 400_000) exact = false;
+  const complete = steps < MOST;
+  if (!complete) exact = false;
   if (inner && inner.length < size) return { ...inspect([...inner].map((b) => b.toString(16).padStart(2, '0')).join('')), creation: true };
 
   const opcodes: Record<string, Count> = {}, count = (name: string): Count => (opcodes[name] ??= { can_run: 0, never_runs: 0, only_data: 0 });
   const names = new Map(TOLD.map((name) => [NUMBER.get(name)!, name]));
   ops.forEach((o, i) => {
-    if (TOLD.includes(o.name)) count(o.name)[ran.has(i) ? 'can_run' : 'never_runs']++;
+    if (TOLD.includes(o.name)) { const c = count(o.name); if (ran.has(i)) c.can_run++; else if (complete) c.never_runs++; else c.not_reached = (c.not_reached ?? 0) + 1; }
     for (let k = 1; k <= o.bytes; k++) { const name = names.get(code[o.at + k]); if (name) count(name).only_data++; }
   });
-  for (const [name, c] of Object.entries(opcodes)) if (!c.can_run && !c.never_runs && !/^(?:DELEGATECALL|CALLCODE|SELFDESTRUCT)$/.test(name)) delete opcodes[name];
+  for (const [name, c] of Object.entries(opcodes)) if (!c.can_run && !c.never_runs && !c.not_reached && !/^(?:DELEGATECALL|CALLCODE|SELFDESTRUCT)$/.test(name)) delete opcodes[name];
   const selectors = [...new Set(ops.flatMap((o, i) => (o.name === 'PUSH4' && ops.slice(i + 1, i + 3).some((x) => x.name === 'EQ') ? [hex(o.value!, 8)] : [])))];
   const minimal = /^(?:363d3d373d3d3d363d73|365f5f375f5f365f73)([0-9a-f]{40})5af4/.exec(digits)?.[1];
-  return { size, instructions: ops.length, opcodes, calls: [...found.values()].sort((x, y) => x.at - y.at), selectors, creation: false, exact, listing: ops.map((o, i) => `${o.at}: ${o.name}${o.bytes ? ` ${hex(o.value!)}` : ''}${ran.has(i) ? '' : ' (never runs)'}`).join('\n'), ...(minimal ? { proxy_to: `0x${minimal}` } : {}), ...(compiler ? { compiler } : {}) };
+  return { size, instructions: ops.length, opcodes, calls: [...found.values()].sort((x, y) => x.at - y.at), selectors, creation: false, exact, complete, listing: ops.map((o, i) => `${o.at}: ${o.name}${o.bytes ? ` ${hex(o.value!)}` : ''}${ran.has(i) ? '' : complete ? ' (never runs)' : ' (not reached)'}`).join('\n'), ...(minimal ? { proxy_to: `0x${minimal}` } : {}), ...(compiler ? { compiler } : {}) };
 }
 
 const ABOUT = /byte-?\s?code|\bopcodes?\b|disassembl|\bevm code\b|runtime code/i;

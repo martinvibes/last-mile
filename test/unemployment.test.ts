@@ -75,3 +75,12 @@ test('the reply gives the figure for the year asked and no other figure, and nam
   assert.doesNotMatch(JSON.stringify([r.fields, r.checks]), /previous/);
   assert.deepEqual([r.fields.indicator, r.fields.series_code], ['unemployment, total (% of total labour force, ILO modelled estimate)', 'SL.UEM.TOTL.ZS']);
 });
+
+test('claims, benefits and other counts that only mention unemployment are not answered with the rate', async () => {
+  for (const i of ['initial jobless claims', 'U-6 unemployment rate', 'black unemployment rate', 'unemployment benefits', 'unemployment insurance claims', 'change in unemployment', 'graduate unemployment', 'number of unemployed', 'unemployment duration']) {
+    const r = await ask('United States', '2020', i);
+    assert.equal('rate_pct' in r.fields, false, i);
+    assert.match(r.answer, /not covered/, i);
+  }
+  for (const i of ['unemployment rate, total (% of total labor force) (modeled ILO estimate)', 'jobless rate', 'the national unemployment rate', 'annual unemployment rate in the United States for 2020', 'overall unemployment', 'unemployment_rate_pct', 'US unemployment rate', 'SL.UEM.TOTL.ZS unemployment rate']) assert.ok('rate_pct' in (await ask('United States', '2020', i)).fields, i);
+});

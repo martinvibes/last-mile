@@ -107,6 +107,56 @@ const nameIn = (asked: string): string => asked.trim()
   .replace(/\s+(?:(?:is|been|currently|appears?|named|listed)\s+)*(?:under (?:any )?sanctions|sanctioned|(?:on|in) (?:a|any|the)\b.*lists?)\s*\??$/i, '')
   .replace(/\s*\?$/, '').trim();
 
+/** Words people write around a name when they ask about it. They are read as such only when at least two of them are there: Will Smith is a name. */
+const AROUND = new Set(`i we you he she it they me us him them my our your his their this that these those who whom whose what which where when why how
+  is are was were be been being am has have had do does did can could may might should shall would will must to from with by on in at as if whether about against any
+  tell say show find see look know want need please check screen verify confirm make sure pay paid paying payment payments send sending sent receive received settle money funds wire transfer invoice
+  sanction sanctions sanctioned sanctioning ofac sdn us uk eu un list lists listed watchlist blacklist blacklisted screening status search deal dealing hire buy sell work working onboard
+  allowed legal safe ok okay risk risky supplier customer client vendor person man woman company entity named called name born aged currently now still under appear appears not or but so then there`.split(/\s+/));
+const FILLER = /^(?:the|a|an|of|and|for|or)$/i, PARTICLE = /^(?:al|el|bin|ibn|bint|abu|von|van|der|den|de|da|di|del|la|le|dos|du)$/i, SHORT = /^(?:I|US|UK|EU|UN|OFAC|SDN)$/;
+/** The names in a sentence, or null when the text is a name itself. */
+function namesIn(text: string): string[] | null {
+  const parts = text.replace(/['’]s\b/g, '').split(/([,;:?!()"“”]|\.(?=\s|$))/).map((p) => p.split(/\s+/).filter(Boolean)), all = parts.flat().filter((w) => /[\p{L}\p{N}]/u.test(w));
+  const shouted = text === text.toUpperCase(), cased = !shouted && /\p{Lu}/u.test(all.slice(1).join(' '));
+  const around = (w: string) => AROUND.has(w.toLowerCase()) && (w === all[0] || shouted || SHORT.test(w) || w === w.toLowerCase());
+  if (all.length === 1 && /^(?:i|we|you|he|she|it|they|me|us|him|her|them|this|that)$/.test(all[0].toLowerCase())) return [];
+  if (all.filter(around).length < 2) return null;
+  const runs: { words: string[]; place: boolean }[] = [];
+  let before = '';
+  for (const part of parts) {
+    let open = false;
+    for (const w of part) {
+      if (around(w) || !/[\p{L}\p{N}]/u.test(w)) { open = false; before = w.toLowerCase(); continue; }
+      if (open) runs.at(-1)!.words.push(w); else { runs.push({ words: [w], place: /^(?:in|from|at)$/.test(before) && runs.length > 0 }); open = true; }
+      before = '';
+    }
+  }
+  const small = (w: string) => FILLER.test(w) || (cased && w === w.toLowerCase() && !PARTICLE.test(w) && !/\d/.test(w));
+  const names = runs.filter((r) => !r.place).map(({ words: r }) => { while (r.length && small(r[0])) r = r.slice(1); while (r.length && small(r.at(-1)!)) r = r.slice(0, -1); return r.join(' '); });
+  return [...new Set(names.filter((n) => /\p{L}{2}/u.test(n)))];
+}
+/** Words that say what someone does, and words that make a company's name out of a person's. */
+const JOB = /^(?:ceo|cfo|coo|cto|chief|chairman|chairwoman|director|founder|president|minister|oligarch|businessman|politician|owner|beneficiary|passport|dob|nationality|citizen)$/i, HOUSE = /^(?:foundation|fund|trust|estate|family|charity|company|holdings?|group|partners|associates|sons|brothers|trading|investments?|capital)$/i;
+/**
+ * Two to five words in a row that are a listed name, or one word that is the name of a listed organisation.
+ * Many ordinary names hold a listed one (Advanced Micro Devices, Doctors Without Borders), so the words around it have to be words about a person,
+ * or words that make a company's name out of a listed person's. When the text gives no capitals to go by, any place counts.
+ */
+function heldIn(name: string, sentence: boolean): string | undefined {
+  const w = name.replace(/['’]s\b/g, '').split(/[\s,;:?!()"“”]+/).filter(Boolean), open = sentence && !/\p{Lu}/u.test(name);
+  const found: { part: string; score: number }[] = [];
+  for (let n = Math.min(5, w.length - 1); n >= (open ? 1 : 2); n--) for (let i = 0; i + n <= w.length; i++) {
+    const part = w.slice(i, i + n), text = part.join(' '), rest = [...w.slice(0, i), ...w.slice(i + n)];
+    if (FILLER.test(part[0]) || FILLER.test(part.at(-1)!) || (n === 1 && AROUND.has(part[0]))) continue;
+    if (n > 1 && words(text).filter((x) => !LIGHT.has(x) && !GENERIC.has(x)).length < 2) continue;
+    const about = open || rest.some((x) => AROUND.has(x.toLowerCase()) || JOB.test(x) || /\d/.test(x)), house = rest.every((x) => LIGHT.has(x.toLowerCase().replace(/\./g, '')) || HOUSE.test(x));
+    if (!about && !house) continue;
+    const top = lookFor(text).filter((m) => (m.type === 'person' ? n > 1 : m.type === 'organisation' && about) && m.score >= (n === 1 ? 0.88 : 0.97)).sort((a, b) => b.score - a.score)[0];
+    if (top) found.push({ part: text, score: top.score });
+  }
+  return found.sort((a, b) => b.score - a.score || b.part.length - a.part.length)[0]?.part;
+}
+
 type Found = Match & { row: number };
 /** Listings whose name is close to this one, best first. Unusual words count for more than common ones. */
 function look(name: string): Found[] {
@@ -188,15 +238,23 @@ export type Owner = { name: string; percent: number };
 /** Reads "Name 30%, Other Name 30%", or a JSON list of names and percentages. */
 export function parseOwners(text: string): Owner[] {
   let owners: Owner[] = [];
+  if (text.length > 4000) throw new BadInput('`owners` is too long. The limit is 4,000 characters.');
   if (/^\s*[[{]/.test(text)) {
     let list: unknown;
     try { list = JSON.parse(text); } catch { throw new BadInput('`owners` is not valid JSON.'); }
     const rows: any[] = Array.isArray(list) ? list : Object.entries(list as object).map(([name, percent]) => ({ name, percent }));
     owners = rows.map((o) => ({ name: String(o?.name ?? o?.owner ?? ''), percent: parseFloat(String(o?.percent ?? o?.percentage ?? o?.share ?? o?.pct ?? '')) }));
   } else {
-    for (const m of text.matchAll(/([^\d;%]+?)[\s:=(-]*(\d+(?:\.\d+)?)\s*(?:%|percent)?\s*\)?(?=\s*(?:[,;]|and\b|$))/gi)) owners.push({ name: m[1].replace(/^[\s,;)]*(?:and\s+)?/i, '').trim(), percent: Number(m[2]) });
+    // Each share ends the text about one owner, so what stands before it is the name. Every step reads on from the last, which keeps long text quick.
+    let last = 0;
+    for (const m of text.matchAll(/(\d+(?:\.\d+)?)\s{0,3}(?:%|percent\b)?\s{0,3}\)?(?=\s{0,3}(?:[,;]|and\b|$))/gi)) {
+      const before = text.slice(last, m.index);
+      const end = before.search(/\S\s*$/), name = before.slice(0, end + 1).split('').reverse().join('').replace(/^[\s:=(-]+/, '').split('').reverse().join('');
+      owners.push({ name: name.replace(/^[\s,;)]*(?:and\s+)?/i, '').trim(), percent: Number(m[1]) });
+      last = m.index + m[0].length;
+    }
   }
-  if (!owners.length || owners.some((o) => !norm(o.name) || !(o.percent > 0 && o.percent <= 100))) throw new BadInput('Give each owner with a percentage, such as "Jane Doe 30%, John Roe 25%".');
+  if (!owners.length || owners.some((o) => !norm(o.name) || /[;%]/.test(o.name) || !(o.percent > 0 && o.percent <= 100))) throw new BadInput('Give each owner with a percentage, such as "Jane Doe 30%, John Roe 25%".');
   if (owners.reduce((s, o) => s + o.percent, 0) > 100.01) throw new BadInput('The owners\' shares add up to more than 100%.');
   return owners;
 }
@@ -244,11 +302,20 @@ export const sanctions: Service = {
   mapping: { input: { name: { from: 'name' } }, output: Object.fromEntries(['name', 'matched', 'matches', 'lists', 'match_score'].map((f) => [f, { path: f }])) },
   async run(q): Promise<Reply> {
     const wallet = WALLET.exec(q.name)?.[0];
-    const name = wallet ?? nameIn(q.name);
+    if (!wallet && q.name.length > 300) throw new BadInput('Send the name alone, such as Igor Sechin. This is longer than any name.');
+    let name = wallet ?? nameIn(q.name), held: string | undefined;
     if (!wallet && !/[a-z]{2}/.test(norm(name))) throw new BadInput('Send the name in Latin letters, such as Igor Sechin.');
+    if (!wallet && !possible(name).hits.length) {
+      // Before saying that a name is on no list, look for a listed name inside what was sent.
+      const inside = namesIn(name);
+      const listedOne = inside?.find((n) => possible(n).hits.length) ?? (inside ?? [name]).find((n) => (held = heldIn(n, inside !== null)));
+      if (listedOne) name = listedOne;
+      else if (inside && inside.length !== 1) throw new BadInput(`Send the name alone, such as Igor Sechin. ${inside.length ? `This holds more than one: ${inside.slice(0, 4).join('; ')}.` : 'This holds no name.'}`);
+      else if (inside) name = inside[0];
+    }
     // Several people can share a name, so the lists named are those that hold the best match.
     const listed = wallet ? (wallets[/^0x/i.test(wallet) ? wallet.toLowerCase() : wallet] ?? []).map((row) => asMatch(row, mainName(row), 1)) : [];
-    const { all, hits, party } = wallet ? { all: listed, hits: listed, party: listed } : possible(name), others = hits.filter((m) => !party.includes(m));
+    const { all, hits, party } = wallet ? { all: listed, hits: listed, party: listed } : possible(held ?? name), others = hits.filter((m) => !party.includes(m));
     const top = [...party, ...others].slice(0, 5);
     const lists = ALL.filter((l) => party.some((m) => m.list === l));
     const best = all[0]?.score ?? 0;
@@ -264,7 +331,7 @@ export const sanctions: Service = {
         : `No, ${wallet} is not one of the ${Object.keys(wallets).length.toLocaleString('en-US')} crypto addresses on the US, UK and EU sanctions lists (lists dated ${when}). That does not show who controls it.`;
     } else if (hits.length) {
       const main = mainName(top[0].row), exact = top[0].score >= 0.999;
-      answer = `${exact ? `Yes, the name "${name}" is on the ${on}${norm(main) === norm(name) ? '' : `, listed as ${main}`}.` : `Possible match: "${name}" is close to ${top[0].name} (score ${top[0].score}), who is on the ${on}.`.replace(', who is', top[0].type === 'person' ? ', who is' : ', which is')}${effect()}`
+      answer = `${held ? `Possible match: "${name}" contains the listed name "${held}", which is on the ${on}.` : exact ? `Yes, the name "${name}" is on the ${on}${norm(main) === norm(name) ? '' : `, listed as ${main}`}.` : `Possible match: "${name}" is close to ${top[0].name} (score ${top[0].score}), who is on the ${on}.`.replace(', who is', top[0].type === 'person' ? ', who is' : ', which is')}${effect()}`
         + (others.length ? ` ${others.length === 1 ? 'One other listed name is' : `${others.length} other listed names are`} also close, such as ${others[0].name} (${LISTS[others[0].list].short}).` : '')
         + ` A ${exact ? 'shared' : 'close'} name is not proof that it is the same ${top[0].type}: compare ${known ?? (top[0].type === 'person' ? 'birth dates and nationality' : 'addresses and registration numbers')}.`;
     } else {

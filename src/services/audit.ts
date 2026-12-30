@@ -3,9 +3,10 @@ import { review, type Item, type Review } from '../kit/audit-review.ts';
 import { bytecodeIn, inspect, opcodeIn, type Inspected, type Outgoing } from '../kit/bytecode.ts';
 import { cached, getJson, HttpError } from '../kit/fetch.ts';
 import { asAddress, chainByKey, CHAIN_NAMES, evmChains, findChain, isAddress, isSolana, pickBlock, selector, tryRead, withNode, ZERO, type Call, type Chain } from '../kit/evm.ts';
+import { limited } from '../kit/limited.ts';
 import { nowIso } from '../kit/num.ts';
 import { accountKind, isSolanaAddress, readMint, slotTime, upgradeAuthority } from '../kit/solana.ts';
-import { chainIn, faultsIn, generalFaults, knownContract, powersIn, LOOSE, OTHER, SOLIDITY, split, versionIn, VYPER, type Fault } from '../kit/audit-question.ts';
+import { chainIn, faultsIn, generalFaults, knownContract, onlyMentioned, powersIn, LOOSE, OTHER, SOLIDITY, split, versionIn, VYPER, type Fault } from '../kit/audit-question.ts';
 import { check, type Finding, type Power } from '../kit/solidity.ts';
 import { think } from '../kit/model.ts';
 import { coinAt, findCoin } from '../kit/tokens.ts';
@@ -21,6 +22,14 @@ const RULES: Source = { name: 'SWC Registry (the numbered list of known contract
 
 const POWER_WORDS: Record<Power['power'], string> = { mint: 'create new tokens', freeze: 'freeze or block accounts', pause: 'pause the contract or trading', upgrade: 'replace the code', seize: 'take or destroy other people\'s tokens', fees: 'change the fees' };
 const list = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
+const told = (powers: Power[]) => list(powers.map((p) => `${POWER_WORDS[p.power]} (${p.functions.join(', ')})`));
+/** The powers with a check on the caller, and those without one. */
+const heldBy = (powers: Power[]) => [powers.filter((p) => !p.anyone), powers.filter((p) => p.anyone)];
+/** What anyone may do, unless a finding already says so. */
+function openTo(open: Power[], findings: { id: string }[]): string {
+  const rest = open.filter((p) => !(p.power === 'mint' && findings.some((f) => f.id === 'open-mint')));
+  return rest.length ? ` Anyone can ${told(rest)}: there is no check on the caller.` : '';
+}
 const nouns = (n: number, s: string) => `${n} ${s}${n === 1 ? '' : 's'}`;
 
 type Named = Omit<Finding, 'contract' | 'line'> & { contract?: string; file?: string; line?: number; byte?: number };
@@ -55,11 +64,12 @@ const nothing = (why: string, fields: Record<string, unknown> = {}): Reply => ({
 
 /** What the question asks about comes first, found or not. */
 function answered(r: Reply, about: Fault[], prose = ''): Reply {
-  const say: string[] = [], { findings, powers, highest_severity: read, ownership, is_proxy: proxy, contract } = r.fields as { findings?: Named[]; powers?: { power: string; functions: string[] }[]; highest_severity?: string; ownership?: string; is_proxy?: boolean; contract?: string };
+  const say: string[] = [], { findings, powers, highest_severity: read, ownership, is_proxy: proxy, contract } = r.fields as { findings?: Named[]; powers?: Power[]; highest_severity?: string; ownership?: string; is_proxy?: boolean; contract?: string };
   const yes = /(?:^|[.?!:]\s+)(?:is|are|can|could|does|do|has|have|will|would)\b(?:[^.?!]|\.(?=\S))*\?/i.test(prose) && !/n't\b|\bnot\b|\bno\b|immutable|renounced|given up|locked/i.test(prose);
   if (read && powers && !ownership) for (const p of powersIn(prose)) {
-    const words = POWER_WORDS[p as Power['power']], hit = powers.find((x) => x.power === p);
-    if (hit) say.push(`${yes ? 'Yes: its' : 'Its'} controllers can ${words} (${hit.functions.join(', ')}).`);
+    const words = POWER_WORDS[p as Power['power']], hit = powers.find((x) => x.power === p && !x.anyone), open = powers.find((x) => x.power === p && x.anyone);
+    if (open) say.push(`${yes ? 'Yes: anyone' : 'Anyone'} can call ${list(open.functions)}, which can ${words}.`);
+    else if (hit) say.push(`${yes ? 'Yes: its' : 'Its'} controllers can ${words} (${hit.functions.join(', ')}).`);
     else if (!(p === 'upgrade' && proxy)) say.push(`No function was found that can ${words}.`);
   }
   if (read && findings) for (const f of about) {
@@ -137,12 +147,13 @@ async function fromBytecode(hex: string, prose: string): Promise<Reply> {
     : /^(?:DELEGATECALL|CALLCODE)$/.test(x.opcode) && /input/.test(x.target) ? [{ id: 'open-delegatecall', title: 'Runs code from an address the caller picks', severity: 'high', swc: 'SWC-112', function: '', byte: x.at, why: 'Code run this way can change every record in the contract and take its money.', fix: 'Only allow a fixed, trusted address.' }]
       : x.opcode === 'SELFDESTRUCT' ? [{ id: 'open-selfdestruct', title: 'Anyone can destroy the contract', severity: 'high', swc: 'SWC-106', function: '', byte: x.at, why: 'No check on the caller was seen before it.', fix: 'Restrict it to the owner, or remove it.' }] : []);
   const says = [
-    asked ? (c?.can_run ? `${r.exact ? '' : 'Up to '}${r.exact ? many(c.can_run) : c.can_run} ${asked} can run${places.length ? `, at byte${places.length > 1 ? 's' : ''} ${list(places.map(String))}` : ''}.` : `No ${asked} can run in this bytecode.`) : '',
+    asked ? (c?.can_run ? `${r.exact ? '' : 'Up to '}${r.exact ? many(c.can_run) : c.can_run} ${asked} can run${places.length ? `, at byte${places.length > 1 ? 's' : ''} ${list(places.map(String))}` : ''}.` : c?.not_reached ? `The code has more paths than this check follows, so it was not read to the end: it is not known whether the ${c.not_reached === 1 ? asked : `${c.not_reached} ${asked}`} in it can run.` : `No ${asked} can run in this bytecode.`) : '',
     c?.only_data ? `${many(c.only_data)} other byte${c.only_data > 1 ? 's' : ''} with the same value ${c.only_data > 1 ? 'are' : 'is'} only data inside pushed numbers.` : '',
     c?.never_runs ? `${many(c.never_runs)} ${c.never_runs > 1 ? 'stand' : 'stands'} in code that never runs.` : '',
     `The ${r.creation ? 'code that this creation bytecode leaves on the chain' : 'bytecode'} is ${nouns(r.size, 'byte')} long, with ${nouns(r.instructions, 'instruction')}${r.compiler ? `, compiled with Solidity ${r.compiler}` : ''}.`,
     r.proxy_to ? `It is a minimal proxy: every call runs the code of ${r.proxy_to}, and that address cannot change.` : [...new Set(r.calls.map((x) => `At byte ${x.at} it ${doing(x)} (${x.opcode})${x.kept ? (x.checked ? '' : ', with no check on the caller seen before it') : ', and what that does is always undone at the end'}`))].slice(0, 6).join('. ').replace(/$/, r.calls.length ? '.' : ''),
     findings.length ? tell(findings, 'the code') : '',
+    r.complete || (asked && !c?.can_run && c?.not_reached) ? '' : 'The code has more paths than this check follows, so it was not read to the end, and what was not reached is not judged.',
     r.exact ? '' : 'Some jumps depend on values the rules cannot follow, so code behind them is counted as able to run.', NOT_AN_AUDIT,
   ];
   const rules: Reply = {
@@ -150,7 +161,7 @@ async function fromBytecode(hex: string, prose: string): Promise<Reply> {
     answer: says.filter(Boolean).join(' '), as_of: nowIso(), sources: [{ ...RULES, read_at: nowIso() }],
     limits: [`${NOT_AN_AUDIT} Bytecode shows what can run, not what its writer meant.`],
   };
-  const seen = await review({ request: prose, code: r.listing, facts: JSON.stringify({ size: r.size, creation: r.creation, exact: r.exact, opcodes: r.opcodes, calls: r.calls, proxy_to: r.proxy_to, compiler: r.compiler }), rules: findings });
+  const seen = await review({ request: prose, code: r.listing, facts: JSON.stringify({ size: r.size, creation: r.creation, exact: r.exact, complete: r.complete, opcodes: r.opcodes, calls: r.calls, proxy_to: r.proxy_to, compiler: r.compiler }), rules: findings });
   return seen ? reviewed(rules, seen, rules.limits!) : rules;
 }
 
@@ -171,10 +182,10 @@ function byRules(source: string, prose: string, loose: boolean): Reply {
   const version = /\bpragma\s+solidity\b/.test(source) ? undefined : versionIn(prose);
   const r = check(source, version ? { version } : undefined);
   // Without the function around them, nobody can say who may run these lines.
-  const findings = r.findings.filter((f) => !(loose && f.id.startsWith('open-'))).map((f) => (f.function === LOOSE ? { ...f, function: '' } : f)), powers = r.powers;
+  const findings = r.findings.filter((f) => !(loose && f.id.startsWith('open-'))).map((f) => (f.function === LOOSE ? { ...f, function: '' } : f)), powers = r.powers, [held, open] = heldBy(powers);
   return {
     fields: { highest_severity: worst(findings), finding_counts: counts(findings), contracts: r.contracts, ...(r.solidity ? { solidity: r.solidity } : {}), powers, findings },
-    answer: `${tell(findings)}${powers.length ? ` Whoever holds the special roles can ${list(powers.map((p) => `${POWER_WORDS[p.power]} (${p.functions.join(', ')})`))}.` : ''} ${NOT_AN_AUDIT}`,
+    answer: `${tell(findings)}${held.length ? ` Whoever holds the special roles can ${told(held)}.` : ''}${openTo(open, findings)} ${NOT_AN_AUDIT}`,
     as_of: nowIso(), sources: [{ ...RULES, read_at: nowIso() }], limits: LIMITS,
   };
 }
@@ -256,33 +267,41 @@ async function fromChain(chain: Chain, address: string, known?: string): Promise
   const { block, target, parts, front, behind, holders, code2 } = r;
   const coin = coinAt(address), diamond = parts.length > 1;
   const got = behind.flatMap((b) => ('value' in b && b.value ? [b.value] : [])), unread = behind.some((b) => 'error' in b);
-  const checks = got.map(checkPublished).filter((c) => c.solidity);
+  // Large sources take a second or two. Whatever takes longer was built to, and must not stop the service for everyone else.
+  const checks = limited(() => got.map(checkPublished), 8000).filter((c) => c.solidity), door = target && front ? limited(() => checkPublished(front), 8000) : null;
   const src = (diamond ? front : got[0]) ?? got[0], solid = checks.length > 0;
   const findings = checks.flatMap((c) => c.findings).filter((f, i, all) => all.findIndex((g) => g.id === f.id && g.file === f.file && g.function === f.function && g.line === f.line) === i).sort((a, b) => RANK[a.severity] - RANK[b.severity]);
 
   const seen: Power[] = solid ? checks.flatMap((c) => c.powers) : KNOWN.map(([power, sigs]) => ({ power, functions: sigs.filter((s) => code2.includes(`63${selector(s).slice(2)}`)) })).filter((p) => p.functions.length);
-  if (target && front) seen.push(...checkPublished(front).powers.filter((p) => p.power === 'upgrade'));
+  if (door) seen.push(...door.powers.filter((p) => p.power === 'upgrade'));
   if (target && holders.some((h) => h.role === 'proxy admin')) seen.push({ power: 'upgrade', functions: ['upgradeTo'] });
   const powers: Power[] = [];
-  for (const p of seen) { const old = powers.find((x) => x.power === p.power); if (old) old.functions = [...new Set([...old.functions, ...p.functions])]; else powers.push({ ...p }); }
+  for (const p of seen) { const old = powers.find((x) => x.power === p.power && x.anyone === p.anyone); if (old) old.functions = [...new Set([...old.functions, ...p.functions])]; else powers.push({ ...p }); }
   const upgrade = target && powers.some((p) => p.power === 'upgrade');
-  const active = holders.filter((h) => !h.kind.startsWith('nobody')), abandoned = holders.length > 0 && !active.length;
+  const active = holders.filter((h) => !h.kind.startsWith('nobody')), ownerless = holders.length > 0 && !active.length;
+  const [guarded, open] = heldBy(powers), gates = new Map<string, string[]>();
+  for (const c of [...checks, ...(door ? [door] : [])]) for (const [f, names] of Object.entries(c.gates)) gates.set(f, [...new Set([...(gates.get(f) ?? []), ...names])]);
+  // A power is over only when every name its check lets in is a role that nobody holds any more.
+  const role = (s: string) => s.replace(/^_+|\(\)$/g, '').replace(/^get(?=[A-Z])/, '').toLowerCase(), gone = new Set(holders.map((h) => role(h.role)));
+  const others = guarded.flatMap((p) => p.functions).map((f) => ({ f, names: (gates.get(f) ?? []).filter((n) => !gone.has(role(n))), known: !!gates.get(f)?.length }));
+  const abandoned = ownerless && solid && others.every((o) => o.known && !o.names.length), still = others.filter((o) => o.names.length);
 
   const name = known ?? (coin ? (coin.name === coin.symbol ? coin.symbol : `${coin.name} (${coin.symbol})`) : src?.compilation.name ?? 'the contract');
   const who = holders.length ? ` Held by: ${holding(holders)}.` : '';
-  const can = list(powers.map((p) => `${POWER_WORDS[p.power]} (${p.functions.join(', ')})`));
+  const can = told(guarded);
   const says = [
     solid ? tell(findings, `${name} (${address} on ${chain.name})`) : `${name[0].toUpperCase()}${name.slice(1)} is at ${address} on ${chain.name}. ${got.length ? 'The published source is not Solidity, so the fixed rules did not check it.' : unread ? 'Sourcify could not be read just now, so the source was not checked. Try again shortly.' : 'It has no published source on Sourcify, so the code itself could not be checked. Treat that as a warning.'}`,
     diamond ? `It is a proxy made of ${parts.length} parts, each a contract of its own. The published source of ${checks.length} of them was checked${checks.length < parts.length ? `; the other ${parts.length - checks.length} ${unread ? 'could not all be read just now' : 'have no published source'}, so nothing is claimed about those` : ''}.` : target ? `It is a proxy: the code runs from ${target}${upgrade ? ' and can be replaced by whoever controls the proxy' : ''}.` : '',
-    !powers.length ? (solid ? `No function was found that lets an owner mint, freeze, pause or upgrade.${who}` : who.trim()) : abandoned ? `The code has functions to ${can}, but the owner role was given up, so no owner is left to use them.${who}` : solid ? `The people in control can ${can}.${who}` : `Its bytecode has functions to ${can}.${who}`,
-    NOT_AN_AUDIT,
+    !guarded.length ? (solid ? `No function was found that lets an owner mint, freeze, pause or upgrade.${who}` : who.trim()) : abandoned ? `The code has functions to ${can}, but the owner role was given up, so no owner is left to use them.${who}`
+      : ownerless ? `${solid ? 'The code' : 'Its bytecode'} has functions to ${can}. The owner role was given up, but ${still.length ? `${list(still.slice(0, 3).map((o) => `${o.f} checks the caller against ${list(o.names.slice(0, 3))}`))}, so whoever is let in there can still use ${still.length > 1 ? 'them' : 'it'}` : 'it is not known whether anyone else can still use them'}.${who}` : solid ? `The people in control can ${can}.${who}` : `Its bytecode has functions to ${can}.${who}`,
+    openTo(open, findings).trim(), NOT_AN_AUDIT,
   ];
   return {
     fields: {
       ...(solid ? { highest_severity: worst(findings), finding_counts: counts(findings) } : {}),
       contract: address, chain: chain.name, ...(src ? { contract_name: src.compilation.name, compiler: src.compilation.compilerVersion } : {}),
       ...(!got.length && unread ? {} : { verified_source: got.length > 0 }), is_proxy: !!target, ...(diamond ? { parts_checked: `${checks.length} of ${parts.length}`, implementations: parts } : target ? { implementation: target } : {}),
-      powers, controlled_by: holders, ...(abandoned ? { ownership: 'given up' } : {}), findings: findings.slice(0, 25), block: block.number,
+      powers, controlled_by: holders, ...(abandoned ? { ownership: 'given up' } : ownerless && guarded.length ? { ownership: 'owner role given up, others may still hold powers' } : {}), findings: findings.slice(0, 25), block: block.number,
     },
     answer: says.filter(Boolean).join(' '),
     as_of: block.time,
@@ -358,7 +377,7 @@ export const audit: Service = {
   async run(q) {
     const said = [q.source, q.question, q.contract].filter((x): x is string => !!x);
     if (!said.length) throw new BadInput(`Nothing was sent to check. ${MORE}`);
-    const parts = said.map(split), prose = parts.map((p) => p.prose).join(' '), about = faultsIn(prose);
+    const parts = said.map(split), words = parts.map((p) => p.prose.trim()).filter(Boolean).join(' '), prose = words.length > 8000 ? `${words.slice(0, 4000)} ${words.slice(-4000)}` : words, about = faultsIn(prose);
     const code = parts.find((p) => p.code)?.code;
     const raw = code ? null : said.map((x) => bytecodeIn(x === q.source && q.question ? `${x} ${/byte-?\s?code|opcode/i.test(q.question) ? 'bytecode' : ''}` : x)).find(Boolean);
     if (raw) return fromBytecode(raw, prose.replace(/\b(?:0x)?[0-9a-f]{20,}\b/gi, ' '));
@@ -370,8 +389,10 @@ export const audit: Service = {
     const chain = q.chain ? findChain(q.chain) : named ? chainByKey(named) : chainIn(prose);
     let address = token, coin = isAddress(token) || isSolanaAddress(token) ? coinAt(token) : null, known: { name: string; address: string } | null = null;
     if (!isAddress(token) && !isSolanaAddress(token)) {
-      known = !chain || chain.key === 'ethereum' ? knownContract(target) : null;
+      const meant = (name: RegExp) => !!q.contract || !onlyMentioned(target, name), found = !chain || chain.key === 'ethereum' ? knownContract(target) : null;
+      known = found && meant(found.words) ? found : null;
       coin = known ? null : tokenIn(token, chain?.key) ?? (q.question ? tokenIn(q.question, chain?.key) : null);
+      if (coin && !meant(new RegExp(`${coin.symbol.toLowerCase().replace(/[^a-z0-9]+/g, ' ')}\\b`))) coin = null;
       const at = known?.address ?? (coin && (chain ? coin.at[chain.key] : Object.values(coin.at)[0]));
       if (!at) {
         const piece = /\b0x[0-9a-f]*(?:\s?(?:\.{2,3}|…)\s?[0-9a-f]+)?/i.exec(target)?.[0];

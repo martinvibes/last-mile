@@ -105,9 +105,14 @@ export const KNOWN_CONTRACTS: { name: string; address: string; words: RegExp }[]
   ['Gnosis Safe 1.3.0', '0xd9Db270c1B5E3Bd161E8c8503c55cEABeE709552', /gnosis ?safe/],
   ['Multicall3', '0xcA11bde05977b3631167028862bE2a173976CA11', /multicall ?3/],
 ] as [string, string, RegExp][]).map(([name, address, words]) => ({ name, address, words }));
-export function knownContract(text: string): { name: string; address: string } | null {
-  const t = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
-  return KNOWN_CONTRACTS.find((c) => c.words.test(t)) ?? null;
+const plainWords = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+export const knownContract = (text: string): { name: string; address: string; words: RegExp } | null => KNOWN_CONTRACTS.find((c) => c.words.test(plainWords(text))) ?? null;
+
+const OWN = /\b(?:our|my) (?:\w+ ){0,4}?(?:contracts?|protocol|vault|tokens?|pool|bridge|app|dapp|code|project|router|strategy|system|platform|market|fund|marketplace|game|dao)\b|\b(?:i|we)(?: m| re| am| are| want to| plan to| will| would like to)? (?:\w+ )?(?:writing|write|building|build|integrat\w+|develop\w*|creat\w+|mak(?:e|ing)|cod\w+|design\w*|deploy\w*|fork\w*|launch\w*|implement\w*)\b/;
+/** Whether a contract is only mentioned in a question about something else, such as the asker's own contract that uses it. */
+export function onlyMentioned(text: string, words: RegExp): boolean {
+  const t = plainWords(text);
+  return OWN.test(t) && !new RegExp(`\\b(?:audit|check|review|analy[sz]e|assess|inspect|examine|is|are|does|can|has|who \\w+)(?: (?!(?:my|our)\\b)\\w+){0,3} (?:${words.source})`).test(t);
 }
 
 /** Faults people ask about by name, with the rules that look for each. */

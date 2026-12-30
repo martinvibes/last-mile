@@ -68,7 +68,9 @@ export async function think<T>({ system, prompt, schema, tools, deadline, budget
   for (let round = 0; ; round++) {
     const left = deadline - Date.now();
     if (left < 5000) return { calls, stopped: 'time' };
-    if (budget.left() <= 0) return { calls, stopped: 'budget' };
+    const body = JSON.stringify(input);
+    const settle = budget.hold(costOf({ input_tokens: body.length / 3, output_tokens: 3000 }));
+    if (!settle) return { calls, stopped: 'budget' };
     let reply: Reply;
     try {
       reply = await send({
@@ -78,10 +80,11 @@ export async function think<T>({ system, prompt, schema, tools, deadline, budget
         tool_choice: round >= rounds || left < finishMs ? 'none' : 'auto',
       }, apiKey, deadline);
     } catch (e) {
+      settle(0);
       console.warn(`The model failed: ${(e as Error).message}`);
       return { calls, stopped: e instanceof NoCredit ? 'no credit' : (e as Error).name === 'TimeoutError' ? 'time' : 'error' };
     }
-    budget.spend(costOf(reply.usage));
+    settle(costOf(reply.usage));
     const said = reply.output.filter((o) => o.type === 'message').flatMap((o) => o.content ?? []);
     if (said.some((c) => c.type === 'refusal') || reply.incomplete_details?.reason === 'content_filter') return { calls, stopped: 'refused' };
     if (reply.status !== 'completed') { console.warn(`The model stopped early: ${reply.incomplete_details?.reason ?? reply.status}`); return { calls, stopped: 'error' }; }

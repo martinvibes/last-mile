@@ -11,7 +11,7 @@ Last Mile is a set of small answer services for [Telegraph](https://telegraphpro
 
 ## What it answers, and how well
 
-Every service with a score below was asked 20 questions on its public address. Each answer was compared with a source the service does not use, or with an answer fixed by hand beforehand. Three more questions per service have no valid answer, and pass only if the service says so. The bar to go live is 17 of 20 and 3 of 3.
+Every service with a score below was asked 20 questions on its public address. Each answer was compared with what the last column names: another public source, or answers fixed by hand beforehand. Three more questions per service have no valid answer, and pass only if the service says so. The bar to go live is 17 of 20 and 3 of 3.
 
 <!-- services -->
 | Service | Telegraph task type | Right | Compared with |

@@ -298,3 +298,47 @@ test('plain Python is not called Vyper', async () => {
   assert.match(python.answer, /^This is not Solidity code\b/);
   assert.equal(vyper.fields.language, 'Vyper');
 });
+
+const token = (fn: string, more = '') => `pragma solidity ^0.8.20; contract Coin { mapping(address=>uint256) public balanceOf; mapping(address=>bool) bots; mapping(address=>bool) public isMinter; uint256 public totalSupply; bool live; address public owner; constructor(){owner=msg.sender;} modifier onlyOwner(){require(msg.sender==owner);_;} modifier onlyMinter(){require(isMinter[msg.sender]);_;} function _mint(address to,uint256 a) internal { totalSupply+=a; balanceOf[to]+=a; } ${more} ${fn} }`;
+const nobody = (body: string) => ({ 'sourcify.dev': src('Coin', body, { abi: [{ type: 'function', name: 'owner', inputs: [], outputs: [{ type: 'address' }] }] }), http: rpcStub({ eth_getCode: () => '0x6001', eth_call: () => padded('0x0'), eth_getStorageAt: () => padded('0x0'), eth_blockNumber: () => '0x10', eth_getBlockByNumber: () => ({ timestamp: '0x6b30d000' }) }) });
+
+test('an owner who left does not end a power that others hold', async (t) => {
+  stubFetch(t, nobody(token('function mint(address to,uint256 a) external onlyMinter { _mint(to,a); }')));
+  const r = await audit.run({ contract: A, chain: 'ethereum' });
+  assert.doesNotMatch(r.answer, /no owner is left to use/);
+  assert.match(r.answer, /owner role was given up, but mint checks the caller against isMinter/);
+  t.mock.restoreAll(); forgetAll();
+  stubFetch(t, nobody(token('function mint(address to,uint256 a) external { require(msg.sender == owner || isMinter[msg.sender]); _mint(to,a); }')));
+  assert.match((await audit.run({ contract: A, chain: 'ethereum' })).answer, /but mint checks the caller against isMinter/);
+  t.mock.restoreAll(); forgetAll();
+  // Only the owner could use it, through a helper as in OpenZeppelin's Ownable.
+  stubFetch(t, nobody(token('function mint(address to,uint256 a) external onlyOwner { _mint(to,a); }').replace('{require(msg.sender==owner);_;}', '{ _checkOwner(); _; } function _checkOwner() internal view { require(owner == msg.sender); }')));
+  assert.match((await audit.run({ contract: A, chain: 'ethereum' })).answer, /no owner is left to use/);
+});
+
+test('without published source, a given-up owner role is not said to end the powers', async (t) => {
+  stubFetch(t, { ...nobody(''), 'sourcify.dev': 404, http: rpcStub({ eth_getCode: () => `0x63${'40c10f19'}14`, eth_call: () => padded('0x0'), eth_getStorageAt: () => padded('0x0'), eth_blockNumber: () => '0x10', eth_getBlockByNumber: () => ({ timestamp: '0x6b30d000' }) }) });
+  const r = await audit.run({ contract: A, chain: 'ethereum' });
+  assert.doesNotMatch(r.answer, /no owner is left to use/);
+  assert.match(r.answer, /owner role was given up.*not known/);
+});
+
+test('powers are found by what a function does, not only by its name', async () => {
+  const powers = (fn: string, more = '') => check(token(fn, more)).powers.map((p) => `${p.power}: ${p.functions.join()}`);
+  const move = 'function transfer(address to,uint256 a) external returns(bool){ require(CHECK); balanceOf[msg.sender]-=a; balanceOf[to]+=a; return true; }';
+  assert.deepEqual(powers('function airdrop(address to,uint256 a) external onlyOwner { _mint(to,a); }'), ['mint: airdrop']);
+  assert.deepEqual(powers('function setBalance(address to,uint256 a) external onlyOwner { balanceOf[to]=a; }'), ['mint: setBalance']);
+  assert.deepEqual(powers('function setStatus(address a,bool b) external onlyOwner { bots[a]=b; }', move.replace('CHECK', '!bots[msg.sender]')), ['freeze: setStatus']);
+  assert.deepEqual(powers('function setLive(bool b) external onlyOwner { live=b; }', move.replace('CHECK', 'live||msg.sender==owner')), ['pause: setLive']);
+  assert.deepEqual(powers('function sweep(address to) external onlyOwner { balanceOf[to]+=balanceOf[msg.sender]; balanceOf[msg.sender]=0; }'), []);
+  assert.deepEqual(powers('function setMinter(address a,bool b) external onlyOwner { isMinter[a]=b; }', move.replace('CHECK', 'to!=address(0)')), []);
+});
+
+test('asked who can mint, a function open to anyone is named', async () => {
+  const ask = async (question: string, fn: string) => (await audit.run({ question, source: token(fn) })).answer;
+  const open = await ask('Can anyone mint new tokens?', 'function mint(address to,uint256 a) external { _mint(to,a); }');
+  assert.doesNotMatch(open, /No function was found/);
+  assert.match(open, /^Yes: anyone can call mint, which can create new tokens\./);
+  assert.match(await ask('Can the owner mint new tokens?', 'function airdrop(address to,uint256 a) external onlyOwner { _mint(to,a); }'), /^Yes: its controllers can create new tokens \(airdrop\)\./);
+  assert.match(await ask('Can the owner mint new tokens?', 'function hello() external onlyOwner { live = true; }'), /No function was found that can create new tokens/);
+});

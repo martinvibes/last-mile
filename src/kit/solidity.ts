@@ -1,7 +1,7 @@
 /** Fixed rules for known Solidity faults and admin powers. No language model: the same code always gives the same report. */
 export type Severity = 'high' | 'medium' | 'low';
 export type Finding = { id: string; title: string; severity: Severity; swc?: string; contract: string; function: string; line: number; why: string; fix: string };
-export type Power = { power: 'mint' | 'freeze' | 'pause' | 'upgrade' | 'seize' | 'fees'; functions: string[] };
+export type Power = { power: 'mint' | 'freeze' | 'pause' | 'upgrade' | 'seize' | 'fees'; functions: string[]; /** No check on the caller: anyone can use these. */ anyone?: true };
 type Fn = { contract: string; name: string; params: string; head: string; body: string; at: number; line: number; isConstructor: boolean; open: boolean; noVisibility: boolean; view: boolean; guarded: boolean };
 type State = { name: string; type: string; hidden: boolean };
 type Contract = { name: string; kind: string; parents: string[]; body: string; lineage: string; at: number; state: State[]; own: State[]; shadows: { name: string; parent: Contract }[]; structs: string[]; fns: Fn[]; kin: Fn[]; modifiers: { name: string; body: string }[]; guards: Set<string> };
@@ -353,7 +353,7 @@ export function check(source: string, only?: { contract?: string; version?: stri
   if (main && pragmas.length && minor < 8) findings.push({ id: 'old-compiler', title: `Written for Solidity 0.${minor}`, severity: 'low', swc: 'SWC-102', contract: main.name, function: '', line: all.lineOf(Math.max(0, code.indexOf('pragma'))), why: 'Old compilers have known bugs and no overflow checks.', fix: 'Use a current 0.8 release.' });
   findings.sort((a, b) => RANK[a.severity] - RANK[b.severity] || a.line - b.line);
 
-  const powers: Power[] = [];
+  const powers: Power[] = [], gates: Record<string, string[]> = {};
   const RULES: [Power['power'], RegExp, RegExp?][] = [
     ['mint', /^(?:mint\w*|issue\w*|configureMinter|addMinter|increaseSupply)$/i],
     ['freeze', /blacklist|blocklist|denylist|freeze|^ban|^deny|setFrozen|addBot|setBots?/i, /^(?:is|get|un)|^remove/i],
@@ -362,9 +362,70 @@ export function check(source: string, only?: { contract?: string; version?: stri
     ['seize', /^(?:destroyBlackFunds|wipe\w*|seize\w*|forceTransfer|confiscate|burnFrom(?:Any|Blacklisted)|clawback|wipeFrozen\w*|recoverTokens?From)$/i],
     ['fees', /^(?:set\w*(?:Fee|Fees|Tax|Taxes)\w*|setParams)$/i],
   ];
-  const fns = picked.filter((c) => c.kind === 'contract').flatMap((c) => c.fns).filter((f) => !f.view && (f.open || f.name === '_authorizeUpgrade') && f.guarded);
-  for (const [power, yes, no] of RULES) { const hit = [...new Set(fns.filter((f) => yes.test(f.name) && !no?.test(f.name) && !(f.name === 'deny' && fns.some((x) => x.name === 'rely'))).map((f) => f.name))]; if (hit.length) powers.push({ power, functions: hit }); }
-  return { contracts: picked.map((c) => c.name), solidity: v ? `0.${minor}` : undefined, findings, powers };
+  const real = picked.filter((c) => c.kind === 'contract'), modifiers = new Map(picked.flatMap((c) => c.modifiers).map((m) => [m.name, m.body]));
+  const acting = real.flatMap((c) => c.fns.filter((f) => !f.view && !f.isConstructor && (f.open || f.name === '_authorizeUpgrade')).map((f) => ({ f, c })));
+  const fns = acting.filter(({ f }) => f.guarded).map(({ f }) => f), does = new Map(acting.map(({ f, c }) => [f, effects(f, c, real, modifiers)]));
+  const named = (f: Fn, yes: RegExp, no?: RegExp) => yes.test(f.name) && !no?.test(f.name) && !(f.name === 'deny' && fns.some((x) => x.name === 'rely'));
+  for (const [power, yes, no] of RULES) {
+    const hit = fns.filter((f) => named(f, yes, no) || does.get(f)!.has(power));
+    if (hit.length) powers.push({ power, functions: [...new Set(hit.map((f) => f.name))] });
+    for (const f of hit) gates[f.name] = [...new Set([...(gates[f.name] ?? []), ...callers(f, real.flatMap((c) => c.fns), modifiers)])];
+  }
+  for (const power of ['mint', 'freeze', 'pause'] as const) {
+    const hit = acting.filter(({ f }) => !f.guarded && f.open && does.get(f)!.has(power) && words(f.head.replace(/\breturns\s*\([^)]*\)/, '')).every((w) => /^(?:public|external|virtual|override|nonReentrant)$/.test(w)));
+    if (hit.length) powers.push({ power, functions: [...new Set(hit.map(({ f }) => f.name))], anyone: true });
+  }
+  return { contracts: picked.map((c) => c.name), solidity: v ? `0.${minor}` : undefined, findings, powers, gates };
+}
+
+/** The conditions a piece of code insists on: what stands in require(), assert() and if(). */
+function* conditions(body: string): Generator<{ kind: string; text: string; then: string }> {
+  for (const m of body.matchAll(/\b(require|assert|if)\s*\(/g)) { const o = m.index + m[0].length - 1, end = closing(body, o); yield { kind: m[1], text: body.slice(o + 1, end), then: body.slice(end + 1, end + 60) }; }
+}
+const SENDER = '(?:msg\\.sender|_msgSender\\(\\))';
+/** Whom the check in front of a function lets in: the names the caller is compared with. Empty when that cannot be told. */
+function callers(f: Fn, kin: Fn[], modifiers: Map<string, string>): string[] {
+  const out = new Set<string>(), seen = new Set<string>(), role = /\b(?:onlyRole|_checkRole|hasRole)\s*\(\s*(\w+)/g;
+  const read = (body: string, depth = 0) => {
+    for (const m of body.matchAll(new RegExp(`${SENDER}\\s*[!=]=\\s*([\\w.]+(?:\\(\\))?)|([\\w.]+(?:\\(\\))?)\\s*[!=]=\\s*${SENDER}`, 'g'))) { const n = m[1] ?? m[2]; if (!/^(?:address|tx\.origin|0x0*|0)$/.test(n)) out.add(n); }
+    for (const { text } of conditions(body)) for (const m of text.matchAll(new RegExp(`([\\w.]+)\\[\\s*${SENDER}\\s*\\](?:\\.\\w+)?\\s*(?:$|,|\\)|&&|\\|\\||==\\s*(?:true|false|1))`, 'g'))) out.add(m[1]);
+    for (const m of body.matchAll(role)) if (m[1] !== 'role') out.add(m[1]);
+    if (depth < 3) for (const m of body.matchAll(/(?<![\w.])([A-Za-z_]\w*)\s*\(/g)) if (!seen.has(m[1])) { seen.add(m[1]); for (const g of kin) if (g.name === m[1] && g !== f && g.body.length < 400 && knowsCaller(g.body)) read(g.body, depth + 1); }
+  };
+  read(f.body);
+  for (const m of f.head.matchAll(role)) out.add(m[1]);
+  for (const w of words(f.head)) { const b = modifiers.get(w); if (b) read(b); else if (/^only_?owner$/i.test(w)) out.add('owner'); }
+  return [...out];
+}
+/** What a function can do to a token's holders, read from what it changes and not from its name. */
+function effects(f: Fn, c: Contract, all: Contract[], modifiers: Map<string, string>): Set<Power['power']> {
+  const out = new Set<Power['power']>();
+  if (/\b(?:re)?initializer\b/.test(f.head) || /^_*(?:init|un|resume|transfer|safeTransfer|burn|approve)/i.test(f.name)) return out;
+  const moving = c.kin.concat(all.flatMap((x) => x.fns)).filter((x) => /^(?:transfer|transferFrom|_transfer\w*|_update|_beforeTokenTransfer)$/.test(x.name));
+  if (!moving.length && !c.state.some((s) => /supply/i.test(s.name))) return out; // it is no token
+  const text = reach(f, c.kin), escaped = (s: State) => escape(s.name);
+  const paid = /msg\.value|transferFrom|merkle|ecrecover|signature|\bproof\b|\.balance\b|balanceOf\s*\(\s*(?:address\s*\(\s*)?this/i.test(text + f.params + f.head);
+  const books = c.state.filter((s) => /^mapping\s*\(\s*address\b[^=]*=>\s*uint/.test(s.type) && /balance/i.test(s.name)).map(escaped);
+  const raises = books.some((b) => {
+    const set = [...text.matchAll(new RegExp(`(?<![\\w.])${b}\\s*\\[[^\\]]*\\]\\s*(\\+=|-=|=(?!=))\\s*([^;]*)`, 'g'))].map((m) => ({ op: m[1], to: m[2].trim() }));
+    const takes = set.some((s) => s.op === '-=' || /\.sub\s*\(|\s-\s|\w-\w/.test(s.to) || (s.op === '=' && /^0$/.test(s.to))) || new RegExp(`\\bdelete\\s+${b}\\b`).test(text);
+    return set.length > 0 && !takes;
+  });
+  if (!paid && (/(?<![\w.])_+\w*[mM]int(?!Fee)\w*\s*\(/.test(text) || /(?<![\w.])_?\w*[sS]upply\s*(?:\+=|=(?!=)[^;]*(?:\+|\.add\s*\())/.test(text) || raises)) out.add('mint');
+  const checks = [...conditions(moving.map((x) => x.body + words(x.head).map((w) => modifiers.get(w) ?? '').join('\n')).join('\n'))];
+  const refuses = (then: string) => /^\s*\{?\s*(?:revert|throw)\b/.test(then);
+  for (const s of c.state) {
+    const n = escaped(s), at = `(?<![\\w.])${n}`;
+    if (/^mapping\s*\(\s*address\b[^=]*=>\s*bool/.test(s.type)) {
+      const barred = checks.some((k) => (k.kind === 'if' ? refuses(k.then) && new RegExp(`(?<!!\\s*)${at}\\s*\\[`).test(k.text) : new RegExp(`!\\s*${at}\\s*\\[|${at}\\s*\\[[^\\]]*\\]\\s*==\\s*false`).test(k.text)));
+      if (barred && [...text.matchAll(new RegExp(`${at}\\s*\\[[^\\]]*\\]\\s*=(?!=)\\s*([^;]*)`, 'g'))].some((m) => m[1].trim() !== 'false')) out.add('freeze');
+    } else if (s.type === 'bool') {
+      const stops = checks.flatMap((k) => { const m = new RegExp(`(!\\s*)?${at}\\b(?!\\s*[[(])`).exec(k.text); return m && (k.kind !== 'if' || refuses(k.then)) ? [(k.kind === 'if') !== !!m[1] ? 'true' : 'false'] : []; }); // the value that stops transfers
+      const sets = [...text.matchAll(new RegExp(`${at}\\s*=(?!=)\\s*([^;]*)`, 'g'))].map((m) => m[1].trim());
+      if (stops.length && sets.some((v) => !/^(?:true|false)$/.test(v) || stops.includes(v)) && !/swap|lock|entered/i.test(s.name)) out.add('pause');
+    }
+  }
+  return out;
 }
 
 /** Every place a pattern matches, with its operator. */

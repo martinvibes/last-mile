@@ -10,7 +10,7 @@ export function stubFetch(t: TestContext, routes: Record<string, Answer>): strin
     const key = Object.keys(routes).find((k) => url.includes(k));
     if (key === undefined) throw new Error(`test asked for an unexpected address: ${url}`);
     const r = routes[key];
-    const v = typeof r === 'function' ? (r as (b: any, u: string) => unknown)(init?.body ? JSON.parse(String(init.body)) : undefined, url) : r;
+    const v = typeof r === 'function' ? await (r as (b: any, u: string) => unknown)(init?.body ? JSON.parse(String(init.body)) : undefined, url) : r;
     if (v === 'down') throw new Error('connection lost');
     if (v === 'hang') return new Promise<Response>(() => {});
     if (typeof v === 'number') return new Response('{}', { status: v, headers: { 'content-type': 'application/json' } });

@@ -277,3 +277,12 @@ test('when the model cannot be used, a price feed and a missing initializer lock
     ['Our UUPS implementation contract leaves _disableInitializers out of its constructor. Is that a vulnerability?', /initialize[\s\S]*implementation|implementation[\s\S]*initialize/i],
   ] as [string, RegExp][]) assert.match((await audit.run({ question })).answer, holds, question);
 });
+
+test('a well-known contract that is only mentioned is not checked in place of the one asked about', async (t) => {
+  stubFetch(t, {});
+  for (const question of ['Our lending protocol holds WETH and stETH as collateral. What reentrancy risks should we check?', 'I am writing a vault that swaps through the Uniswap V2 router. How do I prevent sandwich attacks?', 'We plan to integrate Aave V3 into our contract, what should we watch out for with flash loans?']) {
+    const r = await audit.run({ question });
+    assert.equal(r.fields.contract, undefined, question);
+    assert.match(r.limits!.join(' ') + r.answer, /No contract was checked|nothing was checked/i, question);
+  }
+});

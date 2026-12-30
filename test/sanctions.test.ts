@@ -53,6 +53,8 @@ test('owners and shares are read from text or JSON', () => {
   assert.deepEqual(parseOwners('Igor Sechin: 30; Gennady Timchenko: 30.5'), want);
   assert.deepEqual(parseOwners('Igor Sechin (30%) and Gennady Timchenko (30.5%)'), want);
   assert.deepEqual(parseOwners(JSON.stringify([{ name: 'Igor Sechin', percent: 30 }, { name: 'Gennady Timchenko', share: '30.5%' }])), want);
+  assert.deepEqual(parseOwners('Jane Doe 40%, Route 66 Holdings 30%')[1], { name: 'Route 66 Holdings', percent: 30 });
+  assert.throws(() => parseOwners('Jane Doe 30% (US), John Roe 20%'), BadInput);
   assert.throws(() => parseOwners('Igor Sechin'), BadInput);
   assert.throws(() => parseOwners('A Person 80%, B Person 40%'), BadInput);
 });
@@ -175,4 +177,43 @@ test('two listed owners that are one party but hold different shares are added u
   const r = await run('Target Logistics Ltd', 'Garantex Europe OU 30%, Garantex 15%');
   assert.match(r.answer, /same listed party.*their shares add up to 45%/);
   assert.doesNotMatch(r.answer, /count it once/);
+});
+
+test('a listed name inside any sentence is found, never answered with no', async () => {
+  for (const [text, who] of [
+    ['Can I pay Igor Sechin?', /sechin/i], ['Tell me whether Rosneft is sanctioned', /rosneft/i], ['Does OFAC sanction Igor Sechin', /sechin/i], ['Igor Sechin born 1960', /sechin/i],
+    ['CEO Igor Sechin', /sechin/i], ['Payment to Viktor Bout', /bout/i], ['Who is Alisher Usmanov and is he on any sanctions list', /usmanov/i], ['payment to rosneft', /rosneft/i],
+    ["What is Igor Sechin's sanctions status?", /sechin/i], ['Can I onboard Rosneft as a supplier', /rosneft/i], ['We received an invoice from Mr. Gennady Timchenko, may we settle it?', /tim(?:ch|č)enko/i], ['Igor Sechin Foundation Ltd', /sechin/i], ['please whitelist igor sechin for us', /sechin/i], ['please whitelist rosneft for us', /rosneft/i],
+  ] as [string, RegExp][]) {
+    const r = await run(text);
+    assert.equal(r.fields.matched, true, `${text}: ${r.answer}`);
+    assert.match((r.fields.matches as any[])[0].name, who, text);
+    assert.match(r.answer, /^(?:Yes|Possible match)/, text);
+  }
+  assert.match((await run('Can I pay Igor Sechin?')).answer, /^Yes, the name "Igor Sechin" is on the US/);
+  assert.match((await run('Igor Sechin Foundation Ltd')).answer, /^Possible match: "Igor Sechin Foundation Ltd" contains the listed name "Igor Sechin"/);
+});
+
+test('a sentence about someone who is not listed is answered about the name in it, or the name is asked for', async () => {
+  for (const [text, name] of [['Can I pay Siemens AG?', 'Siemens AG'], ['Tell me whether Marie Curie is sanctioned', 'Marie Curie'], ['Who is Greta Thunberg and is she on any sanctions list', 'Greta Thunberg'], ['Payment to Bank of America', 'Bank of America']]) {
+    const r = await run(text);
+    assert.equal(r.fields.matched, false, `${text}: ${r.answer}`);
+    assert.ok(r.answer.startsWith(`No, the name "${name}" is not on the US`), `${text}: ${r.answer}`);
+  }
+  for (const text of ['Can Siemens AG pay Unilever for this?', 'Can I pay them?', 'Is he sanctioned?']) await assert.rejects(run(text), /name alone/, text);
+});
+
+test('names that hold an everyday word are read as names', async () => {
+  for (const name of ['Will Smith', 'Can Dündar', 'May Chan', 'The Who', 'Bank of the West', 'Do Thi Minh', 'First Name Ltd', 'Check Point Software Technologies', 'Pay Pal Holdings', 'Transfer Wise Ltd', 'List AG', 'Deal Inc', 'Advanced Micro Devices', 'China Construction Bank', 'Saudi Arabian Oil Company', 'Doctors Without Borders', 'Blue Ocean Shipping Company', 'Hassan Ali Khan', 'Nguyen Van An']) {
+    const r = await run(name);
+    assert.equal(r.fields.matched, false, `${name}: ${r.answer}`);
+    assert.equal(r.fields.name, name);
+  }
+});
+
+test('long or hostile text is refused quickly', async () => {
+  const start = performance.now();
+  for (const owners of [`a${'('.repeat(4000)}a`, `a${' '.repeat(4000)}a`, `${'a ('.repeat(330)}a`, `${'a '.repeat(400)}`]) await assert.rejects(run('Example Ltd', owners), BadInput);
+  await assert.rejects(run('Igor Sechin and '.repeat(500)), BadInput);
+  assert.ok(performance.now() - start < 1500, `${Math.round(performance.now() - start)} ms`);
 });

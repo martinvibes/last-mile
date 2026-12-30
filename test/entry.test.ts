@@ -4,7 +4,7 @@ import { services } from '../src/services/index.ts';
 import { readFileSync } from 'node:fs';
 import { inventory, page, readmeTable, servicesPage, underLoad, uptime } from '../entry/inventory.ts';
 import { entries, message, problems } from '../entry/entry.ts';
-import { submit } from '../entry/send.ts';
+import { signer, submit } from '../entry/send.ts';
 import { paid, uses } from '../entry/uses.ts';
 
 const contact = { contactName: 'A Person', contactEmail: 'a@example.com', discordUsername: 'aperson' };
@@ -63,6 +63,7 @@ test('nothing private is in the entry text', () => {
   for (const { entry: { contactName, contactEmail, discordUsername, ...rest } } of entries(contact)) assert.doesNotMatch(JSON.stringify(rest), /@|\bsk-\w/);
 });
 
+const live = entries(contact).map((x) => ({ ...x, state: 'active' }));
 const ACCOUNT = '0x1111111111111111111111111111111111111111';
 const backend = (reply: (n: number) => [number, unknown]) => {
   const calls: { url: string; method: string; body: any }[] = [];
@@ -70,7 +71,7 @@ const backend = (reply: (n: number) => [number, unknown]) => {
 };
 
 test('each entry goes out with its own signed message, and is written down as soon as it is accepted', async () => {
-  const all = entries(contact).slice(0, 3), b = backend((n) => (n === 2 ? [409, { message: 'already submitted' }] : [201, { id: `s${n}` }])), sent: Record<string, string> = {};
+  const all = live.slice(0, 3), b = backend((n) => (n === 2 ? [409, { message: 'already submitted' }] : [201, { id: `s${n}` }])), sent: Record<string, string> = {};
   const lines = await submit(all, { account: ACCOUNT, sign: async (m) => `signed:${m.length}`, fetch: b.fetch, sent, save: () => {}, wait: 0, now: () => new Date('2027-01-01T10:00:00Z') });
   assert.deepEqual(b.calls.map((c) => [c.method, new URL(c.url).pathname]), Array(3).fill(['POST', '/hackathon/signed/submissions']));
   assert.deepEqual(b.calls.map((c) => c.body.message.split('\n')[3]), all.map((x) => `Item: ${x.item}`));
@@ -82,13 +83,13 @@ test('each entry goes out with its own signed message, and is written down as so
 });
 
 test('an entry already sent is changed, not sent twice', async () => {
-  const all = entries(contact).slice(0, 2), b = backend(() => [200, { id: 'new' }]), sent: Record<string, string> = { [all[0].id]: 'old' };
+  const all = live.slice(0, 2), b = backend(() => [200, { id: 'new' }]), sent: Record<string, string> = { [all[0].id]: 'old' };
   await submit(all, { account: ACCOUNT, sign: async () => 'x', fetch: b.fetch, sent, save: () => {}, wait: 0 });
   assert.deepEqual(b.calls.map((c) => [c.method, new URL(c.url).pathname, c.body.message.split('\n')[1]]), [['PATCH', '/hackathon/signed/submissions/old', 'Action: edit'], ['POST', '/hackathon/signed/submissions', 'Action: submit']]);
 });
 
 test('sending stops at the first refusal, and nothing goes out when an entry breaks a limit or the account is missing', async () => {
-  const all = entries(contact).slice(0, 3), b = backend(() => [404, { message: 'No Anjoman account signs in with this wallet' }]), o = { account: ACCOUNT, sign: async () => 'x', fetch: b.fetch, sent: {}, save: () => {}, wait: 0 };
+  const all = live.slice(0, 3), b = backend(() => [404, { message: 'No Anjoman account signs in with this wallet' }]), o = { account: ACCOUNT, sign: async () => 'x', fetch: b.fetch, sent: {}, save: () => {}, wait: 0 };
   await assert.rejects(submit(all, o), /last-mile|404.*No Anjoman account/);
   assert.equal(b.calls.length, 1);
   await assert.rejects(submit([{ ...all[0], entry: { ...all[0].entry, evidence: '' } }], o), /evidence is missing/);
@@ -135,4 +136,27 @@ test('an entry shows a paid request to its own service, with the receipt, and sa
   }
   assert.ok(seen.size >= 5);
   assert.ok(uses('last-mile-wallet').length >= 8);
+});
+
+test('an entry says what it was compared with, and says it answers on Telegraph only when it does', () => {
+  for (const { id, state, entry } of entries(contact)) {
+    const r = inventory().find((x) => x.id === id)!;
+    assert.doesNotMatch(entry.publicSummary, /source it does not use/, id);
+    assert.ok(entry.publicSummary.includes(r.compared_with), id);
+    if (state === 'active') assert.match(entry.publicSummary, /It answers [A-Z_]+ on Telegraph's test network as last-mile-/, id);
+    else { assert.doesNotMatch(entry.publicSummary, /It answers/, id); assert.match(entry.publicSummary, /registered for [A-Z_]+ on Telegraph's test network as last-mile-\S+, and is not active there yet/, id); }
+  }
+});
+
+test('nothing goes out for a service that Telegraph has not made active', async () => {
+  const all = entries(contact).slice(0, 2).map((x, i) => ({ ...x, state: i ? 'pending' : 'active' })), b = backend(() => [201, { id: 's' }]);
+  await assert.rejects(submit(all, { account: ACCOUNT, sign: async () => 'x', fetch: b.fetch, sent: {}, save: () => {}, wait: 0 }), (e: Error) => e.message.includes(all[1].id) && /pending, not active/.test(e.message));
+  assert.equal(b.calls.length, 0);
+});
+
+test('a signature that fails never shows the key', async () => {
+  const key = `0x${'5e'.repeat(32)}`;
+  const sign = signer(key, async (cmd, args) => { throw new Error(`Command failed: ${cmd} ${args.join(' ')}`); });
+  await assert.rejects(sign('hello'), (e: Error) => !JSON.stringify([e.message, e.stack, String(e.cause ?? '')]).includes('5e5e') && /could not sign/.test(e.message));
+  assert.equal(await signer(key, async () => ({ stdout: '0xabc\n' }))('hello'), '0xabc');
 });

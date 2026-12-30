@@ -84,3 +84,27 @@ test('a question about bytecode is answered with the count first', async () => {
   const none = await audit.run({ question: 'Does this bytecode 0x6000f4 selfdestruct?' });
   assert.match(none.answer, /^No SELFDESTRUCT/);
 });
+
+test('the taken side of a branch keeps its own values', () => {
+  // An address from the input, then "if paid, go to the call"; the other side throws the address away and stops.
+  const r = inspect(join('6000 35', '34 6009 57', '50 00', '5b 6000 6000 6000 6000 84 5a f4 00'));
+  assert.equal(r.calls.length, 1);
+  assert.match(r.calls[0].target, /input/);
+});
+
+test('code with too many paths is not said to be free of an instruction it still holds', async () => {
+  // If paid, go to a DELEGATECALL at the very end. Otherwise a long loop that counts, which takes all the steps there are.
+  const code = join('34 612ef1 57 6000', '5b 6001 01', '600050'.repeat(4000), '80 35 6007 57 00', '5b 6000 6000 6000 6000 6000 35 5a f4 00');
+  const r = inspect(code);
+  assert.equal(r.complete, false);
+  assert.equal(r.opcodes.DELEGATECALL.never_runs, 0);
+  const a = await audit.run({ question: 'Which DELEGATECALL can run in this bytecode?', source: code });
+  assert.doesNotMatch(a.answer, /No DELEGATECALL can run|never runs/);
+  assert.match(a.answer, /not read to the end|not known/i);
+});
+
+test('a jump to an unknown place does not queue every door again and again', () => {
+  const before = process.memoryUsage().heapUsed, r = inspect(join(...Array.from({ length: 9000 }, () => '5b 6000 54 6000 54 57')));
+  assert.ok(r.size > 60_000);
+  assert.ok((process.memoryUsage().heapUsed - before) / 1e6 < 400, 'over 400 MB');
+});

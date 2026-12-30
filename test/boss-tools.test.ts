@@ -99,3 +99,22 @@ test('a name that points at a private address is never connected to', async () =
   await assert.rejects(vetted('none.example', look([])), /not on the public internet/);
   assert.deepEqual(await vetted('ok.example', look([{ address: '93.184.216.34', family: 4 }])), { address: '93.184.216.34', family: 4 });
 });
+
+test('a page built to be slow is read in one pass, and a title is kept short', async () => {
+  const page = (body: string) => async () => ({ status: 200, headers: { 'content-type': 'text/html' }, body });
+  for (const piece of ['<', '<!--', '<script ', '<script>', '<title>', '<head ', '<svg><', '</', '&#']) {
+    const t = performance.now();
+    await openPage({ url: 'https://example.com/' }, page(piece.repeat(1_000_000 / piece.length))).catch(() => {});
+    assert.ok(performance.now() - t < 1000, `${piece}: ${Math.round(performance.now() - t)} ms`);
+  }
+  const r = await openPage({ url: 'https://example.com/' }, page(`<title>${'word '.repeat(50_000)}</title><p>hi</p>`));
+  assert.ok(String(r.fields.title).length <= 200);
+  assert.ok(r.sources[0].name.length <= 200);
+});
+
+test('what a page hides is left out, and a plain "less than" is not a tag', async () => {
+  const body = '<head><title>T</title><style>p{color:red}</style></head><header>Top</header><!-- secret --><SCRIPT type="x">if (a < b) hide()</SCRIPT ><svg/><p>5 < 6 and 7 > 2</p><noscript>no</noscript><template>t</template><p>İstanbul &amp; more</p>';
+  const r = await openPage({ url: 'https://example.com/' }, async () => ({ status: 200, headers: { 'content-type': 'text/html' }, body }));
+  assert.equal(r.answer, 'Top 5 < 6 and 7 > 2\nİstanbul & more');
+  assert.equal(r.fields.title, 'T');
+});

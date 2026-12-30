@@ -23,7 +23,7 @@ function entry(r: Row, contact: Contact, demoUrl?: string): Entry {
 
 ${r.use}
 
-It answers ${r.intent} on Telegraph's test network as ${r.slug}. On ${r.of} test questions checked against a source it does not use, ${r.right} answers were right, and ${r.refused} of ${r.refusals} questions with no valid answer were refused. It is one of ${inventory().length} Last Mile services that together give an AI agent the facts it needs to finish a business decision. Anyone can call it without a key: ${folder}`,
+${r.state === 'active' ? `It answers ${r.intent} on Telegraph's test network as ${r.slug}.` : `It is registered for ${r.intent} on Telegraph's test network as ${r.slug}, and is not active there yet.`} Of ${r.of} test questions, ${r.right} were answered right, compared with ${r.compared_with}, and ${r.refused} of ${r.refusals} questions with no valid answer were refused. It is one of ${inventory().length} Last Mile services that together give an AI agent the facts it needs to finish a business decision. Anyone can call it without a key: ${folder}`,
     howToRun: `Nothing to install. The service is open to call now, without a key:
 ${curl}
 

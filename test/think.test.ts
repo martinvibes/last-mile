@@ -119,3 +119,21 @@ test('a busy server or a lost connection gets one more try', async (t) => {
     t.mock.restoreAll();
   }
 });
+
+test('many requests at the same moment cannot go past the money for the round', async (t) => {
+  let sent = 0;
+  const c = modelStub(Array.from({ length: 100 }, () => ({ say: { n: 1 } })));
+  stubFetch(t, { 'api.openai.com': async (b: any, u: any) => { sent++; await new Promise((r) => setTimeout(r, 20)); return (c.reply as any)(b, u); } });
+  const budget = createBudget({ perDay: 2 });
+  const all = await Promise.all(Array.from({ length: 100 }, () => ask({ budget })));
+  assert.ok(sent >= 1 && sent <= 10, `${sent} sent`);
+  assert.equal(all.filter((r) => r.stopped === 'budget').length, 100 - sent);
+  assert.ok(budget.left() > 0); // what was set aside and not used is free again
+});
+
+test('a request that failed costs nothing', async (t) => {
+  stubFetch(t, { 'api.openai.com': 400 });
+  const budget = createBudget({ perDay: 2 });
+  assert.equal((await ask({ budget })).stopped, 'error');
+  assert.equal(budget.left(), 0.25);
+});

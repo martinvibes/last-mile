@@ -2,7 +2,7 @@
 
 Each service is registered on Telegraph's test network (Ethereum Sepolia) by the wallet `0x3a6e86b814AE2d278Cb64AAA39651eB94DB0C3A0`, answers one task type, and costs $0.01 in test USDC for each answer. All run from one app at <https://last-mile-services.vercel.app> on Vercel's free plan. Setup files are at `/yaml/<service>.yaml`.
 
-"Right" counts 20 questions on the public address, checked against a source the service does not use. "Refused" counts questions with no valid answer. This page is written by `node entry/inventory.ts` from the [registrations](registry.json) and the [test records](evidence).
+"Right" counts 20 questions on the public address, checked against another public source or answers fixed by hand; each service's page names it. "Refused" counts questions with no valid answer. This page is written by `node entry/inventory.ts` from the [registrations](registry.json) and the [test records](evidence).
 
 | Service | Registration | Task type | Right | Refused | Median | Slowest | Tested |
 | --- | --- | --- | --- | --- | --- | --- | --- |

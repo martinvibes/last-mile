@@ -19,3 +19,18 @@ test('stops at the share of each three-hour round and starts again in the next',
   t += 3 * 3600_000;
   assert.equal(b.left(), 0.375);
 });
+
+test('money for requests under way is set aside, and the real cost takes its place', () => {
+  const b = createBudget({ perDay: 0.8, now: () => 0 }); // 0.10 a round
+  const first = b.hold(0.06)!;
+  assert.ok(Math.abs(b.left() - 0.04) < 1e-9);
+  assert.equal(b.hold(0.06), null); // no room beside the first
+  first(0.01);
+  assert.ok(Math.abs(b.left() - 0.09) < 1e-9);
+  const last = b.hold(0.5)!; // alone, a request may use what is left, whatever it is expected to cost
+  assert.equal(b.left(), 0);
+  last(0);
+  assert.ok(Math.abs(b.left() - 0.09) < 1e-9);
+  b.spend(0.09);
+  assert.equal(b.hold(0.001), null);
+});

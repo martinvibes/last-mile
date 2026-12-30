@@ -13,11 +13,21 @@ const ROUND = 3 * 3600_000;
  */
 export function createBudget({ perDay, now = Date.now }: { perDay: number; now?: () => number }) {
   const share = perDay / 8;
-  let round = 0, spent = 0;
+  let round = 0, spent = 0, held = 0;
   const turn = () => { const r = Math.floor(now() / ROUND); if (r !== round) { round = r; spent = 0; } };
+  const left = () => { turn(); const room = share - spent - held; return room < 1e-9 ? 0 : room; };
+  const spend = (dollars: number) => { turn(); spent += dollars; };
   return {
-    left: () => { turn(); return Math.max(0, share - spent); },
-    spend: (dollars: number) => { turn(); spent += dollars; },
+    left, spend,
+    /**
+     * Sets money aside for one request, so that many at the same moment cannot all be paid from the same money. Null when there is
+     * no room. A request with nobody beside it may use the last of the money. Call the result once, with the real cost.
+     */
+    hold(expected: number): ((cost: number) => void) | null {
+      if (left() <= 0 || (held > 0 && left() < expected)) return null;
+      held += expected;
+      return (cost) => { held = Math.max(0, held - expected); spend(cost); };
+    },
   };
 }
 export type Budget = ReturnType<typeof createBudget>;
