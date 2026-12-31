@@ -52,8 +52,7 @@ Built for the **Telegraph hackathon, Season II Part 2**, Miners track.
 - Every test question and answer: [evidence](evidence)
 
 > The answers are real and come from live public sources. The money is test money: agents pay in test USDC on Ethereum's
-> Sepolia network. On Telegraph, 21 of the 22 are active. The exchange rate service is approved there and still waits to
-> be switched on. It already answers on our own address.
+> Sepolia network. All 22 are active on Telegraph.
 
 ---
 
@@ -230,7 +229,7 @@ flowchart LR
 |---|---|
 | **Miner registry** | 22 services, each registered on chain as its own Miner for its own task type. [Every registration](SERVICES.md) links to its transaction. |
 | **Setup files** | Telegraph reads one YAML file for each service. We generate them from the same definitions the code runs on. [An example](https://last-mile-services.vercel.app/yaml/sanctions.yaml). |
-| **Validation** | Telegraph asks a new Miner graded questions before it goes active. 21 of ours have passed and are active. |
+| **Validation** | Telegraph asks a new Miner graded questions before it goes active. All 22 of ours have passed and are active. |
 | **Payments** | One cent in test USDC for each answer, taken from the asking agent's balance on Telegraph. The agent gets a receipt. |
 | **MCP server** | This is how an agent asks. With [Telegraph's own package](https://www.npmjs.com/package/@telegraphprotocol/telegraph-protocol-mcp), Claude or any other MCP client can name one of our services, or let Telegraph's ranking choose. |
 

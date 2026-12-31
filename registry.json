@@ -22,7 +22,7 @@
   "tx": "0x8bff80232e5077147cd5be510c7c021a77178578cbbdec13bdc7ec75d5b00900"
  },
  "currency": {
-  "state": "pending",
+  "state": "active",
   "registration_id": "7434",
   "slug": "last-mile-currency",
   "intent": "CURRENCY_EXCHANGE_CONVERT",
